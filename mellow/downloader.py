@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import glob
 import logging
 import os
 import re
@@ -182,6 +183,15 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
     received = throttle.ByteCounter()
 
     def hook(d: dict) -> None:
+        status = d.get("status")
+        if d.get("tmpfilename") and d.get("filename"):
+            # What a cancel leaves behind (_drop_parts; noted before a cancel
+            # raises here); a finished one was renamed
+            parts = speed_tracker.setdefault("parts", {})
+            if status == "downloading":
+                parts[d["tmpfilename"]] = d["filename"]
+            else:
+                parts.pop(d["tmpfilename"], None)
         # Pause support: block here while paused
         while pause_event.is_set():
             if cancel_event.is_set():
@@ -189,7 +199,6 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
             time.sleep(PAUSE_POLL_SECS)
         if cancel_event.is_set():
             raise yt_dlp.utils.DownloadCancelled()
-        status = d.get("status")
         if status == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             downloaded = d.get("downloaded_bytes", 0)
@@ -330,6 +339,21 @@ def _make_ffmpeg_progress(progress_cb: Callable, library_id: str | None, speed_t
             "current_item_thumb": current.get("thumbnail"),
         })
     return report
+
+
+def _drop_parts(speed_tracker: dict) -> None:
+    """A cancelled single download leaves nothing behind: its .part, the
+    fragments and the .ytdl resume note yt-dlp keeps (PAUSE is the way to
+    stop and go on). A playlist or sync keeps them: its next run finishes the
+    item, and vault.clean_stale_parts sweeps old ones."""
+    for tmp, final in speed_tracker.get("parts", {}).items():
+        for path in [Path(tmp), Path(final + ".ytdl"), *Path(tmp).parent.glob(glob.escape(Path(tmp).name) + "-Frag*")]:
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                log.warning(f"cancelled: couldn't remove {path.name}: {exc}")
 
 
 def _make_saved_hook(progress_cb: Callable, library_id: str | None) -> Callable:
@@ -1337,6 +1361,8 @@ def _download_video(
                             record_item=_record_item, current_item=current_item)
         saved = _saved_file(info)
         if cancel_event.is_set():
+            if not _is_playlist_like(opts, url):
+                _drop_parts(speed_tracker)
             progress_cb({"status": "cancelled"})
             _record({**base, "title": saved["title"], "uploader": saved["uploader"],
                      "duration_seconds": saved["duration"], "status": "cancelled",
@@ -1360,6 +1386,8 @@ def _download_video(
         return "success"
 
     except yt_dlp.utils.DownloadCancelled:
+        if not _is_playlist_like(opts, url):
+            _drop_parts(speed_tracker)
         progress_cb({"status": "cancelled"})
         _record({**base, "title": saved["title"], "status": "cancelled",
                  "elapsed_seconds": int(time.monotonic() - t_start)})

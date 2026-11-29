@@ -45,19 +45,19 @@ class Events:
     def close(self):
         self._server._sse_unsubscribe(self._q)
 
-    def until(self, job_id: str, check, timeout: float = JOB_TIMEOUT_SECS) -> dict:
+    def until(self, job_id: str | None, check, timeout: float = JOB_TIMEOUT_SECS, any_job: bool = False) -> dict:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
                 event = self._q.get(timeout=0.2)
             except queue.Empty:
                 continue
-            if event.get("job_id") != job_id:
-                continue
             self.seen.append((time.monotonic(), event))
+            if not any_job and event.get("job_id") != job_id:
+                continue
             if check(event):
                 return event
-        pytest.fail(f"timed out; {job_id} sent {[e.get('status') for _, e in self.seen]}")
+        pytest.fail(f"timed out; {job_id} sent {[e.get('status') for _, e in self.seen if e.get('job_id') == job_id]}")
 
     def of(self, job_id: str, status: str) -> list[tuple[float, dict]]:
         return [(t, e) for t, e in self.seen if e.get("job_id") == job_id and e.get("status") == status]
@@ -141,3 +141,60 @@ def test_a_clip_shows_live_progress_until_it_is_done(app_url, media_site, downlo
     assert last["current_item_title"] == "long"
     # The file is the 30-second clip
     assert end["file_size"] and Path(end["file_path"]).exists()
+
+
+@needs_proc
+def test_cancelling_several_running_and_queued_clips_at_once(app_url, media_site, downloads, events):
+    """Three clips being cut (the most workers there are) and two waiting:
+    each ends once, as cancelled, and nothing is left running or on disk."""
+    from mellow import config, jobs
+    config.update_config(lambda c: c.update(download_workers=3))
+    ids = [_call(app_url, "/api/download", {"url": f"{media_site}/crawl/long.mp4", "mode": "video",
+                                            "quality": "best", "container": "mp4", **CLIP,
+                                            "file_name": f"clip {i}"})["job_id"] for i in range(5)]
+    running = set()
+    events.until(None, lambda e: e.get("status") == "downloading" and running.add(e["job_id"]) is None
+                 and len(running) == 3, any_job=True)
+    for job_id in ids:
+        _call(app_url, f"/api/queue/{job_id}/cancel", {})
+    assert jobs.manager.wait_idle(STOPPED_WITHIN_SECS * 3)
+    for job_id in ids:
+        if not any(e["status"] in ("complete", "error", "cancelled") for _, e in events.seen if e.get("job_id") == job_id):
+            events.until(job_id, lambda e: e.get("status") in ("complete", "error", "cancelled"), timeout=5)
+    ends = {}
+    for _, e in events.seen:
+        if e.get("status") in ("complete", "error", "cancelled"):
+            ends.setdefault(e["job_id"], []).append(e["status"])
+    assert ends == {job_id: ["cancelled"] for job_id in ids}
+    assert _ffmpeg_children() == []
+    assert sorted(p.name for p in downloads.iterdir()) == []
+
+
+@needs_proc
+def test_fifty_quick_cancels_each_end_once(app_url, media_site, downloads, events):
+    """DOWNLOAD then CANCEL straight away, fifty times: every job ends exactly
+    once (some may finish first), and the queue is left idle and clean."""
+    from mellow import jobs
+    ids = []
+    for i in range(50):
+        job_id = _call(app_url, "/api/download", {"url": f"{media_site}/clip.mp4", "mode": "video", "quality": "best",
+                                                  "container": "mp4", "file_name": f"quick {i}"})["job_id"]
+        _call(app_url, f"/api/queue/{job_id}/cancel", {})
+        ids.append(job_id)
+    assert jobs.manager.wait_idle(JOB_TIMEOUT_SECS)
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            events.seen.append((time.monotonic(), events._q.get(timeout=0.2)))
+        except queue.Empty:
+            break
+    ends = {}
+    for _, e in events.seen:
+        if e.get("status") in ("complete", "error", "cancelled"):
+            ends.setdefault(e.get("job_id"), []).append(e["status"])
+    assert sorted(ends) == sorted(ids)
+    assert all(len(v) == 1 for v in ends.values()), {k: v for k, v in ends.items() if len(v) != 1}
+    assert _ffmpeg_children() == []
+    assert not [p.name for p in downloads.iterdir() if p.suffix == ".part"]
+    statuses = {j["id"]: j["status"] for j in _call(app_url, "/api/queue/status")["jobs"]}
+    assert all(statuses.get(i, "cancelled") in ("cancelled", "complete") for i in ids)
