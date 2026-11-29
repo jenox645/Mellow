@@ -43,6 +43,39 @@ def test_parse_time_none():
     assert downloader._parse_time('') is None
 
 
+@pytest.mark.parametrize('text', ['-5', '-0:05', '1:-5', 'nan', 'inf', '1e9', '+5', '5:00:00:00', '1:', ':30',
+                                  '0x10', '５', '   ', '1 30', '1.2.3'])
+def test_clip_times_that_mean_nothing_are_refused(text):
+    """"-5" was a negative start, "nan" passed every check, "1:-5" read as 55 s."""
+    assert downloader._parse_time(text) is None
+    with pytest.raises(ValueError, match="Can't read the clip time"):
+        downloader._clip_range(text, '')
+
+
+def test_clip_times_people_type():
+    assert downloader._parse_time(' 0:05.25 ') == 5.25
+    assert downloader._parse_time('00:00:05.5') == 5.5
+    assert downloader._parse_time('90:00') == 5400.0      # 90 minutes
+    assert downloader._clip_range('', '30') == (0.0, 30.0)
+
+
+def _sections(ranges, duration):
+    return list(downloader._within_video(ranges)({'duration': duration}, None))
+
+
+def test_a_clip_or_chapter_that_starts_after_the_video_ends_is_an_error():
+    """It saved a 262-byte file with no media and said the download was complete."""
+    clip = downloader.yt_dlp.utils.download_range_func(None, [(600.0, 630.0)])
+    with pytest.raises(downloader.yt_dlp.utils.DownloadError, match=r"starts at 10:00, after the video ends \(5:00\)"):
+        _sections(clip, 300)
+    late = downloader._chapter_ranges([{'index': 9, 'title': 'Late', 'start': 400.0, 'end': 420.0}])
+    with pytest.raises(downloader.yt_dlp.utils.DownloadError, match='6:40'):
+        _sections(late, 300)
+    # Past the end is fine (it stops at the end), and so is an unknown length
+    assert _sections(downloader.yt_dlp.utils.download_range_func(None, [(290.0, 1200.0)]), 300)
+    assert _sections(clip, None)
+
+
 def test_quality_map_has_all_tiers():
     for q in ['best', '4k', '1080p', '720p', '480p', '360p']:
         assert q in downloader.QUALITY_MAP
