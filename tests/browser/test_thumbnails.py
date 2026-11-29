@@ -78,3 +78,24 @@ def test_a_big_folder_opened_again_asks_only_for_the_pictures_on_screen(page, do
     expect(page.locator(".lib-card")).to_have_count(2000)
     page.wait_for_timeout(2000)
     assert 0 < len(set(asked)) < 100, len(set(asked))
+
+
+def test_tactical_shows_a_frame_made_in_the_background_too(page, downloads):
+    """Tactical draws its own file cards: a plain <img> kept the 1-pixel placeholder for good."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("needs ffmpeg")
+    from mellow import config
+    folder = downloads / "Frames"
+    folder.mkdir()
+    subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=5", "-t", "2",
+                    "-pix_fmt", "yuv420p", str(folder / "clip.mp4")], check=True)
+    config.update_config(lambda c: c.update(ui_theme="tactical"))
+    page.evaluate("localStorage.setItem('mellow-theme', 'tactical')")
+    page.reload()
+    page.locator(".tac-tab.on").wait_for()
+    page.keyboard.press("3")
+    page.locator(".tv-bay", has_text="Frames").click()
+    img = page.locator(".tv-card .tv-thumb img").first
+    expect(img).to_be_attached()
+    page.wait_for_function("img => img.complete && img.naturalWidth > 1", arg=img.element_handle(), timeout=15_000)
