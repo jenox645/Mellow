@@ -469,7 +469,7 @@ def tool_argv(tool: str, kind: str, folder: str, extension: str, parent: int | N
         if kind == "folder":
             argv.append("--directory")
         if folder:
-            argv.append("--filename=" + folder.rstrip(os.sep) + os.sep)   # opens inside it
+            argv.append("--filename=" + folder.rstrip("/") + "/")   # opens inside it (a Linux tool: always "/")
         if extension:
             argv += [f"--file-filter=Text files | *{extension}", "--file-filter=All files | *"]
     else:
