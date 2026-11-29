@@ -583,7 +583,7 @@ function App() {
 
         <S.StatusBar sysInfo={sysInfo} speedHistory={speedHistory} theme={theme} config={config}
           appUpdate={appUpdateOffer} onAppUpdate={() => takeAppUpdate(appUpdateOffer)}
-          ffmpegInstall={ffmpegInstall} onGetFfmpeg={installFfmpeg} />
+          ffmpegInstall={ffmpegInstall} onGetFfmpeg={installFfmpeg} dlState={dlState} />
       </div>
 
       <Notif notif={notif} dismiss={() => setNotif(null)} />

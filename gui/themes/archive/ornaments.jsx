@@ -24,21 +24,21 @@ export function Halo({ value = null, size = 200, main = '', sub = '', spin = fal
   const ticks = [];
   for (let i = 0; i < 24; i++) {
     const major = i % 6 === 0;
-    ticks.push(<path key={i} d={`M0 -56V${major ? -49 : -52}`} transform={`rotate(${i * 15})`} />);
+    ticks.push(<path key={i} d={`M0 -${major ? 81 : 79}V-76`} transform={`rotate(${i * 15})`} />);
   }
   return (
     <svg className={`ar-halo ${className}`} width={size} height={size} viewBox="-100 -100 200 200" aria-hidden="true">
       <g className={spin ? 'ar-halo-ring spin' : 'ar-halo-ring'}>
-        <circle r="84" fill="none" stroke="currentColor" strokeWidth="1.25" pathLength="100"
+        <circle r="88" fill="none" stroke="currentColor" strokeWidth="1.25" pathLength="100"
           strokeDasharray="22 3 4 3 40 3 4 3 15 3" />
-        {[0, 120, 240].map(a => <path key={a} d="M0 -97L5 -89H-5Z" fill="currentColor" transform={`rotate(${a})`} />)}
+        {[0, 120, 240].map(a => <path key={a} d="M0 -99L5 -92H-5Z" fill="currentColor" transform={`rotate(${a})`} />)}
       </g>
       <circle r="68" fill="none" stroke="var(--bg3)" strokeWidth="9" />
       <circle className="ar-halo-fill" r="68" fill="none" stroke="var(--accent)" strokeWidth="9" pathLength="100"
         strokeDasharray="100 100" strokeDashoffset={100 - v * 100} transform="rotate(-90)" />
       <g stroke="currentColor" strokeWidth="1.25">{ticks}</g>
-      {main && <text className="ar-halo-main" y={sub ? 8 : 10} textAnchor="middle">{main}</text>}
-      {sub && <text className="ar-halo-sub" y="30" textAnchor="middle">{sub}</text>}
+      {main && <text className="ar-halo-main" y={sub ? 4 : 8} textAnchor="middle">{main}</text>}
+      {sub && <text className="ar-halo-sub" y="24" textAnchor="middle">{sub}</text>}
     </svg>
   );
 }
@@ -183,5 +183,24 @@ export function SegGauge({ value = 0, count = 10, warn = false, className = '' }
     <span className={`ar-seg${warn ? ' warn' : ''} ${className}`} aria-hidden="true">
       {Array.from({ length: count }, (_, i) => <i key={i} className={i < lit ? 'f' : ''} />)}
     </span>
+  );
+}
+
+// The owner's line art of Mellow (static/art/, copied by the build), drawn in the ink colour through a
+// CSS mask. `draw` reveals her once along a 12° slant (a window sliding over her while she stays put:
+// transforms only); then she stays still. Never animated again, never anything laid over her.
+const LINE_ART = {
+  peace: { file: 'art/peace_mellow_vector.svg', ratio: 583.9 / 543.9, label: 'Mellow giving a peace sign' },
+  sleeping: { file: 'art/sleeping_mellow_vector.svg', ratio: 451.9 / 586.9, label: 'Mellow asleep in her headphones' },
+};
+export function LineArt({ name, width, height, draw = false, className = '' }) {
+  const art = LINE_ART[name];
+  if (!art) return null;
+  const size = width ? { width, aspectRatio: String(art.ratio) } : { height, aspectRatio: String(art.ratio) };
+  const ink = <span className="ar-art-ink" style={{ maskImage: `url(${art.file})`, WebkitMaskImage: `url(${art.file})` }} />;
+  return (
+    <div className={`ar-art${draw ? ' draw' : ''} ${className}`} style={size} role="img" aria-label={art.label}>
+      {draw ? <span className="ar-art-window"><span className="ar-art-hold">{ink}</span></span> : ink}
+    </div>
   );
 }

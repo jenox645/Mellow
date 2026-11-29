@@ -104,6 +104,11 @@ export const TACTICAL_RAIL_GRAPH_H = 30;       // px
 export const TACTICAL_STATUS_GRAPH_H = 14;     // px, the annunciator row's speed line
 export const TACTICAL_SPLASH_SEGMENTS = 24;    // the boot splash's bar…
 export const TACTICAL_SPLASH_STEP_MS = 40;     // …lights one segment after the other
+// Theme Archive's window (gui/themes/archive/)
+export const ARCHIVE_SPARK_POINTS = 40;        // the bulletin strip's speed line, newest samples
+export const ARCHIVE_DISK_LOG_RANGE = [9, 12]; // its disk gauge: log10(bytes free), 1 GB → 1 TB
+export const ARCHIVE_TAB_W = 118;              // px, one slanted tab of the top band…
+export const ARCHIVE_TAB_GAP = 2;              // …and the gap between two (the marker slides by both)
 
 // Error patterns that usually mean yt-dlp is outdated
 export const BREAKAGE_RE = /unable to extract|unsupported url|extractor|sign in to confirm|http error 403/i;

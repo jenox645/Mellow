@@ -18,6 +18,9 @@ import { THEMES } from '../lib/constants.js';
 import { resolveSlots, registryProblems } from '../lib/slots.js';
 import { TacticalSidebar, TacticalTopBar, TacticalStatusBar, TacticalPageFrame } from './tactical/chrome.jsx';
 import { TacticalLoadingScreen } from './tactical/splash.jsx';
+import { ArchiveSidebar, ArchiveTopBar, ArchiveStatusBar, ArchivePageFrame } from './archive/chrome.jsx';
+import { ArchiveLoadingScreen } from './archive/splash.jsx';
+import { ArchiveFeedView } from './archive/feed.jsx';
 
 // Classic's frame around the current page: nothing (a theme can add a header, rails, a backdrop)
 function PageFrame({ children }) {
@@ -33,6 +36,11 @@ export const DEFAULT_SLOTS = {
 };
 
 export const THEME_SLOTS = {
+  archive: {
+    Sidebar: ArchiveSidebar, TopBar: ArchiveTopBar, StatusBar: ArchiveStatusBar,
+    LoadingScreen: ArchiveLoadingScreen, PageFrame: ArchivePageFrame,
+    pages: { feed: ArchiveFeedView },
+  },
   tactical: {
     Sidebar: TacticalSidebar, TopBar: TacticalTopBar, StatusBar: TacticalStatusBar,
     LoadingScreen: TacticalLoadingScreen, PageFrame: TacticalPageFrame,
