@@ -128,7 +128,7 @@ def main():
             if btn.count():
                 btn.first.click()
                 shoot(page, f"11-vault-folder-{'list' if size == '☰' else size.lower()}", wait=900)
-        sync = page.locator("[data-tour=vault-sync]")
+        sync = page.locator("[data-tour=vault-sync-options]")
         if sync.count():
             sync.first.click()
             shoot(page, "12-vault-sync-dialog", wait=900)

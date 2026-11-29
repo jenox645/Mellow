@@ -21,6 +21,7 @@ import { TacticalLoadingScreen } from './tactical/splash.jsx';
 import { ArchiveSidebar, ArchiveTopBar, ArchiveStatusBar, ArchivePageFrame } from './archive/chrome.jsx';
 import { ArchiveLoadingScreen } from './archive/splash.jsx';
 import { ArchiveFeedView } from './archive/feed.jsx';
+import { ArchiveVaultView } from './archive/vault.jsx';
 
 // Classic's frame around the current page: nothing (a theme can add a header, rails, a backdrop)
 function PageFrame({ children }) {
@@ -39,7 +40,7 @@ export const THEME_SLOTS = {
   archive: {
     Sidebar: ArchiveSidebar, TopBar: ArchiveTopBar, StatusBar: ArchiveStatusBar,
     LoadingScreen: ArchiveLoadingScreen, PageFrame: ArchivePageFrame,
-    pages: { feed: ArchiveFeedView },
+    pages: { feed: ArchiveFeedView, vault: ArchiveVaultView },
   },
   tactical: {
     Sidebar: TacticalSidebar, TopBar: TacticalTopBar, StatusBar: TacticalStatusBar,
