@@ -1,61 +1,58 @@
-/* Theme "Archive" (light sky, navy text, sky-blue accent with yellow).
-   A starter set: only the tokens of gui/index.html's :root, overridden. Shapes, type details and the
-   parts that need their own rules come with the full theme. Every rule here must stay under
+/* Theme "Archive": the menus of a bright Japanese school game (gui/themes/archive/DIRECTION.md).
+   Navy ink on white paper, one halo-pink accent, zero radius, 12° slants. Every rule stays under
    :root[data-theme="archive"] (tests/test_themes.py). */
 :root[data-theme="archive"]{
   color-scheme:light;
 
   /* Surfaces */
-  --bg:#F3F8FD;--bg1:#FFFFFF;--bg2:#EAF2FB;--bg3:#DCE9F7;
-  --surface-chrome:#FFFFFF;
-  --surface-statusbar:#EAF2FB;--border-statusbar:#C9DCF0;
+  --bg:#F6F8FB;--bg1:#FFFFFF;--bg2:#EEF2F7;--bg3:#E2E8F0;
+  --surface-chrome:#141C33;
+  --surface-statusbar:#141C33;--border-statusbar:#141C33;
   --surface-input:var(--bg1);--surface-input-2:var(--bg1);
   --surface-hover:var(--accent-faint);--surface-hover-solid:var(--bg3);--surface-hover-solid-2:var(--bg2);
   --surface-selected:var(--accent-faint);--surface-selected-strong:rgba(var(--accent-rgb),0.12);
-  --surface-placeholder:#C9DCF0;
-  --scrim:rgba(27,42,74,0.5);--scrim-tour:rgba(27,42,74,0.55);--scrim-victory:rgba(243,248,253,0.96);
-  --scrim-menu:rgba(255,255,255,0.88);
+  --surface-placeholder:#D5DCE7;
+  --scrim:rgba(20,28,51,0.55);--scrim-tour:rgba(20,28,51,0.6);--scrim-victory:rgba(246,248,251,0.97);
+  --scrim-menu:rgba(255,255,255,0.9);
   --media-bg:#000;
-  --shadow-rgb:27,42,74;
+  --shadow-rgb:20,28,51;
 
   /* Text: each level keeps 4.5:1 against --bg, --bg1, --bg2 and --bg3 (tests/test_themes.py) */
-  --t1:#1B2A4A;--t2:#364B73;--t3:#44587E;--t4:#4F628A;
-  --t1-rgb:27,42,74;--t2-rgb:54,75,115;
-  --t-bright:#1B2A4A;--t-muted:#44587E;--t-muted-2:#4F628A;--t-dim:#4F628A;
-  --on-accent:#0E1A33;--on-accent-alt:#0E1A33;
+  --t1:#141C33;--t2:#2A3552;--t3:#3E4A68;--t4:#4A5675;
+  --t1-rgb:20,28,51;--t2-rgb:42,53,82;
+  --t-bright:#141C33;--t-muted:#3E4A68;--t-muted-2:#4A5675;--t-dim:#4A5675;
+  --on-accent:#FFFFFF;--on-accent-alt:#FFFFFF;
   --on-media:#fff;
 
   /* Accents */
-  --accent:#2E9BFF;--accent-rgb:46,155,255;
-  --accent-soft:rgba(var(--accent-rgb),0.2);--accent-faint:rgba(var(--accent-rgb),0.08);
-  --accent-hover:#1670C8;
-  /* Yellow is the call-to-action colour: fine as a fill, too light as text on these backgrounds
-     (the full theme deals with where --accent-2 is text) */
-  --accent-2:#FFD43B;--accent-2-rgb:255,212,59;
-  --accent-2-soft:rgba(var(--accent-2-rgb),0.18);
-  --accent-3:#6D4AD6;--accent-3-rgb:109,74,214;
-  --warn:#9A5B00;--warn-rgb:154,91,0;--warn-soft:rgba(var(--warn-rgb),0.16);
-  --danger:#D92D20;--danger-rgb:217,45,32;--danger-soft:rgba(var(--danger-rgb),0.12);
-  --success:#0F7B4F;--success-rgb:15,123,79;--success-soft:rgba(var(--success-rgb),0.12);
-  --chart-axis-rgb:79,98,138;--chart-track-rgb:201,220,240;
+  --accent:#D41F6B;--accent-rgb:212,31,107;
+  --accent-soft:rgba(var(--accent-rgb),0.2);--accent-faint:rgba(var(--accent-rgb),0.07);
+  --accent-hover:#B8165B;
+    --accent-2:#2A3552;--accent-2-rgb:42,53,82;
+  --accent-2-soft:rgba(var(--accent-2-rgb),0.12);
+  --accent-3:#4A5675;--accent-3-rgb:74,86,117;
+  --warn:#8A5300;--warn-rgb:138,83,0;--warn-soft:rgba(var(--warn-rgb),0.16);
+  --danger:#B42318;--danger-rgb:180,35,24;--danger-soft:rgba(var(--danger-rgb),0.12);
+  --success:#0F6B45;--success-rgb:15,107,69;--success-soft:rgba(var(--success-rgb),0.12);
+  --chart-axis-rgb:74,86,117;--chart-track-rgb:213,220,231;
 
   /* Borders */
-  --border:#C9DCF0;--border2:#8FB4DC;
+  --border:#C9D2E0;--border2:#8E9AB2;
 
   /* Effects: no glows, soft shadows */
   --glow-text:none;--glow-title-accent:none;--glow-stat:none;--glow-victory:none;
   --glow-logo:none;--glow-splash:none;
   --glow-accent:none;--glow-accent-soft:none;--glow-btn:none;--glow-check:none;--glow-toggle:none;
   --glow-dot:none;--glow-success:none;
-  --ring-focus:0 0 0 1px rgba(var(--accent-rgb),0.35);--ring-focus-soft:0 0 0 1px rgba(var(--accent-rgb),0.3);
-  --shadow-card:0 4px 14px rgba(var(--shadow-rgb),0.08);
-  --shadow-card-hover:0 0 0 1px var(--accent),0 4px 14px rgba(var(--shadow-rgb),0.1);
-  --shadow-menu:0 6px 20px rgba(var(--shadow-rgb),0.12);
-  --shadow-popup:0 6px 20px rgba(var(--shadow-rgb),0.14);
-  --shadow-modal:0 10px 32px rgba(var(--shadow-rgb),0.18);
+  --ring-focus:0 0 0 2px var(--accent);--ring-focus-soft:0 0 0 1px var(--accent);
+  --shadow-card:none;
+  --shadow-card-hover:0 0 0 1.25px var(--t1);
+  --shadow-menu:3px 3px 0 rgba(var(--shadow-rgb),1);
+  --shadow-popup:3px 3px 0 rgba(var(--shadow-rgb),1);
+  --shadow-modal:6px 6px 0 rgba(var(--shadow-rgb),1);
   --shadow-tour-spot:0 0 0 9999px var(--scrim-tour);
   --prog-fill:var(--accent);
-  --prog-shine:rgba(255,255,255,0.5);
+  --prog-shine:rgba(255,255,255,0);
   --canvas-scanlines:none;
   --canvas-grid:none;
   /* Mascots. The line art (inline SVG) is drawn in the text colour of its place, so it follows --accent
@@ -68,5 +65,50 @@
   --mascot-blend:normal;   /* screen can't darken a light page: the dark art would vanish */
 
   /* Type (the families come with gui/fonts/fonts.css) */
-  --font-display:'Barlow Condensed',sans-serif;--font-body:'Barlow',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --font-display:'Dela Gothic One',sans-serif;--font-body:'Barlow Semi Condensed',sans-serif;--font-mono:'JetBrains Mono',monospace;
+
+  /* Shape: square everywhere (the slants are drawn by the theme's components) */
+  --radius-xs:0;--radius-sm:0;--radius-md:0;--radius-btn:0;--radius-panel:0;--radius-thumb:0;--radius-pill:0;
 }
+
+/* ---- Ornament kit (archive/ornaments.jsx) ---- */
+:root[data-theme="archive"] .ar-slant{display:inline-flex;align-items:center;justify-content:center;transform:skewX(-12deg);border:1.25px solid var(--t1);background:var(--bg1);color:var(--t1);font:italic 700 12px/1 var(--font-body);letter-spacing:.12em;cursor:pointer;transition:transform var(--dur-fast) var(--ease-out)}
+:root[data-theme="archive"] .ar-slant-in{transform:skewX(12deg);display:inline-flex;align-items:center;gap:8px}
+:root[data-theme="archive"] .ar-slant.on{background:var(--t1);color:var(--bg1)}
+:root[data-theme="archive"] .ar-slant:active{transform:skewX(-12deg) translate(1px,1px)}
+:root[data-theme="archive"] .ar-slant:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-theme="archive"] .ar-halo{color:var(--t1);overflow:visible}
+:root[data-theme="archive"] .ar-halo-fill{transition:stroke-dashoffset var(--dur-slow) var(--ease-out)}
+:root[data-theme="archive"] .ar-halo-ring.spin{animation:ar-turn 24s linear infinite;transform-origin:0 0}
+:root[data-theme="archive"] .ar-halo-main{font:400 26px/1 var(--font-display);fill:var(--t1)}
+:root[data-theme="archive"] .ar-halo-sub{font:500 9.5px/1 var(--font-mono);letter-spacing:.18em;fill:var(--t3)}
+:root[data-theme="archive"] .ar-reg{color:var(--border2)}
+:root[data-theme="archive"] .ar-label{display:inline-flex;align-items:stretch;height:22px}
+:root[data-theme="archive"] .ar-label-n{background:var(--t1);color:var(--bg1);font:400 12px/22px var(--font-display);padding:0 7px}
+:root[data-theme="archive"] .ar-label-t{border:1.25px solid var(--t1);border-left:0;background:var(--bg1);font:italic 700 11px/19.5px var(--font-body);letter-spacing:.14em;padding:0 9px;color:var(--t1)}
+:root[data-theme="archive"] .ar-label-jp{font:400 14px/22px var(--font-display);color:var(--t3);margin-left:10px}
+:root[data-theme="archive"] .ar-seal{color:var(--accent)}
+:root[data-theme="archive"] .ar-seal-main{font:400 26px/1 var(--font-display);fill:currentColor}
+:root[data-theme="archive"] .ar-seal-sub{font:500 9px/1 var(--font-mono);letter-spacing:.2em;fill:currentColor}
+:root[data-theme="archive"] .ar-seal.stamp{animation:ar-stamp var(--dur-slow) cubic-bezier(.2,1.4,.4,1) both}
+:root[data-theme="archive"] .ar-rarity{color:var(--t1)}
+:root[data-theme="archive"] .ar-ruler{color:var(--t1);overflow:visible}
+:root[data-theme="archive"] .ar-ruler rect,:root[data-theme="archive"] .ar-ruler path:last-of-type{transition:transform var(--dur-slow) var(--ease-out)}
+:root[data-theme="archive"] .ar-ruler-l{font:500 9px/1 var(--font-mono);fill:var(--t3);letter-spacing:.1em}
+:root[data-theme="archive"] .ar-chev{color:currentColor}
+:root[data-theme="archive"] .ar-chev.run path{animation:ar-chev 900ms linear infinite}
+:root[data-theme="archive"] .ar-spark{color:var(--t1)}
+:root[data-theme="archive"] .ar-pull{color:var(--t1)}
+:root[data-theme="archive"] .ar-crops{position:absolute;inset:-7px;pointer-events:none}
+:root[data-theme="archive"] .ar-crops i{position:absolute;width:12px;height:12px;border:0 solid var(--t1);transition:transform var(--dur-base) var(--ease-out)}
+:root[data-theme="archive"] .ar-crops .tl{left:0;top:0;border-top-width:1.25px;border-left-width:1.25px}
+:root[data-theme="archive"] .ar-crops .tr{right:0;top:0;border-top-width:1.25px;border-right-width:1.25px}
+:root[data-theme="archive"] .ar-crops .bl{left:0;bottom:0;border-bottom-width:1.25px;border-left-width:1.25px}
+:root[data-theme="archive"] .ar-crops .br{right:0;bottom:0;border-bottom-width:1.25px;border-right-width:1.25px}
+:root[data-theme="archive"] .ar-seg{display:inline-flex;gap:2px}
+:root[data-theme="archive"] .ar-seg i{width:7px;height:10px;transform:skewX(-12deg);background:rgba(var(--t1-rgb),0.2)}
+:root[data-theme="archive"] .ar-seg i.f{background:currentColor}
+:root[data-theme="archive"] .ar-seg.warn i.f{background:var(--danger)}
+@keyframes ar-turn{to{transform:rotate(360deg)}}
+@keyframes ar-stamp{from{transform:scale(1.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes ar-chev{0%,100%{opacity:.25}40%{opacity:1}}
