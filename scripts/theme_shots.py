@@ -14,6 +14,7 @@ session (Playwright, .webm) for the motion. For the theme PRs (.claude/skills/me
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -103,7 +104,7 @@ def main():
         box.press("Enter")
         page.wait_for_timeout(1200)
         shoot(page, "04-feed-playlist")
-        page.get_by_role("button", name="DOWNLOAD", exact=True).first.click()
+        page.locator("button:visible").filter(has_text=re.compile(r"^\s*download", re.I)).first.click()
         page.get_by_text("JUST DOWNLOAD").click()
         demo.play_download(server._push_progress, upto=4)
         shoot(page, "05-feed-downloading", wait=1200)
