@@ -5,7 +5,7 @@
 // returns (gui/pages/feed-logic.js) and calls only its handlers; no API here.
 'use strict';
 
-import { fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
+import { fmtAmount, fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
 import { togglesFor } from '../../lib/formats.js';
 import {
   AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, LOSSLESS_AUDIO, QUALITIES, TACTICAL_SPEED_TRACE_SAMPLES as SPEED_SAMPLES,
@@ -437,7 +437,7 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
           {live ? (
             <>
               <div className="tf-pct" key={Math.floor(pct)}>{Math.floor(pct)}<small>%</small></div>
-              <div className="tf-pct-cap">{isPaused ? 'PAUSED' : multi ? <>ITEM <b>{item}</b> OF {String(playlistTotalCount).padStart(2, '0')}</> : fmtBytes(dlState.downloaded) + ' / ' + fmtBytes(dlState.total)}</div>
+              <div className="tf-pct-cap">{isPaused ? 'PAUSED' : multi ? <>ITEM <b>{item}</b> OF {String(playlistTotalCount).padStart(2, '0')}</> : fmtAmount(dlState)}</div>
             </>
           ) : (
             <>
