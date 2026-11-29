@@ -805,3 +805,22 @@
 :root[data-theme="archive"] .ar-strip-folder.elsewhere .ar-strip-cap{opacity:1;color:var(--bg1)}
 :root[data-theme="archive"] .ar-strip-key.err{background:var(--danger)}
 :root[data-theme="archive"] .ar-strip.paused .ar-strip-line{background:var(--warn)}
+
+/* ---- Page entrance: the blocks of a screen come in one after the other, 40 ms apart ---- */
+:root[data-theme="archive"] .ar-feed-col>*,:root[data-theme="archive"] .ar-queue>*,:root[data-theme="archive"] .ar-report-page>*,
+:root[data-theme="archive"] .ar-talk>*,:root[data-theme="archive"] .ar-form>*{animation:ar-rise 340ms var(--ease-out) backwards}
+:root[data-theme="archive"] .ar-feed-col>:nth-child(2),:root[data-theme="archive"] .ar-queue>:nth-child(2),:root[data-theme="archive"] .ar-report-page>:nth-child(2),
+:root[data-theme="archive"] .ar-talk>:nth-child(2),:root[data-theme="archive"] .ar-form>:nth-child(2){animation-delay:40ms}
+:root[data-theme="archive"] .ar-feed-col>:nth-child(3),:root[data-theme="archive"] .ar-queue>:nth-child(3),:root[data-theme="archive"] .ar-report-page>:nth-child(3),
+:root[data-theme="archive"] .ar-talk>:nth-child(3),:root[data-theme="archive"] .ar-form>:nth-child(3){animation-delay:80ms}
+:root[data-theme="archive"] .ar-feed-col>:nth-child(4),:root[data-theme="archive"] .ar-queue>:nth-child(4),:root[data-theme="archive"] .ar-report-page>:nth-child(4),
+:root[data-theme="archive"] .ar-form>:nth-child(4){animation-delay:120ms}
+:root[data-theme="archive"] .ar-feed-col>:nth-child(n+5),:root[data-theme="archive"] .ar-report-page>:nth-child(n+5),
+:root[data-theme="archive"] .ar-form>:nth-child(n+5){animation-delay:160ms}
+/* Label blocks: the number plate drops in, then the label slides out of it */
+:root[data-theme="archive"] .ar-label-n{animation:ar-plate-drop 260ms var(--ease-out) backwards}
+:root[data-theme="archive"] .ar-label-t{transform-origin:left;animation:ar-label-out 300ms var(--ease-out) 80ms backwards}
+@keyframes ar-plate-drop{from{transform:translateY(-8px);opacity:0}}
+@keyframes ar-label-out{from{transform:scaleX(0)}}
+/* A key that waits (STARTING…, ACTIVE…) shows the hatched band of the kit instead of fading */
+:root[data-theme="archive"] .ar-key.accent:disabled{opacity:1;background:repeating-linear-gradient(-45deg,var(--accent) 0 8px,var(--accent-hover) 8px 16px);box-shadow:3px 3px 0 var(--border2)}
