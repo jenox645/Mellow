@@ -26,7 +26,7 @@ export function ClassicFeedView({
   savingPreset, setSavingPreset, presetName, setPresetName, savePreset, cancelPreset, applyPreset, deletePreset,
   currentOpts, videoChapters, chaptersOpen, setChaptersOpen, chapterSel, chosenChapters, toggleChapter,
   chooseAllChapters, chooseNoChapters, info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit,
-  diskFree, playlistTotalSecs, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
+  diskFree, playlistTotalSecs, qualityLabel, qualityNote, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
   handleDownload, submitting, isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel,
   pipelineStage, searchResults, pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt,
   closeVaultLinkPrompt, promptJustDownload, promptLinkAndDownload, dlState, stats, switchPage, showNotif,
@@ -331,7 +331,7 @@ export function ClassicFeedView({
                       {playlistTotalSecs > 0 && ' · ' + fmtDuration(playlistTotalSecs)}
                     </span>
                   )}
-                  {mode === 'video' ? <span className="tag">{quality.toUpperCase()}</span> : <span className="tag amber">{audioFmt.toUpperCase()}</span>}
+                  {mode === 'video' ? <span className="tag" title={qualityNote || undefined}>{qualityLabel}</span> : <span className="tag amber">{audioFmt.toUpperCase()}</span>}
                   {estimatedBytes && (
                     <span className={'tag' + (wontFit ? ' red' : '')}
                       title={wontFit ? 'Only ' + fmtBytes(diskFree) + ' free on the download drive'
@@ -403,7 +403,7 @@ export function ClassicFeedView({
                   <div className="dl-ch">{[info && info.uploader, info && info.platform, info && info.duration ? fmtDuration(info.duration) : null].filter(Boolean).join(' · ')}</div>
                   <div className="dl-tags">
                     <span className="tag cyan">{mode === 'audio' ? audioFmt.toUpperCase() : container.toUpperCase()}</span>
-                    {mode !== 'audio' && <span className="tag">{quality.toUpperCase()}</span>}
+                    {mode !== 'audio' && <span className="tag" title={qualityNote || undefined}>{qualityLabel}</span>}
                     {toggles.sponsorblock && <span className="tag green">SPONSORBLOCK</span>}
                   </div>
                   <div className="prog-row">
@@ -423,7 +423,7 @@ export function ClassicFeedView({
                 <div className="dl-side">
                   <div className="dl-side-title">DETAILS — 詳細</div>
                   <div className="dl-kv"><span className="k">FORMAT</span><span className="v">{mode === 'audio' ? audioFmt.toUpperCase() : container.toUpperCase()}</span></div>
-                  <div className="dl-kv"><span className="k">QUALITY</span><span className="v">{mode === 'audio' ? (LOSSLESS_AUDIO.includes(audioFmt) ? 'LOSSLESS' : (AUDIO_QUALITIES.find(q => q[0] === audioQuality) || ['', 'BEST'])[1]) : quality.toUpperCase()}</span></div>
+                  <div className="dl-kv"><span className="k">QUALITY</span><span className="v">{mode === 'audio' ? (LOSSLESS_AUDIO.includes(audioFmt) ? 'LOSSLESS' : (AUDIO_QUALITIES.find(q => q[0] === audioQuality) || ['', 'BEST'])[1]) : qualityLabel}</span></div>
                   <div className="dl-kv"><span className="k">PLATFORM</span><span className="v">{info && info.platform || '—'}</span></div>
                   <div className="dl-kv"><span className="k">SIZE</span><span className="v">{fmtBytes(dlState.total)}</span></div>
                   <div style={{ marginTop: 10, display: 'flex', gap: 6 }}>

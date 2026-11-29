@@ -4,7 +4,7 @@
 'use strict';
 
 import { API, cancelShownDownload } from '../lib/api.js';
-import { estimateDownloadBytes, idxRanges, isLinkLike, videoInPlaylist } from '../lib/util.js';
+import { estimateDownloadBytes, idxRanges, isLinkLike, savedQuality, videoInPlaylist } from '../lib/util.js';
 import { defaultToggles, togglesFrom } from '../lib/formats.js';
 import { hasSession, useSessionState } from '../lib/hooks.js';
 import { ANALYZE_SLOW_MS } from '../lib/constants.js';
@@ -362,6 +362,8 @@ export function useFeedPage(props) {
   const estimatedBytes = info && !info.is_playlist
     ? estimateDownloadBytes(info, { mode, quality, audioFmt, audioQuality, startTime, endTime, chapters: chosenChapters })
     : null;
+  // What the file will be, not only what was picked (a video's best may be lower)
+  const { label: qualityLabel, note: qualityNote } = savedQuality(info, quality);
   const playlistTotalSecs = info && info.is_playlist && playlistItems
     ? playlistItems.reduce((s, i) => s + (i.duration || 0), 0) : 0;
   const diskFree = sysInfo && sysInfo.disk_free_bytes;
@@ -460,6 +462,7 @@ export function useFeedPage(props) {
     chooseNoChapters,
     // the analyzed link
     info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit, diskFree, playlistTotalSecs,
+    qualityLabel, qualityNote,
     openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
     // DOWNLOAD / ⏾ LATER / progress
     handleDownload, submitting, isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel,

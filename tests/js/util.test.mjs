@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  applyTheme, themeCards, estimateDownloadBytes, fmtBytes, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
+  applyTheme, themeCards, estimateDownloadBytes, fmtBytes, savedQuality, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
   logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
@@ -171,4 +171,15 @@ test('status bar: the folder shortened to its last names, the disk on a log scal
   assert.equal(logScale(1, GB / 10, 1000 * GB), 0);
   assert.equal(logScale(0, GB / 10, 1000 * GB), 0);
   assert.equal(logScale(null, GB / 10, 1000 * GB), 0);
+});
+
+test('the Feed says the quality a video really gets, not one it promised', () => {
+  const info = { size_estimates: { heights: { best: 720, '4k': 720, '1080p': 720, '720p': 720, '480p': 360 } } };
+  assert.deepEqual(savedQuality(info, '1080p'), { label: '720P', note: "1080P picked: this video's best is 720p" });
+  assert.deepEqual(savedQuality(info, '720p'), { label: '720P', note: null });
+  assert.deepEqual(savedQuality(info, 'best'), { label: 'BEST', note: null });
+  assert.equal(savedQuality(info, '480p').label, '360P');
+  assert.equal(savedQuality({ size_estimates: { heights: { '4k': 2160 } } }, '4k').label, '4K');
+  assert.deepEqual(savedQuality(null, '1080p'), { label: '1080P', note: null });                  // not analyzed
+  assert.deepEqual(savedQuality({ is_playlist: true, size_estimates: info.size_estimates }, '1080p').label, '1080P');
 });

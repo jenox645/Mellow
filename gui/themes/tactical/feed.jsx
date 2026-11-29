@@ -57,7 +57,7 @@ export function TacticalFeedView({
   presetName, setPresetName, savePreset, cancelPreset, applyPreset, deletePreset, currentOpts, videoChapters,
   chaptersOpen, setChaptersOpen, chapterSel, chosenChapters, toggleChapter, chooseAllChapters, chooseNoChapters,
   info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit, diskFree, playlistTotalSecs,
-  openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems, handleDownload, submitting,
+  qualityLabel, qualityNote, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems, handleDownload, submitting,
   isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel, pipelineStage, searchResults,
   pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt, closeVaultLinkPrompt,
   promptJustDownload, promptLinkAndDownload, dlState, stats, showNotif, playlistItems, setPlaylistItems,
@@ -290,7 +290,7 @@ export function TacticalFeedView({
                     <div><dt>CHANNEL</dt><dd title={info.uploader || ''}>{info.uploader || '—'}</dd></div>
                     {info.is_playlist
                       ? <div><dt>ITEMS</dt><dd>{playlistItems ? playlistItems.length : info.playlist_count} LEFT</dd></div>
-                      : <div><dt>{mode === 'audio' ? 'FORMAT' : 'QUALITY'}</dt><dd>{mode === 'audio' ? audioFmt.toUpperCase() : quality.toUpperCase()}</dd></div>}
+                      : <div><dt>{mode === 'audio' ? 'FORMAT' : 'QUALITY'}</dt><dd title={mode === 'audio' ? undefined : qualityNote || undefined}>{mode === 'audio' ? audioFmt.toUpperCase() : qualityLabel}</dd></div>}
                     <div title={wontFit ? 'Only ' + fmtBytes(diskFree) + ' free on the download drive' : 'Estimated from the formats the site offers'}>
                       <dt>{wontFit ? 'WON\'T FIT' : 'EST SIZE'}</dt>
                       <dd className={wontFit ? 'err' : ''}>{estimatedBytes ? '≈ ' + fmtBytes(estimatedBytes) : '—'}</dd>
