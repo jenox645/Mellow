@@ -112,8 +112,6 @@ export const TACTICAL_SPLASH_STEP_MS = 40;     // …lights one segment after th
 // Theme Archive's window (gui/themes/archive/)
 export const ARCHIVE_SPARK_POINTS = 40;        // the bulletin strip's speed line, newest samples
 export const ARCHIVE_DISK_LOG_RANGE = [9, 12]; // its disk gauge: log10(bytes free), 1 GB → 1 TB
-export const ARCHIVE_TAB_W = 118;              // px, one slanted tab of the top band…
-export const ARCHIVE_TAB_GAP = 2;              // …and the gap between two (the marker slides by both)
 export const ARCHIVE_COUNT_ROLL_MS = 900;      // the victory's item count rolling up
 
 // Error patterns that usually mean yt-dlp is outdated

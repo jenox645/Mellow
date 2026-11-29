@@ -267,7 +267,7 @@ export function ArchiveVaultView(props) {
                 <ol className="ar-file-list" data-tour="vault-files">
                   {shownFiles.map((file, i) => (
                     <li key={file.path} data-select-key={file.path} className={'ar-file-row' + marks(file, selectedFiles, randomizedFiles)}
-                      onClick={e => onFileClick(e, file)}>
+                      tabIndex={0} onClick={e => onFileClick(e, file)} onKeyDown={e => { if (e.key === 'Enter') onFileClick(e, file); }}>
                       <span className="ar-file-no">{pad(i + 1, 3)}</span>
                       {thumb(file, true, fileThumbs, fileThumbUrl, showChecks, selectedFiles)}
                       <span className="ar-file-name" title={file.name}>{stem(file.name)}</span>
@@ -282,7 +282,7 @@ export function ArchiveVaultView(props) {
                 <div className={'ar-sheet ' + vaultScale} data-tour="vault-files">
                   {shownFiles.map((file, i) => (
                     <div key={file.path} data-select-key={file.path} className={'ar-file' + marks(file, selectedFiles, randomizedFiles)}
-                      onClick={e => onFileClick(e, file)}>
+                      tabIndex={0} onClick={e => onFileClick(e, file)} onKeyDown={e => { if (e.key === 'Enter') onFileClick(e, file); }}>
                       {thumb(file, false, fileThumbs, fileThumbUrl, showChecks, selectedFiles, i)}
                       <div className="ar-file-title" title={file.name}>{stem(file.name)}</div>
                       <div className="ar-micro">{fmtBytes(file.size_bytes)}{file.created ? ' · ' + fmtDate(file.created * 1000) : ''}</div>

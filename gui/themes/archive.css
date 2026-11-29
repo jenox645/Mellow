@@ -135,7 +135,7 @@
 :root[data-theme="archive"] .ar-tab:active{transform:skewX(-12deg) translateY(1px)}
 :root[data-theme="archive"] .ar-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 :root[data-theme="archive"] .ar-tab-live{display:inline-block;width:6px;height:6px;background:var(--accent);animation:ar-blink 1.2s steps(2,start) infinite}
-:root[data-theme="archive"] .ar-tab-marker{position:absolute;left:24px;bottom:4px;width:118px;height:3px;background:var(--accent);transition:transform var(--dur-slow) cubic-bezier(.2,.9,.25,1)}
+:root[data-theme="archive"] .ar-tab-marker{position:absolute;left:0;bottom:4px;height:3px;background:var(--accent);transition:transform var(--dur-slow) cubic-bezier(.2,.9,.25,1)}
 :root[data-theme="archive"] .ar-guide{position:fixed;top:14px;right:14px;z-index:6;height:36px;padding:0 16px;border:1px solid color-mix(in srgb,var(--bg1) 55%,transparent);background:var(--t1);color:var(--bg1);transform:skewX(-12deg);cursor:pointer;font:inherit}
 :root[data-theme="archive"] .ar-guide-in{display:inline-block;transform:skewX(12deg);font:italic 700 12px/1 var(--font-body);letter-spacing:.14em}
 :root[data-theme="archive"] .ar-guide:hover{background:var(--bg1);color:var(--t1)}
@@ -295,7 +295,7 @@
 :root[data-theme="archive"] .ar-ticket-actions{grid-area:actions;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:16px;padding-top:4px}
 :root[data-theme="archive"] .ar-ticket-minor{display:flex;gap:8px}
 :root[data-theme="archive"] .ar-slot{display:flex;align-items:center;gap:20px;margin:8px 0 26px;padding:22px;border:1.25px dashed var(--border2)}
-:root[data-theme="archive"] .ar-slot-no{font:400 44px/1 var(--font-display);color:var(--border2)}
+:root[data-theme="archive"] .ar-slot-no{font:400 44px/1 var(--font-display);color:var(--t4)}
 :root[data-theme="archive"] .ar-slot-title{margin-bottom:8px;font:400 18px/1 var(--font-display);color:var(--t2)}
 :root[data-theme="archive"] .ar-loadout-bar{display:flex;align-items:center;gap:14px}
 :root[data-theme="archive"] .ar-loadout{display:none}
@@ -536,7 +536,7 @@
 :root[data-theme="archive"] .ar-slot-card.paused::before{background:var(--warn)}
 :root[data-theme="archive"] .ar-slot-card.next{border-style:dashed;border-color:var(--border2);background:transparent}
 :root[data-theme="archive"] .ar-slot-card.next::before{display:none}
-:root[data-theme="archive"] .ar-slot-num{position:absolute;top:14px;right:16px;font:400 26px/1 var(--font-display);color:var(--border2)}
+:root[data-theme="archive"] .ar-slot-num{position:absolute;top:14px;right:16px;font:400 26px/1 var(--font-display);color:var(--t4)}
 :root[data-theme="archive"] .ar-slot-card .ar-halo{align-self:center;margin:4px 0}
 :root[data-theme="archive"] .ar-slot-thumb{width:100%;aspect-ratio:16/9;object-fit:cover}
 :root[data-theme="archive"] .ar-slot-name{display:-webkit-box;overflow:hidden;font:400 16px/1.25 var(--font-display);color:var(--t1);-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -808,15 +808,15 @@
 
 /* ---- Page entrance: the blocks of a screen come in one after the other, 40 ms apart ---- */
 :root[data-theme="archive"] .ar-feed-col>*,:root[data-theme="archive"] .ar-queue>*,:root[data-theme="archive"] .ar-report-page>*,
-:root[data-theme="archive"] .ar-talk>*,:root[data-theme="archive"] .ar-form>*{animation:ar-rise 340ms var(--ease-out) backwards}
+:root[data-theme="archive"] .ar-talk>*,:root[data-theme="archive"] .ar-form>*{animation:ar-rise 260ms var(--ease-out) backwards}
 :root[data-theme="archive"] .ar-feed-col>:nth-child(2),:root[data-theme="archive"] .ar-queue>:nth-child(2),:root[data-theme="archive"] .ar-report-page>:nth-child(2),
-:root[data-theme="archive"] .ar-talk>:nth-child(2),:root[data-theme="archive"] .ar-form>:nth-child(2){animation-delay:40ms}
+:root[data-theme="archive"] .ar-talk>:nth-child(2),:root[data-theme="archive"] .ar-form>:nth-child(2){animation-delay:30ms}
 :root[data-theme="archive"] .ar-feed-col>:nth-child(3),:root[data-theme="archive"] .ar-queue>:nth-child(3),:root[data-theme="archive"] .ar-report-page>:nth-child(3),
-:root[data-theme="archive"] .ar-talk>:nth-child(3),:root[data-theme="archive"] .ar-form>:nth-child(3){animation-delay:80ms}
+:root[data-theme="archive"] .ar-talk>:nth-child(3),:root[data-theme="archive"] .ar-form>:nth-child(3){animation-delay:60ms}
 :root[data-theme="archive"] .ar-feed-col>:nth-child(4),:root[data-theme="archive"] .ar-queue>:nth-child(4),:root[data-theme="archive"] .ar-report-page>:nth-child(4),
-:root[data-theme="archive"] .ar-form>:nth-child(4){animation-delay:120ms}
+:root[data-theme="archive"] .ar-form>:nth-child(4){animation-delay:90ms}
 :root[data-theme="archive"] .ar-feed-col>:nth-child(n+5),:root[data-theme="archive"] .ar-report-page>:nth-child(n+5),
-:root[data-theme="archive"] .ar-form>:nth-child(n+5){animation-delay:160ms}
+:root[data-theme="archive"] .ar-form>:nth-child(n+5){animation-delay:120ms}
 /* Label blocks: the number plate drops in, then the label slides out of it */
 :root[data-theme="archive"] .ar-label-n{animation:ar-plate-drop 260ms var(--ease-out) backwards}
 :root[data-theme="archive"] .ar-label-t{transform-origin:left;animation:ar-label-out 300ms var(--ease-out) 80ms backwards}
@@ -824,3 +824,23 @@
 @keyframes ar-label-out{from{transform:scaleX(0)}}
 /* A key that waits (STARTING…, ACTIVE…) shows the hatched band of the kit instead of fading */
 :root[data-theme="archive"] .ar-key.accent:disabled{opacity:1;background:repeating-linear-gradient(-45deg,var(--accent) 0 8px,var(--accent-hover) 8px 16px);box-shadow:3px 3px 0 var(--border2)}
+
+/* Smaller windows: the band keeps every tab (the plate's line, then its Japanese name, then the numbers go) */
+:root[data-theme="archive"] .ar-file:focus-visible .ar-thumb,:root[data-theme="archive"] .ar-file-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (max-width:1320px){
+  :root[data-theme="archive"] .ar-band{padding-right:118px}
+  :root[data-theme="archive"] .ar-plate{min-width:0;padding-right:44px}
+  :root[data-theme="archive"] .ar-plate-title{font-size:24px}
+  :root[data-theme="archive"] .ar-plate-line{display:none}
+  :root[data-theme="archive"] .ar-tab{width:96px}
+  :root[data-theme="archive"] .ar-tab-label{font-size:12.5px}
+  :root[data-theme="archive"] .ar-guide{padding:0 12px}
+}
+@media (max-width:1180px){
+  :root[data-theme="archive"] .ar-plate-jp{display:none}
+  :root[data-theme="archive"] .ar-tab{width:84px}
+  :root[data-theme="archive"] .ar-tab-num{display:none}
+  :root[data-theme="archive"] .ar-tab-label{font-size:12px;letter-spacing:.06em}
+  :root[data-theme="archive"] .ar-feed.active{grid-template-columns:minmax(260px,32%) minmax(0,1fr);gap:0 28px}
+  :root[data-theme="archive"] .ar-ticket{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
+}

@@ -5,10 +5,7 @@
 'use strict';
 
 import { fmtBytes, fmtSpeed, fmtEta } from '../../lib/util.js';
-import {
-  ARCHIVE_SPARK_POINTS as SPARK_POINTS, ARCHIVE_DISK_LOG_RANGE as DISK_LOG_RANGE,
-  ARCHIVE_TAB_W as TAB_W, ARCHIVE_TAB_GAP as TAB_GAP,
-} from '../../lib/constants.js';
+import { ARCHIVE_SPARK_POINTS as SPARK_POINTS, ARCHIVE_DISK_LOG_RANGE as DISK_LOG_RANGE } from '../../lib/constants.js';
 import { Chevrons, SegGauge, Spark } from './ornaments.jsx';
 
 // The six screens, in the order of the 1–6 keys: the tab says the page's name, the title plate what the
@@ -27,8 +24,19 @@ const pageOf = id => ARCHIVE_PAGES.find(p => p.id === id) || ARCHIVE_PAGES[0];
 // changes), the tabs on the right with a pink marker that slides to the chosen one
 export function ArchiveSidebar({ page, setPage, speedHistory }) {
   const meta = pageOf(page);
-  const index = Math.max(0, ARCHIVE_PAGES.findIndex(p => p.id === page));
   const live = speedHistory.length > 0 && speedHistory[speedHistory.length - 1] > 0;
+  // The pink marker slides under the chosen tab: measured, since the tabs narrow on a small window
+  const nav = React.useRef(null);
+  const [mark, setMark] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const place = () => {
+      const on = nav.current && nav.current.querySelector('.ar-tab.on');
+      if (on) setMark({ x: on.offsetLeft, w: on.offsetWidth });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [page]);
   return (
     <header className="ar-band">
       <div className="ar-plate" key={page}>
@@ -38,7 +46,7 @@ export function ArchiveSidebar({ page, setPage, speedHistory }) {
           <span className="ar-plate-line">{meta.tab} · {meta.line}</span>
         </span>
       </div>
-      <nav className="ar-tabs" aria-label="Screens">
+      <nav className="ar-tabs" aria-label="Screens" ref={nav}>
         {ARCHIVE_PAGES.map(p => (
           <button key={p.id} type="button" className={'ar-tab' + (p.id === page ? ' on' : '')}
             aria-current={p.id === page ? 'page' : undefined} onClick={() => setPage(p.id)}
@@ -49,8 +57,8 @@ export function ArchiveSidebar({ page, setPage, speedHistory }) {
             </span>
           </button>
         ))}
-        <span className="ar-tab-marker" aria-hidden="true"
-          style={{ transform: `translateX(${index * (TAB_W + TAB_GAP)}px) skewX(-12deg)` }} />
+        {mark && <span className="ar-tab-marker" aria-hidden="true"
+          style={{ width: mark.w, transform: `translateX(${mark.x}px) skewX(-12deg)` }} />}
       </nav>
     </header>
   );

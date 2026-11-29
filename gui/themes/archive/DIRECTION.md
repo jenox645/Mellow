@@ -35,9 +35,11 @@ magenta-pink accent. Mellow is the character on screen; the instruments are her 
 ## Layout and navigation (not Classic's: no left sidebar, no card grid, no dock)
 - **Top band (ink navy, 64 px):** at the left, the screen's **title plate**: a slanted white parallelogram
   cut into the band holding the page name in Dela Gothic One (28 px) and its Japanese name small under it.
-  At the right, the **menu**: six slanted tabs `01 FEED · 02 QUEUE · 03 VAULT · 04 REPORT · 05 SIGNAL ·
-  06 CONFIG`, each with its Japanese word; the chosen tab is solid white with ink text and slides (a skewed
-  marker moves under the tabs). `? GUIDE` and the update offer sit at the far right as small slanted keys.
+  At the right, the **menu**: six slanted tabs `01 FEED · 02 QUEUE · 03 VAULT · 04 ANALYTICS · 05 SIGNAL ·
+  06 CONFIG` (the app's page names, so the GUIDE and the docs still match; the plate names the screen in
+  this app's world: RECRUIT, FORMATION, ARCHIVE, REPORT CARD, TALK, SETTINGS). The chosen tab is solid white
+  with ink text; a pink marker slides under it. `? GUIDE` sits at the far right as a slanted key. On a small
+  window the plate's line, then its Japanese name and the tab numbers give way so every tab stays.
 - **Field:** white with a faint sky-grey 24 px grid and `+` marks at every fourth crossing. Content is
   laid out on slanted columns, with large empty space; fewer, bigger things per screen.
 - **Bottom band (ink navy, 28 px) = the bulletin strip:** idle it says one quiet line (the download folder,
@@ -70,7 +72,9 @@ magenta-pink accent. Mellow is the character on screen; the instruments are her 
   Japanese gothic: character without being rounded.
 - **Barlow Semi Condensed** (OFL), 500–800, italic for tabs and keys (the slant again), upright for body.
 - **JetBrains Mono** (OFL, bundled) for figures, paths and micro-labels, tabular.
-- Micro-labels 9.5–10 px tracked caps; numerals up to 64 px. Japanese names small and quiet.
+- Micro-labels 9.5–10 px tracked caps; numerals up to 64 px. Japanese names quiet but never under 14 px:
+  Dela Gothic One is so heavy that its kanji turn into blobs below that (found in the mockup), so they sit
+  beside the English names instead of under the tabs.
 
 ## Colour
 - Field `#F6F8FB`, paper `#FFFFFF`, rules and grid in cool grey, **ink navy `#141C33`** for text, lines and
@@ -98,4 +102,6 @@ block · hatched band · seal stamp · rarity tier · tick ruler · chevron run 
 - Victory: a result sheet slides in on a slant, the round seal stamps down (scale 1.4 → 1, opacity), Mellow's
   peace-sign line art draws on once, the counts roll up. Transforms, opacity and dashoffset only.
 - Splash: Mellow asleep (her sleeping line art) draws on, then the menu bands close in.
+- Screens: the blocks of a screen come in 30 ms apart (260 ms each, 120 ms at most): a tool used all day
+  must not make anyone wait through choreography; the label blocks unfold from their number plates.
 - Mellow never breathes, bobs or floats.
