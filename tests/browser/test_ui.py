@@ -297,7 +297,7 @@ def test_get_ffmpeg_from_the_prompt_with_progress_in_the_status_bar(page, app_ur
     assert installs == [1]
 
     # The server's progress events drive the status bar
-    segment = page.locator(".statusbar .sb-seg:not(.sb-path)", has_text="FFMPEG")
+    segment = page.locator(".statusbar .sb-update", has_text="FFMPEG")
     for event in ({"stage": "downloading", "pct": 42, "version": "9.0"},
                   {"stage": "installing", "version": "9.0"}):
         server._push_progress({"status": "ffmpeg_install", **event})
@@ -306,7 +306,9 @@ def test_get_ffmpeg_from_the_prompt_with_progress_in_the_status_bar(page, app_ur
     server._push_progress({"status": "ffmpeg_install", "stage": "done", "version": "9.0",
                            "detail": "ffmpeg version n9.0.2"})
     expect(page.locator(".notif", has_text="FFmpeg Installed")).to_be_visible()
-    expect(segment).to_contain_text("FFmpeg OK")
+    # Installed: the action goes, and the quiet system marks say FFmpeg is there
+    expect(segment).to_have_count(0)
+    expect(page.locator(".statusbar .sb-sys")).to_have_attribute("title", re.compile("FFmpeg /home/me/.mellow_dlp_ffmpeg/ffmpeg"))
 
 
 def test_whats_new_shows_once_after_an_update_and_from_config(page, app_url):
@@ -576,6 +578,57 @@ def test_sync_options_picked_in_the_dialog_stay_with_the_folder(page, media_site
     assert media == [".wav"] * 3
 
 
+def _mirror_folder(downloads, url):
+    """A folder whose playlist was added with SYNC MODE: MIRROR."""
+    from mellow import analytics, config
+    folder = downloads / "Mirrored"
+    folder.mkdir()
+    config.update_config(lambda c: c.update(vault_playlists={str(folder): [url]}))
+    analytics.upsert_library_entry({"id": "mir", "name": "Mirrored", "url": url, "folder": str(downloads),
+                                    "folder_name": "Mirrored", "mode": "VIDEO", "quality": "1080p",
+                                    "container": "mp4", "sync_mode": "mirror"})
+    return folder
+
+
+def test_a_mirror_playlist_opens_its_sync_options_on_mirror_and_previews_first(page, media_site, downloads):
+    """ADD PLAYLIST saved MIRROR and nothing read it: the dialog opened on ADD
+    ONLY and its SYNC NOW downloaded. Now it opens on MIRROR and shows the diff."""
+    from mellow import jobs
+    folder = _mirror_folder(downloads, f"{media_site}/playlist")
+    (folder / "Gone from the playlist.mp4").write_bytes(b"\0" * 64)
+    _open_folder(page, "Mirrored")
+    with patch("mellow.server._enqueue_job") as enqueued:
+        page.get_by_role("button", name="SYNC OPTIONS").click()
+        dialog = page.locator(".modal-box")
+        expect(dialog.locator(".pill.active", has_text="MIRROR")).to_have_count(1)
+        dialog.get_by_role("button", name="PREVIEW MIRROR").click()
+        expect(dialog).to_contain_text("MIRROR DIFF", timeout=30_000)
+        expect(dialog).to_contain_text("new item(s) will be downloaded")
+        expect(dialog.get_by_role("button", name="APPLY MIRROR")).to_be_visible()
+        enqueued.assert_not_called()                  # a diff, not a download
+    assert sorted(p.name for p in folder.iterdir()) == ["Gone from the playlist.mp4"]
+    assert jobs.manager.wait_idle(5)
+
+
+def test_a_mirror_playlist_synced_with_sync_now_says_it_only_added(page, media_site, downloads):
+    """The folder's plain SYNC NOW stays add-only for a MIRROR playlist, and says so."""
+    from mellow import jobs
+    folder = _mirror_folder(downloads, f"{media_site}/playlist")
+    (folder / "Gone from the playlist.mp4").write_bytes(b"\0" * 64)
+    page.locator(".nav-item", has_text="VAULT").click()
+    page.locator("[data-tour=vault-add]").click()
+    expect(page.get_by_test_id("mirror-hint")).to_contain_text("asks first")
+    page.locator(".modal-box").get_by_role("button", name="CANCEL").click()
+    _open_folder(page, "Mirrored")
+    page.locator("[data-tour=vault-sync]").click()
+    text = _notification(page, "Sync Complete")
+    assert "mirror runs from SYNC OPTIONS" in text
+    assert jobs.manager.wait_idle(DOWNLOAD_TIMEOUT_MS / 1000)
+    assert (folder / "Gone from the playlist.mp4").exists()     # nothing deleted
+    assert len([p for p in folder.iterdir() if p.suffix == ".mp4"]) == 4
+    expect(page.locator(".notif", has_text="mirror runs from SYNC OPTIONS")).to_have_count(1)
+
+
 def test_type_how_many_to_randomize_and_play_the_whole_folder(page, downloads, monkeypatch):
     from mellow import vault
     played = []
@@ -729,3 +782,135 @@ def test_rename_the_file_before_downloading(page, media_site, downloads):
     name.fill("Something else")                              # Esc goes back too
     name.press("Escape")
     expect(name).to_have_value("Intro (1)")
+
+
+# Every element's box and look, to compare two moments of the same page (scrolled back to the top first:
+# focusing a control scrolls it into view)
+_UNSCROLL = "document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; });"
+_SNAPSHOT_JS = """() => { """ + _UNSCROLL + """ return [...document.querySelectorAll('.app *')].map(e => {
+  const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+  return [e.tagName, e.className && String(e.className), Math.round(r.x), Math.round(r.y), Math.round(r.width),
+          Math.round(r.height), s.color, s.backgroundColor, s.backgroundImage, s.boxShadow, s.borderColor, s.fontFamily];
+}); }"""
+_LAYOUT_JS = "() => { " + _UNSCROLL + " return [...document.querySelectorAll('.app *')].map(e => { " \
+             "const r = e.getBoundingClientRect(); " \
+             "return [e.tagName, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }); }"
+
+
+def test_classic_has_a_light_version_that_changes_only_the_colours(page, app_url):
+    from mellow import config
+    page.locator(".nav-item", has_text=re.compile("config", re.I)).first.click()
+    card = page.locator(".theme-card", has_text="Classic")
+    expect(card).to_have_count(1)                                   # one card for the two versions
+    expect(page.locator(".theme-card", has_text="Classic Light")).to_have_count(0)
+    dark, light = card.get_by_role("button", name="Classic dark"), card.get_by_role("button", name="Classic light")
+    expect(dark).to_have_attribute("aria-pressed", "true")
+    page.mouse.move(0, 0)
+    page.wait_for_timeout(500)                                      # the page has settled (counts, toasts)
+    classic = page.evaluate(_SNAPSHOT_JS)
+    classic_layout = page.evaluate(_LAYOUT_JS)
+
+    light.focus()                                                   # the keyboard can switch
+    page.keyboard.press("Enter")
+    expect(page.locator("html")).to_have_attribute("data-theme", "classic-light")
+    expect(light).to_have_attribute("aria-pressed", "true")
+    for _ in range(50):                                             # saved at once, no SAVE CONFIG
+        if config.load_config()["ui_theme"] == "classic-light":
+            break
+        page.wait_for_timeout(100)
+    assert config.load_config()["ui_theme"] == "classic-light"
+    assert page.evaluate("localStorage.getItem('mellow-theme')") == "classic-light"
+    page.wait_for_timeout(500)
+    # Same page, other colours: every element where it was, at its size
+    assert page.evaluate(_LAYOUT_JS) == classic_layout
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") != "rgb(7, 9, 15)"
+
+    page.reload()                                                   # kept across a restart
+    page.locator(".nav-item").first.wait_for()
+    expect(page.locator("html")).to_have_attribute("data-theme", "classic-light")
+    page.locator(".nav-item", has_text=re.compile("config", re.I)).first.click()
+    dark.click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "classic")
+    expect(dark).to_have_attribute("aria-pressed", "true")
+    for _ in range(50):
+        if config.load_config()["ui_theme"] == "classic":
+            break
+        page.wait_for_timeout(100)
+    page.mouse.move(0, 0)                                           # no hover left on the card
+    page.wait_for_timeout(500)
+    assert page.evaluate(_SNAPSHOT_JS) == classic                   # back to Classic, no trace left
+
+
+def test_a_download_folder_picked_in_config_shows_in_the_status_bar_at_once(page, app_url, tmp_path):
+    """BROWSE saved the new folder but the App kept the old one: the status bar's OUT
+    (and the Feed's default folder) showed it until the next launch."""
+    picked = str(tmp_path / "Picked Folder")
+    page.route("**/api/browse-folder", lambda r: r.fulfill(
+        status=200, content_type="application/json", body=json.dumps({"path": picked})))
+    page.locator(".nav-item").first.wait_for()
+    page.locator(".nav-item", has_text=re.compile("config", re.I)).first.click()
+    page.locator(".settings-row", has_text="Download Path").get_by_role("button", name="BROWSE", exact=True).click()
+    expect(page.locator(".statusbar .sb-path")).to_have_attribute("title", picked)
+    assert _get(app_url, "/api/config")["output_dir"] == picked
+
+
+def test_the_status_bar_is_one_quiet_line_idle_and_the_live_strip_while_downloading(page, downloads):
+    """Idle: the download folder (short, the whole path on hover, a click opens it), the disk, the
+    system marks. Downloading: what, the speed, the ETA, a progress line; OUT follows the job's folder."""
+    from pathlib import Path
+
+    from mellow import server
+    bar = page.locator(".statusbar")
+    out = bar.locator(".sb-out")
+    expect(out).to_have_attribute("title", str(downloads))
+    expect(out.locator(".sb-val")).to_have_text("…/" + "/".join(Path(downloads).parts[-2:]))
+    expect(bar.locator(".sb-link")).to_contain_text("IDLE")
+    expect(bar.locator(".sb-disk")).to_be_visible()
+    expect(bar.locator(".sb-sys")).to_be_visible()
+    opened = []
+    page.route("**/api/open-folder", lambda r: (opened.append(r.request.post_data_json),
+               r.fulfill(status=200, content_type="application/json", body='{"ok": true}')))
+    out.click()
+    for _ in range(50):
+        if opened:
+            break
+        page.wait_for_timeout(100)
+    assert opened == [{"path": str(downloads)}]
+
+    # A download sent elsewhere with SAVE TO
+    elsewhere = str(downloads.parent / "Music" / "Lo-fi")
+    job = {"job_id": "sb1", "job_type": "feed", "job_label": "x", "job_folder": elsewhere}
+    server._push_progress({"status": "starting", **job})
+    for pct in (12, 42):
+        server._push_progress({"status": "downloading", "pct": pct, "speed": 3_000_000, "eta": 75,
+                               "current_item_title": "Aruarian Dance", **job})
+    expect(bar.locator(".sb-link")).to_contain_text("RECEIVING")
+    expect(bar.locator(".sb-title")).to_have_text("Aruarian Dance")
+    expect(bar.locator(".sb-eta")).to_contain_text("1:15")
+    expect(bar.locator(".sb-speed")).to_contain_text("2.9")
+    expect(bar.locator(".sb-spark polyline")).to_have_count(1)
+    expect(bar.locator(".sb-prog")).to_have_attribute("style", re.compile(r"--p:\s*42"))
+    expect(out).to_have_attribute("title", elsewhere)
+    expect(out).to_have_class(re.compile(r"\bjob\b"))
+    expect(bar.locator(".sb-disk")).to_have_count(0)          # static facts leave the room
+    expect(bar.locator(".sb-sys")).to_have_count(0)
+
+    server._push_progress({"status": "complete", "title": "Aruarian Dance", **job})
+    expect(bar.locator(".sb-link")).to_contain_text("IDLE")
+    expect(bar.locator(".sb-prog")).to_have_count(0)
+    expect(out).to_have_attribute("title", str(downloads))
+
+
+def test_a_newer_ytdlp_stays_offered_in_the_status_bar(page):
+    updates = []
+    page.route("**/api/check-ytdlp-update", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
+        {"installed": "2026.11.23", "latest": "2026.12.01", "current": "2026.11.23", "update_available": True})))
+    page.route("**/api/update-ytdlp", lambda r: (updates.append(1), r.fulfill(
+        status=200, content_type="application/json", body='{"status": "updating"}')))
+    page.evaluate("localStorage.removeItem('mellow_ytdlp_check_ts')")   # the once-a-day check is due
+    page.reload()
+    offer = page.locator(".statusbar .sb-update", has_text="YT-DLP 2026.12.01")
+    expect(offer).to_be_visible()
+    offer.click()
+    expect(offer).to_have_count(0)
+    assert updates == [1]

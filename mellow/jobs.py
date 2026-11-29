@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
-from . import analytics, downloader, errors, power, vault
+from . import analytics, errors, power, vault
 from .config import download_root, load_config, update_config, write_atomic
 from .constants import (
     DEFAULT_DOWNLOAD_WORKERS,
@@ -31,6 +31,10 @@ from .constants import (
     SYNC_REPORT_ITEMS_KEEP,
     WORKER_POLL_SECS,
 )
+from .lazy import LazyModule
+
+# yt-dlp comes with it: loaded when a job first runs (mellow/lazy.py)
+downloader = LazyModule("mellow.downloader")
 
 log = logging.getLogger(__name__)
 
@@ -498,6 +502,9 @@ class JobManager:
             complete["sync_summary"] = {"new": job["counts"]["new"],
                                         "already": job["report"]["archived"],
                                         "failed": job["counts"]["errors"]}
+            if job["opts"].get("mirror_not_applied"):
+                # A MIRROR folder synced without its preview: only added
+                complete["sync_summary"]["mirror_not_applied"] = True
         push(complete)
         return "complete"
 
@@ -524,6 +531,10 @@ class JobManager:
             event.setdefault("job_id", job["id"])
             event.setdefault("job_type", job["type"])
             event.setdefault("job_label", job["label"])
+            # Where it's saving: the status bar's OUT follows a download sent elsewhere (SAVE TO, a vault sync)
+            folder = job.get("sync_path") or job.get("output_dir")
+            if folder:
+                event.setdefault("job_folder", folder)
             # Plain-language title/hint/action next to yt-dlp's raw message
             errors.annotate(event)
             if status == "item_failed":

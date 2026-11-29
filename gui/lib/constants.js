@@ -27,6 +27,10 @@ export const VICTORY_FADE_MS = 800;
 
 // Buffers
 export const SPEED_HISTORY_LEN = 60;
+// The status bar: its speed trace shows the last samples; its disk ruler spans 0.1 GB … 1 TB (log)
+export const STATUS_SPARK_SAMPLES = 40;
+export const DISK_RULER_MIN_BYTES = 1024 ** 3 / 10;
+export const DISK_RULER_MAX_BYTES = 1000 * 1024 ** 3;
 export const COMPLETED_ITEMS_KEEP = 200;
 export const FAILED_ITEMS_KEEP = 100;
 export const LIVE_EVENTS_KEEP = 50;
@@ -77,6 +81,8 @@ export const FORMAT_TOGGLES = [
 export const QUALITIES = ['best', '4k', '1080p', '720p', '480p', '360p'];
 export const CONTAINERS = ['mp4', 'mkv', 'webm'];
 export const AUDIO_FORMATS = ['mp3', 'aac', 'flac', 'm4a', 'opus', 'wav'];
+// Vault files that are video (▶, the preview player's <video>); the backend's VIDEO_EXTS, without dots
+export const VIDEO_EXTS = ['mp4', 'webm', 'mkv', 'avi', 'mov', 'ts', 'm2ts', '3gp', 'flv', 'wmv'];
 export const LOSSLESS_AUDIO = ['flac', 'wav'];
 // Audio files RE-TAG can write tags into (mellow/music_tags.py TAGGABLE_EXTS)
 export const TAGGABLE_AUDIO = ['mp3', 'm4a', 'aac', 'flac', 'opus', 'ogg'];
@@ -87,12 +93,22 @@ export const AUDIO_QUALITIES = [['best', 'BEST'], ['320', '320K'], ['256', '256K
 // early script (tests/test_themes.py compares the three); `swatches` = canvas, panel, text, accent, accent-2
 export const THEMES = [
   { id: 'classic', name: 'Classic', swatches: ['#07090F', '#0C1118', '#D8ECF5', '#00D8FF', '#F9A900'] },
-  { id: 'whitetech', name: 'White Tech', swatches: ['#ECEEF1', '#FFFFFF', '#14171C', '#1F6FEB', '#B45309'] },
+  { id: 'classic-light', name: 'Classic Light', swatches: ['#ECEEF1', '#FFFFFF', '#14171C', '#185FCF', '#995500'] },
   { id: 'archive', name: 'Archive', swatches: ['#F3F8FD', '#FFFFFF', '#1B2A4A', '#2E9BFF', '#FFD43B'] },
-  { id: 'tactical', name: 'Tactical', swatches: ['#111316', '#1A1D21', '#E8EAED', '#FF5A1F', '#C9A227'] },
+  { id: 'tactical', name: 'Tactical', swatches: ['#0D0E10', '#141619', '#E9E7E1', '#FF5A1F', '#D2C7A8'] },
 ];
+// Two versions of one theme: Config → APPEARANCE shows them as one card with a Dark / Light switch
+export const THEME_PAIRS = [{ dark: 'classic', light: 'classic-light' }];
 export const DEFAULT_THEME = 'classic';
 export const THEME_STORAGE_KEY = 'mellow-theme';   // localStorage: index.html applies it before the first paint
+// Theme Tactical's window (gui/themes/tactical/)
+export const TACTICAL_GAUGE_SEGMENTS = 14;     // the instrument rail's speed gauge
+export const TACTICAL_RAIL_GRAPH_BARS = 18;    // its history, one bar per sample
+export const TACTICAL_RAIL_GRAPH_H = 30;       // px
+export const TACTICAL_DISK_SEGMENTS = 10;      // the telemetry strip's disk gauge (a log scale)
+export const TACTICAL_SPEED_TRACE_SAMPLES = 48; // the Intake's transfer trace, one per progress event
+export const TACTICAL_SPLASH_SEGMENTS = 24;    // the boot splash's bar…
+export const TACTICAL_SPLASH_STEP_MS = 40;     // …lights one segment after the other
 
 // Error patterns that usually mean yt-dlp is outdated
 export const BREAKAGE_RE = /unable to extract|unsupported url|extractor|sign in to confirm|http error 403/i;

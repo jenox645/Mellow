@@ -22,7 +22,6 @@ from . import (
     applog,
     changelog,
     desktop,
-    downloader,
     errors,
     ffmpeg_install,
     folder_move,
@@ -64,9 +63,13 @@ from .constants import (
     WEBHOOK_TIMEOUT_SECS,
 )
 from .ffmpeg_locate import find_ffmpeg
+from .lazy import LazyModule
 from .version import APP_VERSION
 
 log = logging.getLogger(__name__)
+
+# yt-dlp comes with it: loaded on first use, not before the server answers (mellow/lazy.py)
+downloader = LazyModule("mellow.downloader")
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -200,6 +203,11 @@ def _enqueue_vault_sync(path: str, data: dict | None = None,
         return None
     lib = _library_entry_for(path, cfg)
     opts = _vault.build_sync_opts(data, lib, cfg, path)
+    # Every sync job only adds. A folder saved as MIRROR mirrors from its sync
+    # dialog (preview, then confirm), which sends a mode; a sync without one
+    # (the folder's SYNC NOW, SYNC ALL, auto-sync) says at its end it only added.
+    if _library.wants_mirror(lib) and not data.get("mode"):
+        opts["mirror_not_applied"] = True
     library_id = lib["id"] if lib else None
     if any(k in data for k in _vault.SYNC_FORMAT_KEYS):
         update_config(lambda c: _vault.remember_sync_format(c, path, data))
@@ -426,12 +434,16 @@ def api_open_folder() -> Response:
     return jsonify({"ok": True})
 
 
+_NO_DIALOGS = ("File dialogs unavailable: install zenity (or kdialog) or Python's tkinter"
+               if sys.platform.startswith("linux") else "File dialogs unavailable (tkinter missing)")
+
+
 @app.route("/api/browse-file", methods=["POST"])
 def api_browse_file() -> Response:
-    if not desktop.tkinter_available:
-        return jsonify({"path": "", "error": "File dialogs unavailable (tkinter missing)"})
+    if not desktop.dialogs_available():
+        return jsonify({"path": "", "error": _NO_DIALOGS})
     data = request.get_json(force=True) or {}
-    return jsonify({"path": desktop.ask_open_file(data.get("filter", ""))})
+    return jsonify({"path": desktop.ask_open_file(data.get("filter", ""), data.get("initial") or "")})
 
 
 @app.route("/api/read-url-file", methods=["POST"])
@@ -452,10 +464,11 @@ def api_read_url_file() -> Response:
 
 @app.route("/api/browse-folder", methods=["POST"])
 def api_browse_folder() -> Response:
-    if not desktop.tkinter_available:
-        return jsonify({"path": "", "error": "File dialogs unavailable (tkinter missing)"})
+    if not desktop.dialogs_available():
+        return jsonify({"path": "", "error": _NO_DIALOGS})
     data = request.get_json(force=True) or {}
-    return jsonify({"path": desktop.ask_folder(data.get("initial") or str(Path.home()))})
+    # Opens where the field already points (the page sends it), else in the download folder
+    return jsonify({"path": desktop.ask_folder(data.get("initial") or str(download_root(load_config())))})
 
 
 @app.route("/api/system")
@@ -485,6 +498,7 @@ def api_system() -> Response:
         "db_size_bytes": analytics.get_db_size(),
         "disk_free_bytes": disk_free,
         "disk_low": disk_free is not None and disk_free < LOW_DISK_WARN_BYTES,
+        "disk_low_bytes": LOW_DISK_WARN_BYTES,
         "log_path": str(applog.LOG_PATH),
     })
 
@@ -1081,11 +1095,15 @@ def api_vault_folder_previews() -> Response:
 def api_vault_playlists_get() -> Response:
     path = request.args.get("path", "")
     cfg = load_config()
+    lib = _library_entry_for(path, cfg) if path else None
     return jsonify({
         "playlists": cfg.get("vault_playlists", {}).get(path, []),
         # What a sync of this folder will use unless told otherwise — the
         # sync dialog starts from it instead of always offering 1080p video
-        "sync_format": _vault.default_sync_format(path, _library_entry_for(path, cfg), cfg) if path else {},
+        "sync_format": _vault.default_sync_format(path, lib, cfg) if path else {},
+        # ADD PLAYLIST's SYNC MODE: the sync dialog opens on it (MIRROR shows
+        # the mirror preview before anything is deleted)
+        "sync_mode": "mirror" if _library.wants_mirror(lib) else "add",
     })
 
 
@@ -1305,8 +1323,11 @@ def api_vault_stream() -> Response:
     if not path or not p.is_file() or p.suffix.lower() not in MEDIA_EXTS:
         return jsonify({"error": "Not a streamable media file"}), 404
     mime = MEDIA_MIME.get(p.suffix.lower(), "application/octet-stream")
-    # conditional=True makes Flask honor Range requests (seek support)
-    return send_file(str(p), mimetype=mime, conditional=True)
+    # conditional=True makes Flask honor Range requests (seek support). The name
+    # goes in a header: a control character (Linux allows a newline in a file
+    # name) made it a 500, so the player said the file couldn't be played
+    name = "".join(" " if ord(c) < 32 or c == "\x7f" else c for c in p.name)
+    return send_file(str(p), mimetype=mime, conditional=True, download_name=name)
 
 
 @app.route("/api/vault/budget", methods=["POST"])
@@ -1352,7 +1373,7 @@ def api_vault_cleanup_candidates() -> Response:
 def api_vault_duplicates() -> Response:
     """Cross-folder duplicate scan by yt-dlp [videoID] filename pattern."""
     cfg = load_config()
-    folders = {f["path"] for f in _vault.build_folder_list(download_root(cfg), cfg)}
+    folders = {f["path"] for f in _vault.build_folder_list(download_root(cfg), cfg, counts=False)}
     groups = _vault.find_duplicates(sorted(folders))
     return jsonify({
         "groups": groups,
@@ -1477,13 +1498,17 @@ def api_library_delete(entry_id: str) -> Response:
 
 @app.route("/api/library/<entry_id>/sync", methods=["POST"])
 def api_library_sync(entry_id: str) -> Response:
-    data = request.get_json(force=True) or {}
-    sync_mode = data.get("mode", "add")
+    """Sync a library entry's own URL into its folder: always add-only.
+
+    A ``mode`` in the request (older pages send the entry's ``sync_mode``) is
+    ignored: ``"mirror"`` is an ordinary add-only sync too. Deleting files is
+    only done by the folder's sync dialog, through /api/vault/mirror-preview
+    and /api/vault/mirror-confirm, after the user saw the list."""
     entry = analytics.get_library_entry(entry_id)
     if not entry:
         return jsonify({"error": "Not found"}), 404
     cfg = load_config()
-    opts, output_dir = _library.build_sync_opts(entry, cfg, sync_mode)
+    opts, output_dir = _library.build_sync_opts(entry, cfg)
     # last_synced is stamped by the worker when the sync completes
     job = _enqueue_job(entry["url"], output_dir, opts, entry_id,
                        job_type="sync", label=f"Library sync — {entry.get('name','')}")

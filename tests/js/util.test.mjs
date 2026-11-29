@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  applyTheme, estimateDownloadBytes, fmtBytes, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
-  parseClock, splitFolder, stepHistory, themeRgba, videoInPlaylist,
+  applyTheme, themeCards, estimateDownloadBytes, fmtBytes, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
+  logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
 
@@ -137,7 +137,38 @@ test('applyTheme switches the page and remembers the theme; an unknown id is Cla
   assert.equal(document.documentElement.dataset.theme, 'tactical');
 });
 
+test('themeCards: Classic and Classic Light are one card showing the version in use', () => {
+  const ids = cards => cards.map(c => c.id);
+  assert.deepEqual(ids(themeCards('classic')), ['classic', 'archive', 'tactical']);
+  assert.deepEqual(ids(themeCards('archive')), ['classic', 'archive', 'tactical']);   // the dark one by default
+  const light = themeCards('classic-light');
+  assert.deepEqual(ids(light), ['classic-light', 'archive', 'tactical']);
+  assert.equal(light[0].name, 'Classic');
+  assert.deepEqual(light[0].pair, { dark: 'classic', light: 'classic-light' });
+  assert.equal(light[0].swatches[0], '#ECEEF1');                                      // the light version's colours
+  assert.equal(themeCards('classic')[0].swatches[0], '#07090F');
+  assert.equal(light[1].pair, null);
+});
+
 test('themeRgba builds a canvas colour from a channel token', () => {
   fakePage({ '--accent-rgb': ' 0,216,255 ' });
   assert.equal(themeRgba('--accent-rgb', 0.85), 'rgba(0,216,255,0.85)');
+});
+
+test('status bar: the folder shortened to its last names, the disk on a log scale', () => {
+  assert.equal(shortFolder('C:\\Users\\me\\Music\\Lo-fi'), '…\\Music\\Lo-fi');
+  assert.equal(shortFolder('/home/me/Downloads/MellowDLP/'), '…/Downloads/MellowDLP');
+  assert.equal(shortFolder('D:\\Music\\Lo-fi'), 'D:\\Music\\Lo-fi');          // short enough already
+  assert.equal(shortFolder('/home/me'), '/home/me');
+  assert.equal(shortFolder('/'), '/');
+  assert.equal(shortFolder(''), '');
+  assert.equal(shortFolder(null), '');
+  assert.equal(shortFolder('\\\\nas\\share\\Music\\Jazz'), '…\\Music\\Jazz');  // a network share
+  const GB = 1024 ** 3;
+  assert.equal(logScale(GB, GB / 10, 1000 * GB), 0.25);
+  assert.equal(logScale(100 * GB, GB / 10, 1000 * GB), 0.75);
+  assert.equal(logScale(5000 * GB, GB / 10, 1000 * GB), 1);
+  assert.equal(logScale(1, GB / 10, 1000 * GB), 0);
+  assert.equal(logScale(0, GB / 10, 1000 * GB), 0);
+  assert.equal(logScale(null, GB / 10, 1000 * GB), 0);
 });
