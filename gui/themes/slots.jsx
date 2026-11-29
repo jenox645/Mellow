@@ -38,6 +38,7 @@ import { StudioVaultView } from './studio/vault.jsx';
 import { StudioQueueView } from './studio/queue.jsx';
 import { StudioConfigView } from './studio/config.jsx';
 import { StudioSignalView } from './studio/signal.jsx';
+import { StudioAnalyticsView } from './studio/analytics.jsx';
 
 // Classic's frame around the current page: nothing (a theme can add a header, rails, a backdrop)
 function PageFrame({ children }) {
@@ -65,8 +66,8 @@ export const THEME_SLOTS = {
     Sidebar: StudioSidebar, TopBar: StudioTopBar, StatusBar: StudioStatusBar,
     LoadingScreen: StudioLoadingScreen, PageFrame: StudioPageFrame, Victory: StudioVictory,
     pages: {
-      feed: StudioFeedView, queue: StudioQueueView, vault: StudioVaultView, signal: StudioSignalView,
-      config: StudioConfigView,
+      feed: StudioFeedView, queue: StudioQueueView, vault: StudioVaultView, analytics: StudioAnalyticsView,
+      signal: StudioSignalView, config: StudioConfigView,
     },
   },
   tactical: {
