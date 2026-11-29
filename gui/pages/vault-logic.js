@@ -7,7 +7,7 @@
 import { API } from '../lib/api.js';
 import { fmtBytes } from '../lib/util.js';
 import {
-  TAGGABLE_AUDIO, PROGRESSIVE_FILES_FIRST, PROGRESSIVE_FILES_CHUNK, PROGRESSIVE_FOLDERS_FIRST,
+  TAGGABLE_AUDIO, VIDEO_EXTS, PROGRESSIVE_FILES_FIRST, PROGRESSIVE_FILES_CHUNK, PROGRESSIVE_FOLDERS_FIRST,
   PROGRESSIVE_FOLDERS_CHUNK,
 } from '../lib/constants.js';
 import { useProgressiveBlocks, useProgressiveList } from '../lib/hooks.js';
@@ -17,9 +17,8 @@ import { clickSelect } from '../lib/selection.js';
 
 export const BYTES_PER_GB = 1024 ** 3;
 const NO_FILES = [];
-const VIDEO_PREVIEW_EXTS = ['mp4', 'webm', 'mkv', 'avi', 'mov'];
 
-export const isVideoExt = (ext) => VIDEO_PREVIEW_EXTS.includes((ext || '').toLowerCase());
+export const isVideoExt = (ext) => VIDEO_EXTS.includes((ext || '').toLowerCase());
 // In-app preview: streams through /api/vault/stream (Range-aware, seekable)
 export const mediaStreamUrl = (path) => '/api/vault/stream?path=' + encodeURIComponent(path);
 
