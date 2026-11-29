@@ -30,7 +30,7 @@ def site_info(url):
     if not info.get("is_playlist"):
         info["file_name"] = "rainy window - lofi beats to study (2 hour mix)"
     return info
-NAV = ".nav-item, .ar-tab, [data-nav]"
+NAV = ".nav-item, .ar-tab, .st-entry, [data-nav]"
 
 
 def main():

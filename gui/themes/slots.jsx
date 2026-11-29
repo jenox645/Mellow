@@ -30,6 +30,9 @@ import { ArchiveAnalyticsView } from './archive/analytics.jsx';
 import { ArchiveSignalView } from './archive/signal.jsx';
 import { ArchiveConfigView } from './archive/config.jsx';
 import { ArchiveVictory } from './archive/victory.jsx';
+import {
+  StudioSidebar, StudioTopBar, StudioPageFrame, StudioStatusBar, StudioLoadingScreen, StudioVictory,
+} from './studio/chrome.jsx';
 
 // Classic's frame around the current page: nothing (a theme can add a header, rails, a backdrop)
 function PageFrame({ children }) {
@@ -52,6 +55,10 @@ export const THEME_SLOTS = {
       feed: ArchiveFeedView, queue: ArchiveQueueView, vault: ArchiveVaultView, analytics: ArchiveAnalyticsView,
       signal: ArchiveSignalView, config: ArchiveConfigView,
     },
+  },
+  studio: {
+    Sidebar: StudioSidebar, TopBar: StudioTopBar, StatusBar: StudioStatusBar,
+    LoadingScreen: StudioLoadingScreen, PageFrame: StudioPageFrame, Victory: StudioVictory,
   },
   tactical: {
     Sidebar: TacticalSidebar, TopBar: TacticalTopBar, StatusBar: TacticalStatusBar,

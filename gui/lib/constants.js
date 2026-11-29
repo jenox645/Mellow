@@ -114,6 +114,9 @@ export const TACTICAL_SPLASH_STEP_MS = 40;     // …lights one segment after th
 export const ARCHIVE_SPARK_POINTS = 40;        // the bulletin strip's speed line, newest samples
 export const ARCHIVE_DISK_LOG_RANGE = [9, 12]; // its disk gauge: log10(bytes free), 1 GB → 1 TB
 export const ARCHIVE_COUNT_ROLL_MS = 900;      // the victory's item count rolling up
+// Theme Studio's window (gui/themes/studio/)
+export const STUDIO_TRACE_POINTS = 48;         // the transport's speed trace, newest samples
+export const STUDIO_COUNT_ROLL_MS = 1100;      // the victory poster's count
 
 // Error patterns that usually mean yt-dlp is outdated
 export const BREAKAGE_RE = /unable to extract|unsupported url|extractor|sign in to confirm|http error 403/i;
