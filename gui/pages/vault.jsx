@@ -17,7 +17,7 @@ import {
 import { isVideoExt, mediaStreamUrl, useVaultPage } from './vault-logic.js';
 
 // In-app preview: the file streamed by the server (seekable)
-export function MediaPreviewModal({ file, onClose }) {
+function MediaPreviewModal({ file, onClose }) {
   const src = mediaStreamUrl(file.path);
   const isVideo = isVideoExt(file.ext);
   return (
@@ -89,20 +89,18 @@ export function VaultPage({ View = ClassicVaultView, ...props }) {
   return <View {...vault} />;
 }
 
-export function ClassicVaultView(props) {
+export function ClassicVaultView(v) {
   const {
     vaultFolders, selectedFolder, setSelectedFolder, onAddVault, budgets, folderMosaics, gridScale, vaultScale,
-    setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, cardMenuRef, openFolderStats, generateArchive,
-    handleVaultRemove, pickMoveTarget, handleWatchFolder, dragOver, handleDragOver, handleDragLeave, handleDrop,
-    setLinkPlModal, setSyncModal, setRenameModal, setDupModal, folderName, selectedFolderMeta, libEntry, lastSynced,
-    canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount, setRetagOpen, files, shownFiles,
-    loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch, vaultSort, setVaultSort,
-    handleOpenFile, handleOpenFolder, handleDeleteFile, ctxMenu, setCtxMenu, ctxMenuRef, setPreviewFile,
-    randomizerCount, setRandomizerCount, randomizedFiles, setRandomizedFiles, handleRandomize, handlePlayAll,
-    handlePlayRandom, filesBoxRef, marquee, onFileClick, selectedFiles, setSelectedFiles, selectionMode,
-    setSelectionMode, showChecks, handlePlaySelected, setDeleteManyConfirm,
-  } = props;
-
+    setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, pickMoveTarget, handleWatchFolder, dragOver,
+    handleDragOver, handleDragLeave, handleDrop, setSyncModal, setDupModal, folderName, selectedFolderMeta,
+    libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount,
+    setRetagOpen, files, shownFiles, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch,
+    vaultSort, setVaultSort, handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles,
+    setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
+    selectedFiles, setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected,
+    setDeleteManyConfirm
+  } = v;
   // ── ROOT VIEW — folder grid ──────────────────────────────────────────────────
   if (!selectedFolder) {
     return (
@@ -222,27 +220,7 @@ export function ClassicVaultView(props) {
           </div>
         )}
 
-        {/* Fixed-position folder card menu (renders above overflow:hidden) */}
-        {cardMenuData && (
-          <div
-            className="vfc-menu-popup"
-            ref={cardMenuRef}
-            style={{ top: cardMenuData.top, right: cardMenuData.right }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="vfc-menu-item" onClick={() => openFolderStats(cardMenuData.folder)}>Stats &amp; Budget</div>
-            <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setLinkPlModal(cardMenuData.folder); }}>Link Playlist</div>
-            <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setSyncModal(cardMenuData.folder); }}>Sync</div>
-            <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); handleOpenFolder(cardMenuData.folder.path); }}>Open in Explorer</div>
-            <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setRenameModal({ folder: cardMenuData.folder, name: cardMenuData.folder.name }); }}>Rename</div>
-            <div className="vfc-menu-item" onClick={() => pickMoveTarget(cardMenuData.folder)}
-              title="Move the folder somewhere else; its playlists, sync settings and history follow">Move to…</div>
-            <div className="vfc-menu-item" onClick={() => generateArchive(cardMenuData.folder)}>Generate Archive File</div>
-            <div className="vfc-menu-item danger" onClick={() => handleVaultRemove(cardMenuData.folder)}>Remove from Vault</div>
-          </div>
-        )}
-
-        <VaultDialogs where="root" {...props} />
+        <VaultRootDialogs {...v} />
       </div>
     );
   }
@@ -481,69 +459,45 @@ export function ClassicVaultView(props) {
       {marquee.overlay}
       </div>
 
-      {ctxMenu && (
-        <div className="ctx-menu" ref={ctxMenuRef} style={{ left: ctxMenu.x, top: ctxMenu.y }} onClick={e => e.stopPropagation()}>
-          <div className="ctx-item" onClick={() => { setPreviewFile(ctxMenu.file); setCtxMenu(null); }}>
-            <Ico name="play" /> Preview in App
-          </div>
-          <div className="ctx-item" onClick={() => { handleOpenFile(ctxMenu.file.path); setCtxMenu(null); }}>
-            <Ico name="external" /> Open in Player
-          </div>
-          <div className="ctx-item" onClick={() => { handleOpenFolder(ctxMenu.file.path); setCtxMenu(null); }}>
-            <Ico name="folder" /> Open in Explorer
-          </div>
-          <div className="ctx-item danger" onClick={() => handleDeleteFile(ctxMenu.file)}>
-            <Ico name="trash" /> Delete
-          </div>
-        </div>
-      )}
-
-      <VaultDialogs where="folder" {...props} />
+      <VaultFolderDialogs {...v} />
     </div>
   );
 }
 
-// The Vault's dialogs (move, stats and budget, watch-folder archive, drop, re-tag, delete, preview, sync,
-// link, rename, duplicates), shared by every theme's view of the Vault: `where` = the view that is showing
-// ('root' = the folders, 'folder' = one folder). Each view draws its own page around them.
-export function VaultDialogs(props) {
+// The Classic view's dialogs and menus, shared with a theme's own view of the Vault (they only draw what
+// the hook returns): the folder grid's, and an open folder's
+export function VaultRootDialogs(v) {
   const {
-    selectedFolder, showNotif, onAddVault, onRefreshVault, isDownloading, onSyncStart, budgets, handleVaultRename,
+    showNotif, onAddVault, onRefreshVault, isDownloading, onSyncStart, budgets, cardMenuData, setCardMenuData,
+    cardMenuRef, openFolderStats, generateArchive, handleVaultRemove, handleVaultRename, pickMoveTarget,
     handleWatchFolder, confirmWatchFolder, watchArchivePrompt, setWatchArchivePrompt, dropModal, setDropModal,
     linkPlModal, setLinkPlModal, syncModal, setSyncModal, renameModal, setRenameModal, dupModal, setDupModal,
-    moveModal, setMoveModal, handleMove, folderStatsModal, setFolderStatsModal, folderStatsData, budgetInput,
-    setBudgetInput, handleSetBudget, cleanupData, loadCleanupCandidates, deleteCleanupCandidate, canSync,
-    taggableCount, retagOpen, setRetagOpen, retagging, handleRetag, handleOpenFolder, deleteConfirm,
-    setDeleteConfirm, confirmDelete, previewFile, setPreviewFile, selectedFiles, deleteManyConfirm,
-    setDeleteManyConfirm, handleDeleteSelected, where,
-  } = props;
-  const moveDialog = () => moveModal && (
-    <Modal title="MOVE FOLDER" onClose={() => !moveModal.moving && setMoveModal(null)}
-      footer={<>
-        <button className="btn btn-secondary btn-sm" disabled={moveModal.moving} onClick={() => setMoveModal(null)}>CANCEL</button>
-        <button className="btn btn-primary btn-sm" data-tour="vault-move-go" disabled={moveModal.moving} onClick={handleMove}>
-          {moveModal.moving ? 'MOVING…' : '⇄ MOVE'}
-        </button>
-      </>}>
-      <div className="move-folder-body">
-        <div><span className="move-folder-label">FOLDER</span>{moveModal.folder.path}</div>
-        <div><span className="move-folder-label">INTO</span>{moveModal.into}</div>
-        <p>
-          The folder and everything in it moves there. Its linked playlists, sync format and schedule, name,
-          budget and download history go with it, and its archive file too: the next sync won&apos;t download
-          what it already has.
-        </p>
-        <p className="move-folder-note">Another drive: the files are copied first, which takes a while for a big folder.</p>
-      </div>
-    </Modal>
-  );
-
-  // 'all': a view that shows the folders and an open folder at once (each dialog once)
-  const rootOnly = where === 'root' || where === 'all';
-  const folderOnly = where === 'folder' || (where === 'all' && !!selectedFolder);
+    folderStatsModal, setFolderStatsModal, folderStatsData, budgetInput, setBudgetInput, handleSetBudget,
+    cleanupData, loadCleanupCandidates, deleteCleanupCandidate, handleOpenFolder
+  } = v;
   return (
     <>
-      {where === 'root' && dropModal && (
+      {/* Fixed-position folder card menu (renders above overflow:hidden) */}
+      {cardMenuData && (
+        <div
+          className="vfc-menu-popup"
+          ref={cardMenuRef}
+          style={{ top: cardMenuData.top, right: cardMenuData.right }}
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="vfc-menu-item" onClick={() => openFolderStats(cardMenuData.folder)}>Stats &amp; Budget</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setLinkPlModal(cardMenuData.folder); }}>Link Playlist</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setSyncModal(cardMenuData.folder); }}>Sync</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); handleOpenFolder(cardMenuData.folder.path); }}>Open in Explorer</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setRenameModal({ folder: cardMenuData.folder, name: cardMenuData.folder.name }); }}>Rename</div>
+          <div className="vfc-menu-item" onClick={() => pickMoveTarget(cardMenuData.folder)}
+            title="Move the folder somewhere else; its playlists, sync settings and history follow">Move to…</div>
+          <div className="vfc-menu-item" onClick={() => generateArchive(cardMenuData.folder)}>Generate Archive File</div>
+          <div className="vfc-menu-item danger" onClick={() => handleVaultRemove(cardMenuData.folder)}>Remove from Vault</div>
+        </div>
+      )}
+
+      {dropModal && (
         <Modal title="DROP DETECTED" onClose={() => setDropModal(null)}
           footer={
             <>
@@ -560,14 +514,14 @@ export function VaultDialogs(props) {
         </Modal>
       )}
 
-      {rootOnly && linkPlModal && <LinkPlaylistModal folder={linkPlModal} onClose={() => setLinkPlModal(null)} showNotif={showNotif} />}
+      {linkPlModal && <LinkPlaylistModal folder={linkPlModal} onClose={() => setLinkPlModal(null)} showNotif={showNotif} />}
 
-      {rootOnly && dupModal && <DuplicatesModal onClose={() => setDupModal(false)} showNotif={showNotif} onRefreshVault={onRefreshVault} />}
+      {dupModal && <DuplicatesModal onClose={() => setDupModal(false)} showNotif={showNotif} onRefreshVault={onRefreshVault} />}
 
-      {where === 'root' && syncModal && <SyncPlaylistModal folder={syncModal} onClose={() => setSyncModal(null)} showNotif={showNotif} onRefreshVault={onRefreshVault} isDownloading={isDownloading} onSyncStart={onSyncStart} />}
-      {where === 'root' && moveDialog()}
+      {syncModal && <SyncPlaylistModal folder={syncModal} onClose={() => setSyncModal(null)} showNotif={showNotif} onRefreshVault={onRefreshVault} isDownloading={isDownloading} onSyncStart={onSyncStart} />}
+      <MoveDialog {...v} />
 
-      {rootOnly && renameModal && (
+      {renameModal && (
         <RenameVaultModal
           folder={renameModal.folder}
           initialName={renameModal.name}
@@ -576,7 +530,7 @@ export function VaultDialogs(props) {
         />
       )}
 
-      {rootOnly && watchArchivePrompt && (
+      {watchArchivePrompt && (
         <Modal title="WATCH FOLDER — ARCHIVE FILE" onClose={() => setWatchArchivePrompt(null)}
           footer={
             <>
@@ -597,7 +551,7 @@ export function VaultDialogs(props) {
         </Modal>
       )}
 
-      {rootOnly && folderStatsModal && (
+      {folderStatsModal && (
         <Modal title={'STATS — ' + folderStatsModal.name.toUpperCase()} onClose={() => setFolderStatsModal(null)}>
           {!folderStatsData ? (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>Loading...</div>
@@ -679,7 +633,38 @@ export function VaultDialogs(props) {
           )}
         </Modal>
       )}
-      {folderOnly && retagOpen && (
+    </>
+  );
+}
+
+export function VaultFolderDialogs(v) {
+  const {
+    selectedFolder, showNotif, onRefreshVault, isDownloading, onSyncStart, dropModal, setDropModal, syncModal,
+    setSyncModal, canSync, taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
+    handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, setDeleteConfirm, confirmDelete, ctxMenu,
+    setCtxMenu, ctxMenuRef, previewFile, setPreviewFile, selectedFiles, deleteManyConfirm, setDeleteManyConfirm,
+    handleDeleteSelected
+  } = v;
+  return (
+    <>
+      {ctxMenu && (
+        <div className="ctx-menu" ref={ctxMenuRef} style={{ left: ctxMenu.x, top: ctxMenu.y }} onClick={e => e.stopPropagation()}>
+          <div className="ctx-item" onClick={() => { setPreviewFile(ctxMenu.file); setCtxMenu(null); }}>
+            <Ico name="play" /> Preview in App
+          </div>
+          <div className="ctx-item" onClick={() => { handleOpenFile(ctxMenu.file.path); setCtxMenu(null); }}>
+            <Ico name="external" /> Open in Player
+          </div>
+          <div className="ctx-item" onClick={() => { handleOpenFolder(ctxMenu.file.path); setCtxMenu(null); }}>
+            <Ico name="folder" /> Open in Explorer
+          </div>
+          <div className="ctx-item danger" onClick={() => handleDeleteFile(ctxMenu.file)}>
+            <Ico name="trash" /> Delete
+          </div>
+        </div>
+      )}
+
+      {retagOpen && (
         <Modal title="RE-TAG — ALBUM TAGS" onClose={() => !retagging && setRetagOpen(false)}
           footer={
             <>
@@ -702,7 +687,7 @@ export function VaultDialogs(props) {
         </Modal>
       )}
 
-      {folderOnly && deleteConfirm && (
+      {deleteConfirm && (
         <Modal title="CONFIRM DELETE" onClose={() => setDeleteConfirm(null)}
           footer={
             <>
@@ -721,7 +706,7 @@ export function VaultDialogs(props) {
         </Modal>
       )}
 
-      {folderOnly && deleteManyConfirm && selectedFiles.size > 0 && (
+      {deleteManyConfirm && selectedFiles.size > 0 && (
         <Modal title="CONFIRM DELETE" onClose={() => setDeleteManyConfirm(false)}
           footer={
             <>
@@ -740,7 +725,7 @@ export function VaultDialogs(props) {
         </Modal>
       )}
 
-      {folderOnly && dropModal && (
+      {dropModal && (
         <Modal title="DROP DETECTED" onClose={() => setDropModal(null)}
           footer={
             <>
@@ -756,12 +741,35 @@ export function VaultDialogs(props) {
         </Modal>
       )}
 
-      {folderOnly && previewFile && <MediaPreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />}
+      {previewFile && <MediaPreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />}
 
       {/* Opened by SYNC OPTIONS; it was only mounted in the grid view, so the
           button in this view did nothing */}
-      {folderOnly && syncModal && <SyncPlaylistModal folder={syncModal} onClose={() => setSyncModal(null)} showNotif={showNotif} onRefreshVault={onRefreshVault} isDownloading={isDownloading} onSyncStart={onSyncStart} />}
-      {folderOnly && moveDialog()}
+      {syncModal && <SyncPlaylistModal folder={syncModal} onClose={() => setSyncModal(null)} showNotif={showNotif} onRefreshVault={onRefreshVault} isDownloading={isDownloading} onSyncStart={onSyncStart} />}
+      <MoveDialog {...v} />
     </>
+  );
+}
+
+function MoveDialog({ moveModal, setMoveModal, handleMove }) {
+  return moveModal && (
+    <Modal title="MOVE FOLDER" onClose={() => !moveModal.moving && setMoveModal(null)}
+      footer={<>
+        <button className="btn btn-secondary btn-sm" disabled={moveModal.moving} onClick={() => setMoveModal(null)}>CANCEL</button>
+        <button className="btn btn-primary btn-sm" data-tour="vault-move-go" disabled={moveModal.moving} onClick={handleMove}>
+          {moveModal.moving ? 'MOVING…' : '⇄ MOVE'}
+        </button>
+      </>}>
+      <div className="move-folder-body">
+        <div><span className="move-folder-label">FOLDER</span>{moveModal.folder.path}</div>
+        <div><span className="move-folder-label">INTO</span>{moveModal.into}</div>
+        <p>
+          The folder and everything in it moves there. Its linked playlists, sync format and schedule, name,
+          budget and download history go with it, and its archive file too: the next sync won&apos;t download
+          what it already has.
+        </p>
+        <p className="move-folder-note">Another drive: the files are copied first, which takes a while for a big folder.</p>
+      </div>
+    </Modal>
   );
 }

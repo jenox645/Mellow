@@ -7,7 +7,7 @@
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
 import { MediaMark } from '../../components/media-mark.jsx';
 import { isVideoExt } from '../../pages/vault-logic.js';
-import { SyncReport, VaultDialogs } from '../../pages/vault.jsx';
+import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { Crops, DrawerPull, Hatch, LabelBlock, LineArt, Slant } from './ornaments.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
@@ -16,15 +16,13 @@ const stem = name => name.replace(/\.[^.]+$/, '');
 export function ArchiveVaultView(props) {
   const {
     vaultFolders, selectedFolder, setSelectedFolder, onAddVault, budgets, folderMosaics, gridScale, vaultScale,
-    setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, cardMenuRef, openFolderStats, generateArchive,
-    handleVaultRemove, pickMoveTarget, handleWatchFolder, dragOver, handleDragOver, handleDragLeave, handleDrop,
-    setLinkPlModal, setSyncModal, setRenameModal, setDupModal, folderName, selectedFolderMeta, libEntry, lastSynced,
-    canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount, setRetagOpen, files, shownFiles,
-    loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch, vaultSort, setVaultSort,
-    handleOpenFile, handleOpenFolder, handleDeleteFile, ctxMenu, setCtxMenu, ctxMenuRef, setPreviewFile,
-    randomizerCount, setRandomizerCount, randomizedFiles, setRandomizedFiles, handleRandomize, handlePlayAll,
-    handlePlayRandom, filesBoxRef, marquee, onFileClick, selectedFiles, setSelectedFiles, selectionMode,
-    setSelectionMode, showChecks, handlePlaySelected, setDeleteManyConfirm,
+    setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, pickMoveTarget, handleWatchFolder, dragOver,
+    handleDragOver, handleDragLeave, handleDrop, setSyncModal, setDupModal, folderName, selectedFolderMeta, libEntry,
+    lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount, setRetagOpen, files,
+    shownFiles, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch, vaultSort, setVaultSort,
+    handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles, setRandomizedFiles,
+    handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick, selectedFiles,
+    setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected, setDeleteManyConfirm,
   } = props;
 
   // In the folders view the SM/MD/LG choice is the drawers' size; in a folder, the files' (☰ = the list)
@@ -299,31 +297,13 @@ export function ArchiveVaultView(props) {
         )}
       </div>
 
-      {cardMenuData && (
-        <div className="vfc-menu-popup ar-menu" ref={cardMenuRef} role="menu" style={{ top: cardMenuData.top, right: cardMenuData.right }}
-          onClick={e => e.stopPropagation()}>
-          <div className="vfc-menu-item" onClick={() => openFolderStats(cardMenuData.folder)}>Stats &amp; Budget</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setLinkPlModal(cardMenuData.folder); }}>Link Playlist</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setSyncModal(cardMenuData.folder); }}>Sync</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); handleOpenFolder(cardMenuData.folder.path); }}>Open in Explorer</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setRenameModal({ folder: cardMenuData.folder, name: cardMenuData.folder.name }); }}>Rename</div>
-          <div className="vfc-menu-item" onClick={() => pickMoveTarget(cardMenuData.folder)}
-            title="Move the folder somewhere else; its playlists, sync settings and history follow">Move to…</div>
-          <div className="vfc-menu-item" onClick={() => generateArchive(cardMenuData.folder)}>Generate Archive File</div>
-          <div className="vfc-menu-item danger" onClick={() => handleVaultRemove(cardMenuData.folder)}>Remove from Vault</div>
-        </div>
-      )}
-
-      {ctxMenu && (
-        <div className="ctx-menu ar-menu" ref={ctxMenuRef} role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onClick={e => e.stopPropagation()}>
-          <div className="ctx-item" onClick={() => { setPreviewFile(ctxMenu.file); setCtxMenu(null); }}>▶ Preview in App</div>
-          <div className="ctx-item" onClick={() => { handleOpenFile(ctxMenu.file.path); setCtxMenu(null); }}>↗ Open in Player</div>
-          <div className="ctx-item" onClick={() => { handleOpenFolder(ctxMenu.file.path); setCtxMenu(null); }}>▤ Open in Explorer</div>
-          <div className="ctx-item danger" onClick={() => handleDeleteFile(ctxMenu.file)}>✕ Delete</div>
-        </div>
-      )}
-
-      <VaultDialogs where={selectedFolder ? 'all' : 'root'} {...props} />
+      {selectedFolder ? (
+        <>
+          <VaultFolderDialogs {...props} />
+          {/* The cabinet stays on screen with a folder open: its menu and dialogs too (sync, move and drop once) */}
+          <VaultRootDialogs {...props} syncModal={null} moveModal={null} dropModal={null} />
+        </>
+      ) : <VaultRootDialogs {...props} />}
     </div>
   );
 }

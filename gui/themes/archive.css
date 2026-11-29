@@ -507,11 +507,11 @@
 :root[data-theme="archive"] .ar-file-fmt{justify-self:start;padding:3px 6px;border:1px solid var(--t1);font:500 9.5px/1 var(--font-mono);letter-spacing:.1em}
 :root[data-theme="archive"] .ar-file-fmt.video{background:var(--t1);color:var(--bg1)}
 :root[data-theme="archive"] .ar-file-size,:root[data-theme="archive"] .ar-file-date{font:500 11px/1 var(--font-mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--t2)}
-:root[data-theme="archive"] .ar-menu{border:1.25px solid var(--t1);border-radius:0;background:var(--bg1);box-shadow:var(--shadow-menu);padding:4px 0}
-:root[data-theme="archive"] .ar-menu .vfc-menu-item,:root[data-theme="archive"] .ar-menu .ctx-item{padding:8px 14px;font:600 13px/1 var(--font-body);letter-spacing:.02em;color:var(--t1);cursor:pointer}
-:root[data-theme="archive"] .ar-menu .vfc-menu-item:hover,:root[data-theme="archive"] .ar-menu .ctx-item:hover{background:var(--t1);color:var(--bg1)}
-:root[data-theme="archive"] .ar-menu .danger{color:var(--danger)}
-:root[data-theme="archive"] .ar-menu .danger:hover{background:var(--danger);color:var(--on-accent)}
+:root[data-theme="archive"] .vfc-menu-popup,:root[data-theme="archive"] .ctx-menu{border:1.25px solid var(--t1);border-radius:0;background:var(--bg1);box-shadow:var(--shadow-menu);padding:4px 0}
+:root[data-theme="archive"] .vfc-menu-item,:root[data-theme="archive"] .ctx-item{padding:8px 14px;font:600 13px/1 var(--font-body);letter-spacing:.02em;color:var(--t1);cursor:pointer}
+:root[data-theme="archive"] .vfc-menu-item:hover,:root[data-theme="archive"] .ctx-item:hover{background:var(--t1);color:var(--bg1)}
+:root[data-theme="archive"] .vfc-menu-item.danger,:root[data-theme="archive"] .ctx-item.danger{color:var(--danger)}
+:root[data-theme="archive"] .vfc-menu-item.danger:hover,:root[data-theme="archive"] .ctx-item.danger:hover{background:var(--danger);color:var(--on-accent)}
 @keyframes ar-drawer-in{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
 @keyframes ar-grow{from{transform:scaleX(0)}}
 @keyframes ar-rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
@@ -797,3 +797,11 @@
 :root[data-theme="archive"] .tour-text{font:500 13.5px/1.5 var(--font-body);color:var(--t2)}
 @keyframes ar-modal-in{from{transform:translateX(40px) skewX(-6deg);opacity:0}}
 @keyframes ar-notif-in{from{transform:translateX(60px) skewX(-12deg);opacity:0}}
+
+/* The strip's folder (a button: it opens the folder), an error key, the paused line */
+:root[data-theme="archive"] .ar-strip-folder{height:30px;padding:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit;letter-spacing:inherit}
+:root[data-theme="archive"] .ar-strip-folder:hover .ar-strip-path{text-decoration:underline}
+:root[data-theme="archive"] .ar-strip-folder:focus-visible{outline:2px solid var(--bg1);outline-offset:-4px}
+:root[data-theme="archive"] .ar-strip-folder.elsewhere .ar-strip-cap{opacity:1;color:var(--bg1)}
+:root[data-theme="archive"] .ar-strip-key.err{background:var(--danger)}
+:root[data-theme="archive"] .ar-strip.paused .ar-strip-line{background:var(--warn)}

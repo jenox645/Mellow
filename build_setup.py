@@ -315,8 +315,10 @@ shutil.copytree(GUI / "fonts", STATIC / "fonts", dirs_exist_ok=True)
 # their components (gui/themes/slots.jsx, gui/themes/<id>/*.jsx) are in the bundle, not copied
 shutil.copytree(GUI / "themes", STATIC / "themes", dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns("*.jsx", "*.js", "*.md", "mockup*.html"))
-# The owner's line art, drawn large by a theme (Archive's splash and victory) as a CSS mask, so it
-# takes the theme's ink colour; kept out of the bundle (286 KB / 396 KB)
+# Mellow asleep (the owner's line art, currentColor): Tactical draws her large on its idle Feed and
+# empty folders as a CSS mask, so it sits next to tactical.css rather than in the bundle
+shutil.copy2(HERE / "assets" / "sleeping_mellow_vector.svg", STATIC / "themes" / "tactical" / "sleeping-mellow.svg")
+# The owner's line art for Archive (its splash, idle Feed and victory), drawn the same way
 (STATIC / "art").mkdir(exist_ok=True)
 for art in ("sleeping_mellow_vector.svg", "peace_mellow_vector.svg"):
     shutil.copy2(ASSETS / art, STATIC / "art" / art)

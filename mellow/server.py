@@ -498,6 +498,7 @@ def api_system() -> Response:
         "db_size_bytes": analytics.get_db_size(),
         "disk_free_bytes": disk_free,
         "disk_low": disk_free is not None and disk_free < LOW_DISK_WARN_BYTES,
+        "disk_low_bytes": LOW_DISK_WARN_BYTES,
         "log_path": str(applog.LOG_PATH),
     })
 
@@ -1372,7 +1373,7 @@ def api_vault_cleanup_candidates() -> Response:
 def api_vault_duplicates() -> Response:
     """Cross-folder duplicate scan by yt-dlp [videoID] filename pattern."""
     cfg = load_config()
-    folders = {f["path"] for f in _vault.build_folder_list(download_root(cfg), cfg)}
+    folders = {f["path"] for f in _vault.build_folder_list(download_root(cfg), cfg, counts=False)}
     groups = _vault.find_duplicates(sorted(folders))
     return jsonify({
         "groups": groups,

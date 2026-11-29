@@ -19,6 +19,8 @@ import { THEMES } from '../lib/constants.js';
 import { resolveSlots, registryProblems } from '../lib/slots.js';
 import { TacticalSidebar, TacticalTopBar, TacticalStatusBar, TacticalPageFrame } from './tactical/chrome.jsx';
 import { TacticalLoadingScreen } from './tactical/splash.jsx';
+import { TacticalFeedView } from './tactical/feed.jsx';
+import { TacticalVaultView } from './tactical/vault.jsx';
 import { ArchiveSidebar, ArchiveTopBar, ArchiveStatusBar, ArchivePageFrame } from './archive/chrome.jsx';
 import { ArchiveLoadingScreen } from './archive/splash.jsx';
 import { ArchiveFeedView } from './archive/feed.jsx';
@@ -54,6 +56,7 @@ export const THEME_SLOTS = {
   tactical: {
     Sidebar: TacticalSidebar, TopBar: TacticalTopBar, StatusBar: TacticalStatusBar,
     LoadingScreen: TacticalLoadingScreen, PageFrame: TacticalPageFrame,
+    pages: { feed: TacticalFeedView, vault: TacticalVaultView },
   },
 };
 

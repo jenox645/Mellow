@@ -105,66 +105,88 @@ function diskLevel(bytes) {
   return Math.max(0, Math.min(1, (Math.log10(bytes) - lo) / (hi - lo)));
 }
 
-// The StatusBar slot: the bulletin strip. Idle: the download folder, free disk and one health mark that
-// speaks up only when something needs doing. Downloading: what runs, its speed line, items left / ETA, and a
-// pink line along the window's bottom edge
-export function ArchiveStatusBar({ sysInfo, speedHistory, config, appUpdate, onAppUpdate, ffmpegInstall, onGetFfmpeg, dlState }) {
-  const currentSpeed = speedHistory.length ? speedHistory[speedHistory.length - 1] : 0;
-  const active = currentSpeed > 0 || !!(dlState && (dlState.status === 'downloading' || dlState.status === 'processing'));
-  const pct = dlState && dlState.pct != null ? Math.max(0, Math.min(100, Number(dlState.pct) || 0)) : 0;
-  const title = dlState && (dlState.current_item_title || dlState.title || dlState.filename);
-  const tools = [
-    'yt-dlp ' + (sysInfo.ytdlp_version || '—'),
-    'ffmpeg ' + (sysInfo.ffmpeg ? 'found' : 'missing'),
-  ].join(' · ');
+// The StatusBar slot: the bulletin strip (#102). Idle it says one quiet line: the download folder (click
+// opens it), free disk on a slanted gauge and one health mark. What needs doing speaks up as its own key
+// (GET FFMPEG, an update, a missing JS runtime, a low disk). Downloading, it becomes the live strip: what
+// runs, how far, its speed line, items done, ETA, and a pink line along the window's bottom edge.
+export function ArchiveStatusBar({
+  sysInfo, speedHistory, config, appUpdate, onAppUpdate, ffmpegInstall, onGetFfmpeg,
+  appState, dlState, isPaused, activeJobs, playlistTotalCount, playlistCompletedCount,
+  ytdlpUpdate, onUpdateYtdlp, onOpenFolder, onOpenConfig,
+}) {
+  const live = (appState === 'downloading' || appState === 'processing') && !!dlState;
+  const processing = live && (appState === 'processing' || dlState.status === 'processing');
+  const paused = live && isPaused;
+  const speed = live && !paused ? (dlState.speed || 0) : 0;
+  const pct = live ? (processing ? 100 : Math.max(0, Math.min(100, Number(dlState.pct) || 0))) : 0;
+  const jobs = Object.keys(activeJobs || {}).length;
+  const total = playlistTotalCount || 0;
+  const done = Math.min(playlistCompletedCount || 0, total);
+  const title = live && (dlState.current_item_title || dlState.title || dlState.filename);
+  const home = config.output_dir || '';
+  const folder = (live && dlState.job_folder) || home;
+  const elsewhere = !!(live && dlState.job_folder && dlState.job_folder !== home);
 
-  let health;
+  // What needs the user, the most urgent first (the same list as Classic's bar)
+  const actions = [];
   if (ffmpegInstall) {
-    health = (
-      <span className="ar-strip-item sb-update ar-strip-warn" title="Downloading and checking ffmpeg">
-        FFMPEG {ffmpegInstall.stage === 'downloading' ? ffmpegInstall.pct + '%' : 'INSTALLING…'}
-      </span>
-    );
-  } else if (!sysInfo.ffmpeg && sysInfo.ffmpeg_installable) {
-    health = (
-      <button type="button" className="ar-strip-key sb-update sb-ffmpeg-get" onClick={onGetFfmpeg}
-        title="ffmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)">
-        <span className="ar-strip-key-in"><i className="ar-strip-tri" aria-hidden="true" />FFMPEG MISSING — GET IT</span>
-      </button>
-    );
-  } else if (!sysInfo.ffmpeg && sysInfo.ytdlp_version) {
-    health = (
-      <span className="ar-strip-item ar-strip-warn" title={sysInfo.ffmpeg_install_note || 'ffmpeg is needed to merge, convert and trim.'}>
-        <i className="ar-strip-tri" aria-hidden="true" />FFMPEG MISSING
-      </span>
-    );
-  } else {
-    health = (
-      <span className="ar-strip-item ar-strip-quiet" title={tools + (sysInfo.ffmpeg_path ? '\n' + sysInfo.ffmpeg_path : '')}>
-        <i className="ar-strip-dia" aria-hidden="true" />TOOLS OK
-      </span>
-    );
+    actions.push({ key: 'ffmpeg', kind: 'warn', text: 'FFMPEG ' + (ffmpegInstall.stage === 'downloading' ? (ffmpegInstall.pct || 0) + '%' : 'INSTALLING…'),
+      title: 'Downloading and checking FFmpeg' });
+  } else if (sysInfo.ffmpeg === false) {
+    actions.push(sysInfo.ffmpeg_installable
+      ? { key: 'ffmpeg', kind: 'err', text: 'FFMPEG MISSING — GET IT', onClick: onGetFfmpeg, cls: 'sb-ffmpeg-get',
+        title: 'FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)' }
+      : { key: 'ffmpeg', kind: 'err', text: 'FFMPEG MISSING', onClick: onOpenConfig,
+        title: (sysInfo.ffmpeg_install_note || 'FFmpeg is needed to merge, convert and trim.') + ' Click for Config.' });
   }
+  if (sysInfo.disk_low && sysInfo.disk_free_bytes != null && live) {
+    actions.push({ key: 'disk', kind: 'err', text: 'DISK LOW — ' + fmtBytes(sysInfo.disk_free_bytes),
+      onClick: () => onOpenFolder && onOpenFolder(folder),
+      title: 'Little free space left on the download drive. Click to open the download folder' });
+  }
+  if (appUpdate) {
+    actions.push({ key: 'app', kind: 'warn', text: '⬆ MELLOWDLP ' + appUpdate.latest + ' — ' + (appUpdate.can_install ? 'UPDATE' : 'GET IT'),
+      onClick: onAppUpdate, title: appUpdate.can_install
+        ? 'Download, check and install MellowDLP ' + appUpdate.latest + ', then restart' : (appUpdate.install_note || 'Open the release page') });
+  }
+  if (ytdlpUpdate) {
+    actions.push({ key: 'ytdlp', kind: 'warn', text: 'YT-DLP ' + ytdlpUpdate.latest + ' — UPDATE', onClick: onUpdateYtdlp,
+      title: 'yt-dlp ' + ytdlpUpdate.installed + ' → ' + ytdlpUpdate.latest + ': sites change, a newer yt-dlp keeps up' });
+  }
+  const js = sysInfo.js_runtime;
+  const jsBad = 'js_runtime' in sysInfo && !(js && js.supported !== false);
+  if (jsBad) {
+    actions.push({ key: 'js', kind: 'warn', text: 'NO JS RUNTIME', onClick: onOpenConfig,
+      title: 'YouTube needs a JavaScript runtime (Node.js, Deno…) to read some videos. Click for Config → JavaScript Runtime' });
+  }
+  const health = [
+    'yt-dlp ' + (sysInfo.ytdlp_version || '—'),
+    'FFmpeg ' + (sysInfo.ffmpeg ? (sysInfo.ffmpeg_path || 'found') : sysInfo.ffmpeg === false ? 'missing' : '—'),
+    'JS runtime ' + (js ? js.name + (js.version ? ' ' + js.version : '') : jsBad ? 'missing' : '—'),
+  ].join('\n');
 
   return (
-    <div className={'statusbar ar-strip' + (active ? ' live' : '')}>
-      <span className="ar-strip-line" aria-hidden="true" style={{ transform: `scaleX(${active ? pct / 100 : 0})` }} />
-      {active ? (
+    <div className={'statusbar ar-strip' + (live ? ' live' : '') + (paused ? ' paused' : '')}>
+      <span className="ar-strip-line" aria-hidden="true" style={{ transform: `scaleX(${pct / 100})` }} />
+      {live ? (
         <>
-          <span className="ar-strip-state"><Chevrons running />{dlState && dlState.status === 'processing' ? 'PROCESSING' : 'RECEIVING'}</span>
+          <span className="ar-strip-state"><Chevrons running={!paused} />{paused ? 'ON HOLD' : processing ? 'PROCESSING' : 'RECEIVING'}</span>
           {title && <span className="ar-strip-title" title={title}>{title}</span>}
           <span className="ar-strip-fig">{Math.round(pct)}%</span>
           <Spark className="ar-strip-spark" points={speedHistory.slice(-SPARK_POINTS)} width={84} height={12} />
-          <span className="ar-strip-fig">{fmtSpeed(currentSpeed)}</span>
-          {dlState && dlState.eta != null && <span className="ar-strip-fig">ETA {fmtEta(dlState.eta)}</span>}
+          <span className="ar-strip-fig">{fmtSpeed(speed)}</span>
+          {total > 1 && <span className="ar-strip-fig" title="Items done in this playlist">{done}/{total}</span>}
+          {dlState.eta != null && !paused && <span className="ar-strip-fig">ETA {fmtEta(dlState.eta)}</span>}
+          {jobs > 1 && <span className="ar-strip-fig" title="Downloads running at once">+{jobs - 1} MORE</span>}
         </>
       ) : (
         <span className="ar-strip-state idle"><i className="ar-strip-dia" aria-hidden="true" />READY</span>
       )}
       <span className="ar-strip-gap" />
-      <span className="ar-strip-item" title={config.output_dir || undefined}>
-        <span className="ar-strip-cap">OUT</span><span className="ar-strip-path">{shortFolder(config.output_dir)}</span>
-      </span>
+      <button type="button" className={'ar-strip-item ar-strip-folder sb-path' + (elsewhere ? ' elsewhere' : '')}
+        title={folder || undefined} onClick={() => folder && onOpenFolder && onOpenFolder(folder)} disabled={!folder}>
+        <span className="ar-strip-cap">{elsewhere ? 'SAVING TO' : 'OUT'}</span><span className="ar-strip-path">{shortFolder(folder)}</span>
+      </button>
       {sysInfo.disk_free_bytes != null && (
         <span className={'ar-strip-item' + (sysInfo.disk_low ? ' ar-strip-err' : '')}
           title={fmtBytes(sysInfo.disk_free_bytes) + ' free on the download drive (gauge: 1 GB → 1 TB)'}>
@@ -173,15 +195,19 @@ export function ArchiveStatusBar({ sysInfo, speedHistory, config, appUpdate, onA
           {fmtBytes(sysInfo.disk_free_bytes)}
         </span>
       )}
-      {appUpdate && (
-        <button type="button" className="ar-strip-key sb-update" onClick={onAppUpdate}
-          title={appUpdate.can_install
-            ? 'Download, check and install MellowDLP ' + appUpdate.latest + ', then restart'
-            : (appUpdate.install_note || 'Open the release page')}>
-          <span className="ar-strip-key-in">⬆ MELLOWDLP {appUpdate.latest} — {appUpdate.can_install ? 'UPDATE' : 'GET IT'}</span>
-        </button>
+      {actions.map(a => (
+        a.onClick ? (
+          <button key={a.key} type="button" className={'ar-strip-key sb-update ' + a.kind + (a.cls ? ' ' + a.cls : '')}
+            onClick={a.onClick} title={a.title}>
+            <span className="ar-strip-key-in">{a.kind === 'err' && <i className="ar-strip-tri" aria-hidden="true" />}{a.text}</span>
+          </button>
+        ) : (
+          <span key={a.key} className="ar-strip-item sb-update ar-strip-warn" title={a.title}>{a.text}</span>
+        )
+      ))}
+      {!actions.length && (
+        <span className="ar-strip-item ar-strip-quiet" title={health}><i className="ar-strip-dia" aria-hidden="true" />TOOLS OK</span>
       )}
-      {health}
     </div>
   );
 }
