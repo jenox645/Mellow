@@ -24,6 +24,8 @@ import { ArchiveFeedView } from './archive/feed.jsx';
 import { ArchiveVaultView } from './archive/vault.jsx';
 import { ArchiveQueueView } from './archive/queue.jsx';
 import { ArchiveAnalyticsView } from './archive/analytics.jsx';
+import { ArchiveSignalView } from './archive/signal.jsx';
+import { ArchiveConfigView } from './archive/config.jsx';
 
 // Classic's frame around the current page: nothing (a theme can add a header, rails, a backdrop)
 function PageFrame({ children }) {
@@ -44,6 +46,7 @@ export const THEME_SLOTS = {
     LoadingScreen: ArchiveLoadingScreen, PageFrame: ArchivePageFrame,
     pages: {
       feed: ArchiveFeedView, queue: ArchiveQueueView, vault: ArchiveVaultView, analytics: ArchiveAnalyticsView,
+      signal: ArchiveSignalView, config: ArchiveConfigView,
     },
   },
   tactical: {
