@@ -27,6 +27,10 @@ export const VICTORY_FADE_MS = 800;
 
 // Buffers
 export const SPEED_HISTORY_LEN = 60;
+// The status bar: its speed trace shows the last samples; its disk ruler spans 0.1 GB … 1 TB (log)
+export const STATUS_SPARK_SAMPLES = 40;
+export const DISK_RULER_MIN_BYTES = 1024 ** 3 / 10;
+export const DISK_RULER_MAX_BYTES = 1000 * 1024 ** 3;
 export const COMPLETED_ITEMS_KEEP = 200;
 export const FAILED_ITEMS_KEEP = 100;
 export const LIVE_EVENTS_KEEP = 50;
@@ -77,6 +81,8 @@ export const FORMAT_TOGGLES = [
 export const QUALITIES = ['best', '4k', '1080p', '720p', '480p', '360p'];
 export const CONTAINERS = ['mp4', 'mkv', 'webm'];
 export const AUDIO_FORMATS = ['mp3', 'aac', 'flac', 'm4a', 'opus', 'wav'];
+// Vault files that are video (▶, the preview player's <video>); the backend's VIDEO_EXTS, without dots
+export const VIDEO_EXTS = ['mp4', 'webm', 'mkv', 'avi', 'mov', 'ts', 'm2ts', '3gp', 'flv', 'wmv'];
 export const LOSSLESS_AUDIO = ['flac', 'wav'];
 // Audio files RE-TAG can write tags into (mellow/music_tags.py TAGGABLE_EXTS)
 export const TAGGABLE_AUDIO = ['mp3', 'm4a', 'aac', 'flac', 'opus', 'ogg'];
