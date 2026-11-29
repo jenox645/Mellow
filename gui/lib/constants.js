@@ -96,6 +96,7 @@ export const THEMES = [
   { id: 'classic-light', name: 'Classic Light', swatches: ['#ECEEF1', '#FFFFFF', '#14171C', '#185FCF', '#995500'] },
   { id: 'archive', name: 'Archive', swatches: ['#F6F8FB', '#FFFFFF', '#141C33', '#D41F6B', '#4A5675'] },
   { id: 'tactical', name: 'Tactical', swatches: ['#0D0E10', '#141619', '#E9E7E1', '#FF5A1F', '#D2C7A8'] },
+  { id: 'studio', name: 'Studio', swatches: ['#F4F4F1', '#FFFFFF', '#111111', '#1F3FD6', '#8C8C86'] },
 ];
 // Two versions of one theme: Config → APPEARANCE shows them as one card with a Dark / Light switch
 export const THEME_PAIRS = [{ dark: 'classic', light: 'classic-light' }];
