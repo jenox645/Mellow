@@ -1,30 +1,29 @@
 # UI revamp: progress (design session)
 
 ## Where things are
-- **Archive (#71):** branch `ui/71-archive-v2`, draft PR https://github.com/jenox645/Mellow/pull/146.
-  Done: DIRECTION.md, mockup.html (Feed + Vault), fonts (Dela Gothic One Latin + 21 Japanese chunks,
-  Barlow Semi Condensed), tokens in `gui/themes/archive.css`, ornament kit `gui/themes/archive/ornaments.jsx`
-  + its CSS. Mockup screenshots: the side-session notes folder, `archive/mock-feed.png`, `mock-vault.png`.
-- **Studio (#78), Tactical (#112), #119:** not started.
+- **Archive (#71):** done, PR https://github.com/jenox645/Mellow/pull/146 (branch `ui/71-archive-v2`,
+  `origin/main` merged in). Every page is Archive's own view, every slot is its own (incl. the new
+  `Victory` slot), gallery: https://claude.ai/artifact/1q9bUaMkpXU7UQUHhu5E6o (private to the owner).
+- **Studio (#78):** not started. **Tactical (#112):** not started (#108 is merged; Tactical's Intake still
+  lacks clip start/end and chapter controls: the hook has startTime/endTime/videoChapters/chapterSel…).
+- **#119** (Linux title bar, Tauri): not started.
 
-## Next (Archive), in order
-1. `gui/themes/archive/chrome.jsx`: TopBar = ink band, title plate (page name in Dela 30px + Japanese
-   name 17px beside it, number block), six slanted tabs `01 FEED … 06 CONFIG` (mono number above the
-   label; no tiny kanji under tabs: Dela kanji under ~14px turn into blobs), pink marker sliding under
-   the chosen tab, `? GUIDE` key. Sidebar = nothing (return null), StatusBar = 28px ink bulletin strip,
-   PageFrame = field grid + `+` marks. Read Classic's props in `gui/components/chrome.jsx` and
-   Tactical's `gui/themes/tactical/chrome.jsx` for the pattern. Register in `gui/themes/slots.jsx`.
-2. Views (`pages: {...}`): feed, vault first (as in mockup.html), then queue, analytics, signal, config.
-   Read each `<page>-logic.js` hook's return value and Classic's view for what must stay reachable.
-3. Splash (sleeping line art) and victory (peace line art + Seal). The line art is filled paths:
-   "draw on" = a clip/mask wipe, once.
-4. Evidence: screenshots of every screen via Playwright on tests/browser fixtures, recordings, slop
-   check, critique; Classic pixel-identical; npm test / lint / ruff / pytest / browser tests.
+## How to work (what this session learned)
+- Shots: `python build_setup.py --frontend-only`, then `python scripts/theme_shots.py <theme> <out>`
+  (`--only=05,09`). Classic pixel check: a worktree of origin/main, the same script with `classic`, diff the
+  PNGs (only live data differs: clock, free disk, heatmap hour, speed trace, random splash mascot).
+- Motion strips: a scratch script took bursts of screenshots (splash, vault entering, download, victory).
+- `node_modules`: junction to `.claude/worktrees/main-base/node_modules` (same lockfile).
+- Fonts came from the local npm cache offline (`npm pack --offline <tarball URL>`): Archivo and Bodoni Moda
+  (variable) are also cached there, candidates for Studio.
+- A theme's CSS may only set tokens Classic has (tests/test_themes.py); theme constants are literals in
+  rules or JS. `color-mix(in srgb, var(--x) N%, transparent)` for a token with alpha.
+- Shell heredocs with quotes break in this environment: write patch scripts to a file and run them.
+- Config's sections are exported from pages/config.jsx (`CONFIG_SECTIONS`); the Vault's dialogs are
+  `VaultRootDialogs` / `VaultFolderDialogs`; `WrappedModal`, `SyncReport` exported; Victory is a slot.
 
-## Notes
-- `node_modules` is missing in this worktree: run `npm ci` before `npm test` / `npm run lint`
-  (an `npx eslint` without it tried to fetch eslint).
-- Fonts came from the local npm cache offline (`npm pack --offline <tarball URL>`): Archivo and
-  Bodoni Moda (variable) are cached there too, candidates for Studio.
-- Tokens: any `--x:` in archive.css must be a token Classic has (tests/test_themes.py), so theme-only
-  constants are literals in rules (the 12° slant) or JS (`SLANT` in ornaments.jsx).
+## Next
+1. Studio (#78): Swiss/editorial pro-tool, type and rules instead of boxes; its own views, slots, strip,
+   victory, ornament kit, motion; DIRECTION.md + mockup first.
+2. Tactical (#112): Queue, Analytics, Signal, Config views + its own Victory (use the slot); add clip and
+   chapter controls to its Intake.
