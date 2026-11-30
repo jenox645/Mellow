@@ -441,7 +441,7 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
             </>
           ) : (
             <>
-              <div className="tf-sleep" role="img" aria-label="Mellow, asleep: nothing is downloading" />
+              <div className="tf-pct tf-pct-idle" aria-label="Nothing is downloading">--</div>
               <div className="tf-pct-cap">STANDING BY</div>
             </>
           )}
