@@ -1285,7 +1285,7 @@ def _download_video(
                  "elapsed_seconds": int(time.monotonic() - t_start)})
         return "cancelled"
     except Exception as exc:
-        msg = str(exc)
+        msg = errors.printable(str(exc))
         event = {"status": "error", "message": msg, "url": url, "library_id": library_id}
         if not ffmpeg and not want_audio:
             # Without ffmpeg the usual cause is the missing merge step, not the site
