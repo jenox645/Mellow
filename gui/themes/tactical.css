@@ -779,6 +779,7 @@
 :root[data-theme="tactical"] .tf-pct small{font:600 15px/1 var(--font-display);color:var(--t3);margin:4px 0 0 2px}
 :root[data-theme="tactical"] .tf-pct-cap{font:500 9px/1 var(--font-mono);letter-spacing:0.18em;color:var(--t4);margin-top:8px}
 :root[data-theme="tactical"] .tf-pct-cap b{color:var(--t1);font-weight:500}
+:root[data-theme="tactical"] .tf-pct-idle{color:var(--t3)}
 :root[data-theme="tactical"] .tf-sleep{width:132px;height:118px;background:var(--t3);-webkit-mask:url(tactical/sleeping-mellow.svg) center / contain no-repeat;mask:url(tactical/sleeping-mellow.svg) center / contain no-repeat}
 :root[data-theme="tactical"] .tf-readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 :root[data-theme="tactical"] .tf-readouts .tx-lb{min-width:0}
