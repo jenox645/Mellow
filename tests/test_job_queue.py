@@ -1,3 +1,4 @@
+import json
 import tempfile
 import threading
 from pathlib import Path
@@ -285,6 +286,8 @@ def test_download_running_at_exit_is_offered_again():
         saved = json.loads(jobs.QUEUE_STATE_PATH.read_text())
         assert [j['id'] for j in saved] == [running['id'], queued['id']]
         assert jobs.JobManager().restorable[0]['url'] == 'https://youtu.be/running'
+        # The running job's first start is saved with it (a resumed job knows its own files)
+        assert isinstance(saved[0]['opts']['started_at'], float) and 'started_at' not in saved[1]['opts']
         release.set()
         assert m.wait_idle(10)
         assert not jobs.QUEUE_STATE_PATH.exists()
@@ -580,3 +583,21 @@ def test_job_events_name_the_folder_the_job_saves_to(tmp_path):
         _make_manager(events).run_job(sync)
     assert events and {e['job_folder'] for e in events} == {elsewhere}
     assert all('job_folder' not in (server._v1_event(e) or {}) for e in events)
+
+
+def test_a_restored_job_is_marked_resumed_and_keeps_its_first_start(tmp_path):
+    from mellow import downloader
+    saved = [{'id': 'j1', 'url': 'https://youtu.be/x', 'output_dir': str(tmp_path), 'type': 'feed',
+              'opts': {'mode': 'audio', 'started_at': 1000.5}}]
+    with patch.object(jobs, 'QUEUE_STATE_PATH', tmp_path / 'queue.json'), \
+            patch('mellow.downloader.download_video', return_value='success') as dl:
+        jobs.QUEUE_STATE_PATH.write_text(json.dumps(saved))
+        m = jobs.JobManager()
+        m.start(lambda e: None)
+        m.restore_pending()
+        assert m.wait_idle(10)
+    opts = dl.call_args.args[2]
+    assert opts['resumed'] is True and opts['started_at'] == 1000.5
+    assert downloader.own_files_since(opts) == 1000.5
+    assert downloader.own_files_since({'started_at': 1000.5}) is None       # not resumed
+    assert downloader.own_files_since({'resumed': True}) is None             # saved by an older version

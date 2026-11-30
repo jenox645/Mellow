@@ -335,7 +335,7 @@ class JobManager:
         for j in self.restorable:
             job = self.enqueue(
                 j["url"], j.get("output_dir") or download_root(load_config()),
-                j.get("opts") or {}, j.get("library_id"),
+                {**(j.get("opts") or {}), "resumed": True}, j.get("library_id"),
                 job_type=j.get("type", "feed"), label=j.get("label", ""),
                 multi_urls=j.get("multi_urls"), sync_path=j.get("sync_path"),
                 not_before=j.get("not_before"))  # a scheduled job keeps its time
@@ -366,6 +366,8 @@ class JobManager:
                     continue
                 job["status"] = "active"
                 job["_t0"] = time.monotonic()
+                # Kept through a restart: a resumed job knows its own files (downloader.own_files_since)
+                job["opts"].setdefault("started_at", time.time())
                 if self._active_count == 0:
                     # Pause is one flag shared by every running download; a
                     # pause left over from an idle queue must not freeze this job
