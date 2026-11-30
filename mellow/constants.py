@@ -96,6 +96,7 @@ SYNC_RETRY_BACKOFF_MAX_SECS: int = 24 * 3600   # ...up to this
 # ── History / API limits ──────────────────────────────────────────────────────
 HISTORY_MAX_LIMIT: int = 500
 HISTORY_DEFAULT_LIMIT: int = 50
+HISTORY_MAX_AGE_DAYS: int = 36500     # DELETE /api/history older_than_days: at most (a datetime stays in range)
 # /api/stats is asked every 3 s while downloading: its answer is kept until the
 # history, library or sync log changes, and at most this long (a 30-day range
 # moves with the clock)
