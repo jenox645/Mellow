@@ -47,6 +47,14 @@ The owner found the clip trimmer, the chapter picker and CANCEL broken in real u
 
 All three are now explained, with a title and a hint. A full drive already was. One dropped connection is retried to a whole file.
 
+### Killed mid-conversion (#158)
+The real app was killed (SIGKILL, as a power cut) right after queueing, mid-download and mid-conversion of an mp3, then restarted and resumed. Killed mid-conversion, it ended with three files:
+- a cut-short `long.mp3`: ffmpeg wrote the final name from its start
+- the real file saved as `long [long].mp3`: the same-title guard took the job's own leftovers for another video's
+- the leftover `long.mp4`
+
+Now the conversion writes `.temp.` and renames it when ffmpeg ends, and a resumed job knows the files it made before the app stopped. The result is one whole `long.mp3`.
+
 ### Switching themes and pages mid-download
 `tests/browser/test_switch_stress.py`: about 50 page switches and 8 theme switches (Tactical, Archive, Classic) during a playlist download. It lost and doubled nothing: one victory, 3 done, 0 pending, no console error, in 10 of 10 runs. Nothing to fix; the test stays.
 
@@ -60,12 +68,12 @@ Each marker below is described in `pyproject.toml`.
 | `tests/test_garbage_in.py` (#155) | — | every route fuzzed; wrong-typed settings; history deletes |
 | `tests/browser/test_faults.py` (#156) | `browser` | folder deleted, dropped connections, read-only and full drives (the last two need root to mount, and skip otherwise) |
 | `tests/browser/test_switch_stress.py` | `browser` | theme and page switching during a download |
-| `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, restarted and resumed |
+| `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, and mid-download and mid-conversion of an mp3 (#158), restarted and resumed |
 
 ## Left to do
 - **PAUSE during an ffmpeg cut:** it builds on #149's ffmpeg handling, so it waits for #149 to be merged.
 - **Cancel during analyze:** the page lets go (#154), but the server's yt-dlp extraction runs on to its end.
-- **SIGKILL at random points:** today the kill happens at one point, mid-sync. Still to try: mid-merge, mid-conversion, and while the queue file is written.
+- **SIGKILL at more points:** mid-sync, mid-download and mid-conversion are covered. Still to try: mid-merge (video), while the queue file is written, and while the history database is written.
 - **The 1,000-item playlist and the 2-hour soak.**
 - **A removable drive unplugged during a sync:** yt-dlp makes a missing folder at each item, so the next items could land on the system drive (#131).
 - **Security:** `POST /api/vault/open-file` opens any path with its default app, executables included. It's for the security audit (#130) to decide.
