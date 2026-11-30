@@ -50,7 +50,7 @@ function useSpeedTrace(dlState, live) {
 }
 
 export function TacticalFeedView({
-  url, setUrl, handleUrlKeyDown, handleAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
+  url, setUrl, handleUrlKeyDown, handleAnalyze, stopAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
   importedFileName, downloadPath, setDownloadPath, browseDownloadPath, config, advOpen, setAdvOpen, mode, setMode,
   quality, setQuality, container, setContainer, audioFmt, setAudioFmt, audioQuality, setAudioQuality, toggles,
   setToggle, startTime, setStartTime, endTime, setEndTime, customFmt, setCustomFmt, savingPreset, setSavingPreset,
@@ -116,7 +116,10 @@ export function TacticalFeedView({
                 <span className="tx-micro">WORDS SEARCH YOUTUBE</span>
                 {importedFileName && <span className="tx-micro hot">↑ {importedFileName} · {importedUrls ? importedUrls.length : 0} URLS</span>}
                 {analyzeSlow && (
-                  <span className="tx-micro warn">STILL ANALYZING — big playlists take a while. If it never finishes: Config → Network → Force IPv4</span>
+                  <>
+                    <span className="tx-micro warn">STILL ANALYZING — big playlists take a while. If it never finishes: Config → Network → Force IPv4</span>
+                    <button type="button" className="tx-btn" onClick={stopAnalyze}>Stop</button>
+                  </>
                 )}
               </div>
               <div className="tf-dest" data-tour="feed-save-to">
