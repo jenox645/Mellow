@@ -193,15 +193,27 @@ class JobManager:
         A plain re-download used the Feed defaults, so an item of an MP3
         playlist came back as video. One item is a plain download (no sync
         time or sync log); the whole job is re-run as what it was, a sync
-        included. None when the job is no longer known.
+        included. A `url` that is the job's own is the job, not an item of
+        it: its only link (or the folder a sync of several playlists is named
+        by, which its `error` carries) is the whole job again, one link of a
+        sync of several playlists is a sync of that playlist into the folder.
+        None when the job is no longer known.
         """
         with self._cv:
             job = next((j for j in self._jobs if j["id"] == job_id), None)
         if job is None:
             return None
-        if url:
+        links = job.get("multi_urls") or [job["url"]]
+        if url == job["url"] and url not in links:
+            url = None  # a sync of several playlists is named by its folder
+        if url and url not in links:
             return self.enqueue(url, job["output_dir"], dict(job["opts"]), job.get("library_id"),
                                 job_type="feed", label=f"Retry — {url}")
+        if url and len(links) > 1:
+            sync = job["type"] == "sync"
+            return self.enqueue(url, job["output_dir"], dict(job["opts"]), job.get("library_id"),
+                                job_type=job["type"], label=job["label"] if sync else f"Retry — {url}",
+                                sync_path=job.get("sync_path"))
         return self.enqueue(job["url"], job["output_dir"], dict(job["opts"]), job.get("library_id"),
                             job_type=job["type"], label=job["label"],
                             multi_urls=job.get("multi_urls"), sync_path=job.get("sync_path"))
