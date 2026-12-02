@@ -1289,8 +1289,16 @@ def api_vault_retag() -> Response:
     path = data.get("path", "").strip()
     if not path or not os.path.isdir(path):
         return jsonify({"error": "Invalid path"}), 400
+    # mutagen rewrites a file in place: one ffmpeg is still writing came out
+    # damaged. Asked again after the playlist is read (auto-sync may start)
+    busy = {"error": "A download into this folder is queued or running. Re-tag it once that is done."}
+    if jobs.manager.uses_folder(path):
+        return jsonify(busy), 409
     cfg = load_config()
-    result = _vault.retag(path, cfg.get("vault_playlists", {}).get(path, []), request_settings(cfg))
+    result = _vault.retag(path, cfg.get("vault_playlists", {}).get(path, []), request_settings(cfg),
+                          in_use=lambda: jobs.manager.uses_folder(path))
+    if result.get("in_use"):
+        return jsonify(busy), 409
     return jsonify(result), 500 if result.get("error") else 200
 
 
