@@ -138,8 +138,8 @@ class Terminals:
                 if ev.get("status") in TERMINAL and ev.get("job_id"):
                     with self.lock:
                         self.counts.setdefault(ev["job_id"], []).append(ev["status"])
-        except (OSError, ValueError):
-            pass   # closed at the end
+        except (OSError, ValueError, AttributeError):
+            pass   # closed at the end (http.client's reader is gone: AttributeError)
 
     def jobs(self) -> set[str]:
         with self.lock:
