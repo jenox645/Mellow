@@ -55,6 +55,37 @@ The real app was killed (SIGKILL, as a power cut) right after queueing, mid-down
 
 Now the conversion writes `.temp.` and renames it when ffmpeg ends, and a resumed job knows the files it made before the app stopped. The result is one whole `long.mp3`.
 
+### PAUSE and dropped connections during a clip (#166, #167, #168)
+- **PAUSE didn't stop a clip being cut** (#166). PAUSE only blocked in yt-dlp's progress hook, which ffmpeg never calls: paused at 4.5 s of a 30 s clip, ffmpeg went on to 14.8 s under a page that said PAUSED. The processes yt-dlp waits for are now suspended while paused (SIGSTOP / `NtSuspendProcess`) and killed on CANCEL as before.
+- **A dropped connection ended a clip there, as "complete"** (#167). ffmpeg took the early end of its input for the end of the video and exited 0: a 2.7 s file for a 0:05–0:35 clip. This is also what a long PAUSE can cause, since the server may close a suspended ffmpeg's connection. FFmpegFD's ffmpeg now gets `-reconnect` before each web input and goes on from where it got to.
+- **When every reconnect fails,** after 120 s of retries, ffmpeg still exits 0 with the short clip (#168). Each clip or chapter file is now checked against the length asked (ffprobe). A short one is an error that says so (`clip_short`), and the short file is removed. It is checked only when the site says how long the video is.
+
+### Restore, API, MOVE, RETRY, RE-TAG (#159–#164)
+- **#159:** a damaged backup database was swapped in, and **the app then couldn't start**. On 120 randomly damaged copies, 6 broke the app before and 0 now.
+- **#160:** `/api/v1/queue` gave a key with only `queue:read` the local path of a folder synced from several playlists.
+- **#161:** a sync queued into a folder during a cross-drive MOVE lost its files when the original was deleted. That's now refused (409).
+- **#162:** a 1,000-item playlist from the real Feed. No bug: 68 s, no long task in the page, heap at most 40 MB.
+- **#163:** RETRY on a failed sync of several playlists queued a "download" of the folder's local path. It now re-runs the sync.
+- **#164:** RE-TAG during a sync of the same folder damaged the mp3 ffmpeg was writing (3 of 3 runs). It's now refused while the folder downloads.
+- **#165** (#128): Node, Deno or Bun installed with nvm, Volta, fnm, their own installers or Homebrew wasn't found when the app was started from a desktop launcher.
+
+### Killed mid-merge, and at random points (#170, #158)
+- **Mid-merge** (#170): the app's ffmpeg is a wrapper that cuts the first merge's `.temp.mp4` in half and waits to be killed, so the kill lands there every time. Resumed: one whole video (both streams, 2 s), no `.temp.`, no stream parts, one history row. No bug.
+- **Ten kills at random moments** while two playlists download (history rows, the queue file and DuckDB's WAL being written). Every start opened the app and its history. On `main` it fails 3 of 3: an item killed between its file and its history row is saved again as `Test Mix (1) [playlist-1].mp3`, and the first copy is left unrecorded. With #158 it passes 3 of 3, so the test went into #158.
+
+### The 2-hour soak (#171, #169)
+**The setup** (#171): the real app as its own process, its page open in Chromium. Each round downloads a video, an mp3, a playlist through the API, every third round a playlist through the Feed, two at once, and a slow download paused, resumed and cancelled. The page switches through all six pages twice a round.
+
+**2 h 0 min: 1,063 rounds, 6,733 jobs.**
+- Every job ended in exactly one terminal event.
+- No page error, no `.part`, no ffmpeg outliving its round.
+- **Flat:** threads (26), open files (9), JS heap (5.2 → 5.3 MB), event listeners (330).
+- **DOM nodes** stop at 709 from round ~350: the completed list is capped.
+
+**A leak found** (#169): every playlist or sync stayed in memory for as long as the app ran.
+- yt-dlp caches each stream it prints to in an unbounded `functools.cache`, and with a `logger` that stream is the logger. Through it, the job stayed alive too.
+- Fixed, the app grows 35 KB a round instead of 50 KB (about 5 KB a job). What's left is the download history DuckDB keeps cached.
+
 ### Switching themes and pages mid-download
 `tests/browser/test_switch_stress.py`: about 50 page switches and 8 theme switches (Tactical, Archive, Classic) during a playlist download. It lost and doubled nothing: one victory, 3 done, 0 pending, no console error, in 10 of 10 runs. Nothing to fix; the test stays.
 
@@ -68,13 +99,16 @@ Each marker below is described in `pyproject.toml`.
 | `tests/test_garbage_in.py` (#155) | — | every route fuzzed; wrong-typed settings; history deletes |
 | `tests/browser/test_faults.py` (#156) | `browser` | folder deleted, dropped connections, read-only and full drives (the last two need root to mount, and skip otherwise) |
 | `tests/browser/test_switch_stress.py` | `browser` | theme and page switching during a download |
-| `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, and mid-download and mid-conversion of an mp3 (#158), restarted and resumed |
+| `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, mid-download, mid-conversion of an mp3 (#158) and mid-merge (#170), restarted and resumed |
+| `tests/browser/test_crash_random.py` (#158) | `slow` | ten SIGKILLs at random moments (`MELLOW_CRASH_SEED` picks other moments) |
+| `tests/browser/test_pause.py` (#166–#168) | `browser` | PAUSE and CANCEL-while-paused during a clip and chapters; a dropped connection mid-clip; a clip that comes out short |
+| `tests/browser/test_leaks.py` (#169) | `browser` | a finished playlist leaves no logger (and job) alive |
+| `tests/browser/test_big_playlist.py` (#162) | `slow` | a 1,000-item playlist from the Feed |
+| `tests/browser/test_soak.py` | `slow` | the 2-hour soak (`MELLOW_SOAK_SECS`, `MELLOW_SOAK_LOG`) |
 
 ## Left to do
-- **PAUSE during an ffmpeg cut:** it builds on #149's ffmpeg handling, so it waits for #149 to be merged.
 - **Cancel during analyze:** the page lets go (#154), but the server's yt-dlp extraction runs on to its end.
-- **SIGKILL at more points:** mid-sync, mid-download and mid-conversion are covered. Still to try: mid-merge (video), while the queue file is written, and while the history database is written.
-- **The 1,000-item playlist and the 2-hour soak.**
+- **ffmpeg builds other than the distribution's:** GET FFMPEG's static build, an LGPL build without libx264 (close to Fedora's `ffmpeg-free`) and RPM Fusion's. Downloading and running them was refused here, so this needs the owner's machine or CI.
 - **A removable drive unplugged during a sync:** yt-dlp makes a missing folder at each item, so the next items could land on the system drive (#131).
-- **Security:** `POST /api/vault/open-file` opens any path with its default app, executables included. It's for the security audit (#130) to decide.
-- **The rest of the flows:** vault move, retag, mirror; backup and restore; API keys and `/api/v1`; the yt-dlp update; GET FFMPEG; the app update from a local feed. Each has its own tests already. None has been bullied yet.
+- **Security:** `POST /api/vault/open-file` opens any path with its default app, executables included, and `DELETE /api/vault/file` deletes any media file by path. Both are for the security audit (#130) to decide.
+- **The yt-dlp update, GET FFMPEG and the app update from a local feed** under stress: their double-clicks are refused (409), and nothing more has been tried.
