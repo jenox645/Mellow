@@ -343,3 +343,17 @@ def test_the_step_names_a_second_video_with_its_id(tmp_path):
     assert pp.run(info)[1]["mellow_dup"] == info["mellow_dup"]
     _, fresh = pp.run({"id": "y"} | {"mellow_dup": None})
     assert fresh["mellow_dup"] == " [y]"
+
+
+def test_a_download_forgets_the_logger_yt_dlp_cached():
+    """yt-dlp caches every stream it prints to (functools.cache), a logger too: each
+    playlist's logger and its job stayed alive for as long as the app ran (#147's soak)."""
+    import yt_dlp
+
+    class Logger:
+        pass
+
+    yt_dlp.utils.supports_terminal_sequences(Logger())
+    assert yt_dlp.utils.supports_terminal_sequences.cache_info().currsize >= 1
+    downloader._forget_streams()
+    assert yt_dlp.utils.supports_terminal_sequences.cache_info().currsize == 0
