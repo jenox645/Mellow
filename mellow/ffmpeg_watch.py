@@ -42,6 +42,11 @@ log = logging.getLogger(__name__)
 STOP_WAIT_SECS = 5   # a killed process is gone at once; never hang the worker on one that isn't
 
 _local = threading.local()
+# Processes suspended by PAUSE. Windows keeps a suspended child suspended after
+# its parent exits, holding its file open: resume_all() lets them go on
+_suspended: set = set()
+_suspended_lock = threading.Lock()
+_releasing = False   # the app is quitting: suspend nothing more
 
 
 class Watch:
@@ -184,7 +189,7 @@ class WatchedPopen(yt_dlp.utils.Popen):
             self._forget_progress()
 
     def _check(self) -> None:
-        if self._mellow_watch.paused() != self._mellow_suspended:
+        if self._mellow_watch.paused() != self._mellow_suspended and not _releasing:
             self._suspend(not self._mellow_suspended)
         if self._mellow_progress and not self._mellow_suspended:
             self._report()
@@ -201,6 +206,8 @@ class WatchedPopen(yt_dlp.utils.Popen):
             log.warning(f"couldn't {'suspend' if suspend else 'resume'} process {self.pid}: {exc}")
             return
         self._mellow_suspended = suspend
+        with _suspended_lock:
+            (_suspended.add if suspend else _suspended.discard)(self)
         log.info(f"{'paused' if suspend else 'resumed'} process {self.pid}")
 
     def _report(self) -> None:
@@ -220,6 +227,8 @@ class WatchedPopen(yt_dlp.utils.Popen):
         """Cancelled: end the process and drop what it was writing."""
         self._mellow_stopped = True
         # A suspended process is killed all the same (SIGKILL, TerminateProcess)
+        with _suspended_lock:
+            _suspended.discard(self)
         with contextlib.suppress(OSError):
             self.kill()   # yt-dlp's kill(timeout=0) sends it and doesn't wait
         try:
@@ -241,6 +250,23 @@ class WatchedPopen(yt_dlp.utils.Popen):
         if name:
             with contextlib.suppress(OSError):
                 os.unlink(name)
+
+
+def resume_all() -> None:
+    """The app is quitting: every process PAUSE suspended goes on (as a running
+    one would after the app has gone), and none is suspended any more. On Linux
+    and macOS the system does it too (an orphaned stopped process gets SIGCONT),
+    Windows doesn't."""
+    global _releasing
+    _releasing = True
+    with _suspended_lock:
+        procs = list(_suspended)
+        _suspended.clear()
+    for proc in procs:
+        try:
+            _set_suspended(proc, False)
+        except OSError:
+            pass   # ended meanwhile
 
 
 def _set_suspended(proc: subprocess.Popen, suspend: bool) -> None:

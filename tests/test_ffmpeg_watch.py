@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import yt_dlp
@@ -241,3 +242,39 @@ def test_a_pause_outside_this_download_leaves_its_process_running(tmp_path):
     finally:
         downloader._pause_event.clear()
     assert code == 0 and _count(count) == 40
+
+
+@pytest.fixture
+def quitting():
+    yield
+    ffmpeg_watch._releasing = False
+
+
+def test_quitting_while_paused_lets_the_suspended_process_go_on(tmp_path, quitting):
+    """Windows keeps a suspended child suspended after its parent exits, holding its
+    file open: the app releases every process PAUSE suspended when it quits."""
+    count = tmp_path / "n"
+    cancel, pause = threading.Event(), threading.Event()
+    pause.set()
+    seen = []
+
+    def quit_a_while_later():
+        time.sleep(1.0)                       # suspended at the first check, long before 40
+        seen.append(_count(count))
+        ffmpeg_watch.resume_all()
+
+    t = threading.Thread(target=quit_a_while_later)
+    with ffmpeg_watch.watching(cancel, None, pause):
+        t.start()
+        out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
+    t.join(5)
+    assert seen[0] < 40, seen
+    assert code == 0 and _count(count) == 40      # it went on although PAUSE was still on
+    assert not ffmpeg_watch._suspended
+
+
+def test_closing_the_app_releases_paused_downloads():
+    import main
+    with patch("mellow.session.stop_instance"), patch("mellow.ffmpeg_watch.resume_all") as release:
+        main._stop_instance()
+    release.assert_called_once()
