@@ -6,8 +6,11 @@ yt-dlp waits for them without calling a progress hook, and CANCEL is raised
 from a progress hook: a 10-minute clip of a long video went on being cut for
 minutes after CANCEL, and the page showed no progress meanwhile.
 
-`watching(cancel_event, on_progress)` around a download makes every such
-process started in that thread wait in short steps. On cancel the process is
+`watching(cancel_event, on_progress, pause_event)` around a download makes every such
+process started in that thread wait in short steps. While pause_event is set
+the process is suspended (SIGSTOP / NtSuspendProcess): PAUSE blocked only in a
+progress hook, and ffmpeg went on cutting a clip under a page that said PAUSED.
+On cancel the process is
 killed, the file it was writing is removed (a half-written `.part`, or the
 converted file a postprocessor hadn't finished), and DownloadCancelled is raised
 where yt-dlp waited, exactly as a hook's cancel is. A download's ffmpeg also
@@ -22,7 +25,9 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import signal
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -41,9 +46,15 @@ _local = threading.local()
 
 class Watch:
     def __init__(self, cancel_event: threading.Event,
-                 on_progress: Callable[[float | None, float | None, int | None], None] | None) -> None:
+                 on_progress: Callable[[float | None, float | None, int | None], None] | None,
+                 pause_event: threading.Event | None = None) -> None:
         self.cancel_event = cancel_event
         self.on_progress = on_progress
+        self.pause_event = pause_event
+
+    def paused(self) -> bool:
+        return (self.pause_event is not None and self.pause_event.is_set()
+                and not self.cancel_event.is_set())
 
 
 def current() -> Watch | None:
@@ -52,10 +63,12 @@ def current() -> Watch | None:
 
 @contextlib.contextmanager
 def watching(cancel_event: threading.Event,
-             on_progress: Callable[[float | None, float | None, int | None], None] | None = None):
-    """Processes yt-dlp starts in this thread stop on cancel_event."""
+             on_progress: Callable[[float | None, float | None, int | None], None] | None = None,
+             pause_event: threading.Event | None = None):
+    """Processes yt-dlp starts in this thread stop on cancel_event and wait while
+    pause_event is set."""
     previous = current()
-    _local.watch = Watch(cancel_event, on_progress)
+    _local.watch = Watch(cancel_event, on_progress, pause_event)
     try:
         yield _local.watch
     finally:
@@ -124,6 +137,7 @@ class WatchedPopen(yt_dlp.utils.Popen):
     def __init__(self, args, *remaining, **kwargs):
         self._mellow_watch = current()
         self._mellow_stopped = False
+        self._mellow_suspended = False
         self._mellow_progress: str | None = None
         self._mellow_offset = 0
         self._mellow_clip: float | None = None
@@ -170,11 +184,24 @@ class WatchedPopen(yt_dlp.utils.Popen):
             self._forget_progress()
 
     def _check(self) -> None:
-        if self._mellow_progress:
+        if self._mellow_watch.paused() != self._mellow_suspended:
+            self._suspend(not self._mellow_suspended)
+        if self._mellow_progress and not self._mellow_suspended:
             self._report()
         if self._mellow_watch.cancel_event.is_set():
             self._stop()
             raise yt_dlp.utils.DownloadCancelled()
+
+    def _suspend(self, suspend: bool) -> None:
+        """PAUSE: stop the process where it is; RESUME: let it go on."""
+        try:
+            _set_suspended(self, suspend)
+        except OSError as exc:
+            # Gone already (wait() sees it next), or not ours to stop: it runs on
+            log.warning(f"couldn't {'suspend' if suspend else 'resume'} process {self.pid}: {exc}")
+            return
+        self._mellow_suspended = suspend
+        log.info(f"{'paused' if suspend else 'resumed'} process {self.pid}")
 
     def _report(self) -> None:
         stats, self._mellow_offset = read_progress(self._mellow_progress, self._mellow_offset)
@@ -192,6 +219,7 @@ class WatchedPopen(yt_dlp.utils.Popen):
     def _stop(self) -> None:
         """Cancelled: end the process and drop what it was writing."""
         self._mellow_stopped = True
+        # A suspended process is killed all the same (SIGKILL, TerminateProcess)
         with contextlib.suppress(OSError):
             self.kill()   # yt-dlp's kill(timeout=0) sends it and doesn't wait
         try:
@@ -213,6 +241,20 @@ class WatchedPopen(yt_dlp.utils.Popen):
         if name:
             with contextlib.suppress(OSError):
                 os.unlink(name)
+
+
+def _set_suspended(proc: subprocess.Popen, suspend: bool) -> None:
+    if sys.platform == "win32":
+        import ctypes
+        ntdll = ctypes.WinDLL("ntdll")
+        call = ntdll.NtSuspendProcess if suspend else ntdll.NtResumeProcess
+        call.argtypes = [ctypes.c_void_p]
+        call.restype = ctypes.c_long
+        status = call(ctypes.c_void_p(int(proc._handle)))
+        if status < 0:   # an NTSTATUS error
+            raise OSError(f"NTSTATUS {status & 0xFFFFFFFF:#x}")
+    else:
+        os.kill(proc.pid, signal.SIGSTOP if suspend else signal.SIGCONT)
 
 
 class DownloaderPopen(WatchedPopen):
