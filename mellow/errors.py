@@ -133,6 +133,10 @@ _RULES: list[tuple[str, str, str, str, str | None]] = [
      "Can't write to the download folder",
      "Pick a folder you can write to (Config → Storage), or close the file if another program has it open.",
      OPEN_CONFIG),
+    (r"clip came out short", "clip_short",
+     "The clip came out short",
+     "The connection dropped while it was being cut and didn't come back. RETRY downloads it again.",
+     None),
     (r"timed? ?out|getaddrinfo failed|name or service not known|temporary failure in name resolution"
      r"|network is unreachable|connection (reset|refused|aborted)|urlopen error|remote end closed",
      "network",

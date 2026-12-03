@@ -14,6 +14,8 @@ import yt_dlp
 from . import analytics, errors, ffmpeg_watch, js_runtime, music_tags, throttle
 from .constants import (
     AUDIO_FORMATS,
+    CLIP_SHORT_TOLERANCE_FRAC,
+    CLIP_SHORT_TOLERANCE_SECS,
     FILENAME_MAX,
     LOUDNORM_FILTER,
     MAX_CHOSEN_CHAPTERS,
@@ -292,6 +294,47 @@ class _CurrentItemPP(yt_dlp.postprocessor.PostProcessor):
                              # kbit/s of what ffmpeg reads (merged: both streams)
                              tbr=_number(info.get("tbr")), t0=time.monotonic())
         return [], info
+
+
+# The video's own length, noted before yt-dlp splits it into sections (which
+# then carry only theirs)
+FULL_DURATION_FIELD = "mellow_full_duration"
+
+
+class _FullDurationPP(yt_dlp.postprocessor.PostProcessor):
+    """when="pre_process": notes the video's length while the info still has it."""
+
+    def run(self, info):
+        info[FULL_DURATION_FIELD] = info.get("duration")
+        return [], info
+
+
+class _ClipLengthPP(yt_dlp.postprocessor.FFmpegPostProcessor):
+    """A clip or chapter comes out as long as asked, or the download is an error.
+
+    When ffmpeg's input ends early and every reconnect fails (the network gone for
+    minutes, a link expired during a long PAUSE), ffmpeg exits 0 with what it had:
+    a 2.5 s "complete" clip of 30 s. when="post_process", once per section. Only
+    when the video's length is known (yt-dlp then ends a section at the video's
+    end): without it a short clip may be all there is."""
+
+    def run(self, info):
+        start, end = _number(info.get("section_start")), _number(info.get("section_end"))
+        path = info.get("filepath")
+        if start is None or not end or not _number(info.get(FULL_DURATION_FIELD)) or not path:
+            return [], info
+        if not self.probe_available:
+            return [], info
+        got = self._get_real_video_duration(path, fatal=False)
+        asked = end - start
+        if got is None or got >= asked - max(CLIP_SHORT_TOLERANCE_SECS, asked * CLIP_SHORT_TOLERANCE_FRAC):
+            return [], info
+        try:
+            os.remove(path)   # not what was asked for; RETRY makes it again under its own name
+        except OSError as exc:
+            log.warning(f"couldn't remove the short clip {path}: {exc}")
+        raise yt_dlp.utils.PostProcessingError(
+            f"The clip came out short: {got:.1f} s of {asked:.1f} s (its connection dropped)")
 
 
 def _number(value: Any) -> float | None:
@@ -1205,6 +1248,9 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
             ydl.add_post_processor(music_tags.MusicTagsPP(ydl), when="pre_process")
         if DUP_FIELD in str(ydl.params.get("outtmpl")):
             ydl.add_post_processor(_UniqueNamePP(ydl), when="video")
+        if ydl.params.get("download_ranges"):
+            ydl.add_post_processor(_FullDurationPP(ydl), when="pre_process")
+            ydl.add_post_processor(_ClipLengthPP(ydl), when="post_process")
         if embed_thumb:
             # Added last so it runs after audio extraction and metadata
             ydl.add_post_processor(
