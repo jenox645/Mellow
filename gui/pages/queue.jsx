@@ -3,7 +3,7 @@
 // register its own view of the Queue (gui/themes/slots.jsx, `pages: { queue: … }`).
 'use strict';
 
-import { fmtBytes, fmtSpeed, fmtEta, fmtDuration, timeAgo } from '../lib/util.js';
+import { fmtAmount, fmtBytes, fmtSpeed, fmtTotal, fmtEta, fmtDuration, timeAgo } from '../lib/util.js';
 import { Ico } from '../components/icons.jsx';
 import { FileActions, Mascot, SyncBanner } from '../components/common.jsx';
 import { PendingList } from '../components/pending-list.jsx';
@@ -141,7 +141,7 @@ export function ClassicQueueView({
                 <div className="prog-bar-fill" style={{ width: (dlState.pct || 0) + '%', background: isPaused ? 'var(--warn)' : undefined }} />
               </div>
             </div>
-            <span className="q-size">{fmtBytes(dlState.total)}</span>
+            <span className="q-size">{fmtTotal(dlState)}</span>
             <div className="q-status"><span className={'q-st-badge ' + (isPaused ? 'queued' : 'downloading')}>{isPaused ? 'PAUSED' : 'ACTIVE'}</span></div>
             {isPaused
               ? <button className="btn btn-amber btn-sm" style={{ padding: '4px 8px', fontSize: 10.5 }} onClick={onResume}>▶</button>
@@ -151,7 +151,7 @@ export function ClassicQueueView({
           <div style={{ padding: '8px 14px', borderTop: '1px solid var(--border)', display: 'flex', gap: 12, fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t3)' }}>
             <span>↓ <span style={{ color: 'var(--accent)' }}>{fmtSpeed(dlState.speed)}</span></span>
             <span>ETA <span style={{ color: 'var(--accent)' }}>{fmtEta(dlState.eta)}</span></span>
-            <span>{fmtBytes(dlState.downloaded)} / {fmtBytes(dlState.total)}</span>
+            <span>{fmtAmount(dlState)}</span>
           </div>
         </div>
       )}
