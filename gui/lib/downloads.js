@@ -199,7 +199,10 @@ export function applyEvent(state, data, now = Date.now()) {
   switch (data.status) {
     case 'starting':
       if (s.primaryJob === null) {
-        s = { ...s, primaryJob: jobId || '_single', seenVideoIds: [], dlState: { status: 'starting', pct: 0 } };
+        // The job id is what CANCEL stops: without it, a download that hasn't
+        // sent progress yet (a clip ffmpeg is still cutting) cancelled them all
+        s = { ...s, primaryJob: jobId || '_single', seenVideoIds: [],
+          dlState: { status: 'starting', pct: 0, ...(jobId ? { job_id: jobId } : {}) } };
       }
       s = { ...s, appState: 'downloading' };
       break;

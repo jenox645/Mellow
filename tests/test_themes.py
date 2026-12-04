@@ -85,9 +85,9 @@ def test_a_renamed_theme_loads_as_the_theme_it_became(client):
     # the next save writes the new id
     config.update_config(lambda c: c.update(sleep_interval=3))
     assert json.loads(config.CONFIG_PATH.read_text(encoding="utf-8"))["ui_theme"] == "classic-light"
-    # a broken value is left to the server's check, not turned into an error here
+    # a broken value isn't an error here: a value that isn't text loads as the default
     config.save_config({**config.load_config(), "ui_theme": ["whitetech"]})
-    assert config.load_config()["ui_theme"] == ["whitetech"]
+    assert config.load_config()["ui_theme"] == "classic"
 
 
 def test_the_early_script_knows_the_renamed_themes():

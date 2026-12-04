@@ -340,3 +340,18 @@ test('RETRY: a failed job is retried whole, a failed item by its link', () => {
   assert.deepEqual(retryBody(job), {});
   assert.deepEqual(retryBody(item), { url: 'https://youtu.be/item' });
 });
+
+test('a download that has only started already names its job: CANCEL stops that one, not every download', () => {
+  // A clip ffmpeg is cutting sends no progress for a while; the panel's state
+  // had no job id then, and CANCEL fell back to /api/cancel (all jobs)
+  const s = run([
+    { status: 'starting', job_id: 'other' },
+    { status: 'downloading', job_id: 'other', pct: 10 },
+    { status: 'complete', job_id: 'other', title: 'Done' },
+    { status: 'starting', job_id: 'clip' },
+  ]);
+  assert.equal(s.primaryJob, 'clip');
+  assert.equal(s.dlState.job_id, 'clip');
+  const single = run([{ status: 'starting' }]);
+  assert.equal(single.dlState.job_id, undefined);
+});
