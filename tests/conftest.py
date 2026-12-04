@@ -1,7 +1,35 @@
+import os
 import sys
+import threading
+import traceback
 from unittest.mock import MagicMock, patch
 
 import pytest
+
+# os._exit(0) inside the test process (a page watcher or an updater's hand-over
+# that a test left running in a thread) ends pytest at once with status 0: the
+# rest of the suite never runs and CI calls it green (#147: the Windows job did
+# for weeks). Here it ends only the thread that called it, and fails the run.
+# Other codes are left alone: pytest-timeout's thread method exits with 1.
+_STRAY_EXITS: list[str] = []
+_real_os_exit = os._exit
+
+
+def _guarded_os_exit(code):
+    if code != 0:
+        _real_os_exit(code)
+    _STRAY_EXITS.append(f"thread {threading.current_thread().name}:\n" + "".join(traceback.format_stack()))
+    raise SystemExit(code)
+
+
+os._exit = _guarded_os_exit
+
+
+def pytest_sessionfinish(session, exitstatus):
+    if _STRAY_EXITS:
+        sys.stderr.write("\nos._exit(0) was called during the tests (it would have ended pytest "
+                         "as passed):\n" + "\n".join(_STRAY_EXITS))
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 # Stub tkinter before server.py is imported (headless test environment)
 if 'tkinter' not in sys.modules:
