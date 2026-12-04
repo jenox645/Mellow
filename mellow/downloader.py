@@ -1409,6 +1409,18 @@ def _download_video(
         if owns_pause:
             # Never leak pause state into the next download
             pause_event.clear()
+        if logger is not None:
+            _forget_streams()
+
+
+def _forget_streams() -> None:
+    """yt-dlp remembers every stream it printed to in an unbounded cache
+    (`supports_terminal_sequences`, functools.cache), and with a `logger` the
+    logger is that stream (minicurses.MultilineLogger): each playlist's or sync's
+    logger, and through it its job, stayed alive for as long as the app ran."""
+    clear = getattr(getattr(yt_dlp.utils, "supports_terminal_sequences", None), "cache_clear", None)
+    if clear is not None:
+        clear()   # stdout and stderr are asked again next time: an isatty() each
 
 
 def _apply_network_opts(ydl_opts: dict, opts: dict) -> None:
