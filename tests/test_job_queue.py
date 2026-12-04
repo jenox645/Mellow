@@ -107,6 +107,20 @@ def test_cancelled_before_start_never_runs():
         assert job not in m._pending
 
 
+def test_a_queued_or_scheduled_job_cancelled_still_ends_in_one_terminal_event():
+    """Every job ends in exactly one terminal event: a LATER job cancelled in
+    the Queue sent none, and the Feed's list kept waiting on it."""
+    events = []
+    m = _make_manager(events)
+    with tempfile.TemporaryDirectory() as tmp, \
+            patch.object(jobs, 'QUEUE_STATE_PATH', jobs.Path(tmp) / 'queue.json'):
+        later = m.enqueue('https://youtu.be/a', tmp, {}, not_before=jobs.time.time() + 3600)
+        m.cancel(later['id'])
+        m.cancel(later['id'])   # twice: still one
+    ends = [e for e in events if e.get('status') in ('complete', 'error', 'cancelled')]
+    assert [(e['status'], e['job_id'], e['quiet']) for e in ends] == [('cancelled', later['id'], True)]
+
+
 def test_configured_workers_clamped():
     with patch('mellow.jobs.load_config', return_value={'download_workers': 99}):
         assert jobs.configured_workers() == jobs.MAX_DOWNLOAD_WORKERS
