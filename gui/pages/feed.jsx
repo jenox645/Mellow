@@ -3,7 +3,7 @@
 // register its own view of the Feed (gui/themes/slots.jsx, `pages: { feed: … }`).
 'use strict';
 
-import { fmtBytes, fmtCount, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../lib/util.js';
+import { fmtAmount, fmtBytes, fmtCount, fmtTotal, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../lib/util.js';
 import { SVG } from '../components/icons.jsx';
 import { FileActions, FolderInput, FormatToggles, Mascot, Pipeline, SyncBanner } from '../components/common.jsx';
 import { PendingList } from '../components/pending-list.jsx';
@@ -416,7 +416,9 @@ export function ClassicFeedView({
                     </span>
                   </div>
                   <div className="dl-meta">
-                    <span>{fmtBytes(dlState.downloaded)} / <span className="acc">{fmtBytes(dlState.total)}</span></span>
+                    {dlState.clip_length
+                      ? <span className="acc">{fmtAmount(dlState)}</span>
+                      : <span>{fmtBytes(dlState.downloaded)} / <span className="acc">{fmtBytes(dlState.total)}</span></span>}
                     <span>↓ <span className="acc">{fmtSpeed(dlState.speed)}</span></span>
                     <span>ETA <span className="acc">{fmtEta(dlState.eta)}</span></span>
                   </div>
@@ -426,7 +428,7 @@ export function ClassicFeedView({
                   <div className="dl-kv"><span className="k">FORMAT</span><span className="v">{mode === 'audio' ? audioFmt.toUpperCase() : container.toUpperCase()}</span></div>
                   <div className="dl-kv"><span className="k">QUALITY</span><span className="v">{mode === 'audio' ? (LOSSLESS_AUDIO.includes(audioFmt) ? 'LOSSLESS' : (AUDIO_QUALITIES.find(q => q[0] === audioQuality) || ['', 'BEST'])[1]) : quality.toUpperCase()}</span></div>
                   <div className="dl-kv"><span className="k">PLATFORM</span><span className="v">{info && info.platform || '—'}</span></div>
-                  <div className="dl-kv"><span className="k">SIZE</span><span className="v">{fmtBytes(dlState.total)}</span></div>
+                  <div className="dl-kv"><span className="k">SIZE</span><span className="v">{fmtTotal(dlState)}</span></div>
                   <div style={{ marginTop: 10, display: 'flex', gap: 6 }}>
                     {isPaused
                       ? <button className="btn btn-amber btn-sm" style={{ flex: 1 }} onClick={onResume}>▶ RESUME</button>
