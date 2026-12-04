@@ -11,6 +11,20 @@ export function fmtBytes(b) {
   return (b / Math.pow(k, i)).toFixed(i > 1 ? 1 : 0) + ' ' + sizes[i];
 }
 
+// How far a download is: bytes of bytes, or for a clip (start/end, chapters),
+// which ffmpeg cuts and writes in bursts with no size known until it's done,
+// the clip's time written of its length ("0:12 / 0:30"). A total guessed
+// from its first bytes read "48 B / 322 B"
+export function fmtAmount(dl) {
+  if (dl && dl.clip_length) return fmtDuration(dl.clip_done || 0) + ' / ' + fmtDuration(dl.clip_length);
+  return fmtBytes(dl && dl.downloaded) + ' / ' + fmtBytes(dl && dl.total);
+}
+
+// A download's size: a clip's is what it has written so far
+export function fmtTotal(dl) {
+  return fmtBytes(dl && (dl.clip_length ? dl.downloaded : dl.total));
+}
+
 export function fmtSpeed(bps) {
   if (!bps) return '0 B/s';
   return fmtBytes(bps) + '/s';
