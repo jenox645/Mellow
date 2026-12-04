@@ -402,9 +402,12 @@ export function useFeedPage(props) {
   const handleUrlKeyDown = React.useCallback((e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
+    // Busy only with an analysis of the link in the box: Enter right after the link was
+    // edited (before the effect above let go of the old analysis) analyzes the new one
+    const analyzingThis = analyzing && analyzeRun.current.target === url.trim();
     if (!url.trim()) {
       API.get('/api/clipboard').then(d => { if (d.text) setUrl(d.text); }).catch(() => {});
-    } else if (!info && !analyzing) {
+    } else if (!info && !analyzingThis) {
       handleAnalyze();
     } else if (info && !isDownloading) {
       if (info.is_imported && importedUrls) {
