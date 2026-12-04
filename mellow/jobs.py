@@ -176,11 +176,17 @@ class JobManager:
             if job is None:
                 return None
             job["cancel_event"].set()
-            if job["status"] == "queued":
+            never_ran = job["status"] == "queued"
+            if never_ran:
                 job["status"] = "cancelled"
                 if job in self._pending:
                     self._pending.remove(job)
         self._persist()
+        if never_ran:
+            # Its one terminal event (a running job's comes from its run): a
+            # Feed list waiting on a LATER job let go of it only on a restart.
+            # Quiet: the Queue's own "Removed" says it
+            self._make_cb(job)({"status": "cancelled", "quiet": True})
         return job
 
     def skip(self, job_id: str, items: list[str]) -> dict | None:
