@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import yt_dlp
@@ -176,3 +177,160 @@ def test_a_postprocessor_conversion_stops_on_cancel_and_drops_its_output(tmp_pat
     assert time.monotonic() - t0 < 1.0 + STOPPED_WITHIN_SECS
     assert not out.exists()
     assert src.exists()   # what it read stays
+
+
+# Counts to 40 in a file, a step every 50 ms (about 2 s when it isn't stopped)
+COUNTER = [sys.executable, "-c",
+           "import sys, time\nfor n in range(1, 41):\n"
+           "    open(sys.argv[1], 'w').write(str(n))\n    time.sleep(0.05)\nprint('done')"]
+
+
+def _count(path: Path) -> int:
+    try:
+        return int(path.read_text() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def test_pause_stops_a_process_where_it_is_and_resume_lets_it_finish(tmp_path):
+    """PAUSE during a clip: ffmpeg went on cutting while the page said PAUSED."""
+    count = tmp_path / "n"
+    cancel, pause = threading.Event(), threading.Event()
+    seen = []
+
+    def pause_a_while():
+        time.sleep(0.5)
+        pause.set()
+        time.sleep(0.6)                   # stopped at its next check (FFMPEG_WATCH_POLL_SECS)
+        seen.append(_count(count))
+        time.sleep(1.2)
+        seen.append(_count(count))
+        pause.clear()
+
+    t = threading.Thread(target=pause_a_while)
+    with ffmpeg_watch.watching(cancel, None, pause):
+        t.start()
+        out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
+    t.join(5)
+    assert code == 0 and out.strip() == "done"
+    assert 0 < seen[0] < 40, seen
+    assert seen[0] == seen[1], f"it went on while paused: {seen}"
+    assert _count(count) == 40
+
+
+def test_cancel_while_paused_kills_the_stopped_process():
+    cancel, pause = threading.Event(), threading.Event()
+    pause.set()
+    with ffmpeg_watch.watching(cancel, None, pause):
+        proc = ffmpeg_watch.DownloaderPopen(SLEEPER)
+        _cancel_soon(cancel, 0.8)
+        t0 = time.monotonic()
+        with pytest.raises(yt_dlp.utils.DownloadCancelled):
+            with proc:
+                proc.wait()
+    assert time.monotonic() - t0 < STOPPED_WITHIN_SECS
+    assert proc.poll() is not None
+
+
+def test_a_pause_outside_this_download_leaves_its_process_running(tmp_path):
+    """No pause_event (a direct call): the process isn't stopped by anyone's pause."""
+    count = tmp_path / "n"
+    downloader._pause_event.set()
+    try:
+        with ffmpeg_watch.watching(threading.Event()):
+            out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
+    finally:
+        downloader._pause_event.clear()
+    assert code == 0 and _count(count) == 40
+
+
+HTTP_HELP_4_4 = """http AVOptions:
+  -seekable          <boolean>    .D......... control seekability of connection (default auto)
+  -reconnect         <boolean>    .D......... auto reconnect after disconnect before EOF (default false)
+  -reconnect_at_eof  <boolean>    .D......... auto reconnect at EOF (default false)
+  -reconnect_on_network_error <boolean>    .D......... auto reconnect in case of tcp/tls error during connect (default false)
+  -reconnect_streamed <boolean>    .D......... auto reconnect streamed / non seekable streams (default false)
+"""
+
+
+@pytest.fixture
+def http_help(monkeypatch):
+    """What `ffmpeg -h protocol=http` prints, made up per test"""
+    ffmpeg_watch.reconnect_args.cache_clear()
+    answer = {"out": HTTP_HELP_4_4}
+
+    def run(args, **kwargs):
+        if isinstance(answer["out"], Exception):
+            raise answer["out"]
+        return answer["out"], "", 0
+    monkeypatch.setattr(yt_dlp.utils.Popen, "run", staticmethod(run))
+    yield answer
+    ffmpeg_watch.reconnect_args.cache_clear()
+
+
+def test_ffmpeg_reconnects_on_each_web_input_and_never_on_a_file(http_help):
+    """A dropped connection ended a clip early: ffmpeg exited 0 with 2.5 s of 30."""
+    args = ["/usr/bin/ffmpeg", "-y", "-ss", "5", "-t", "30", "-i", "https://cdn.example/v.mp4",
+            "-headers", "X: y\r\n", "-i", "http://cdn.example/a.m4a", "-i", "/tmp/cover.jpg",
+            "-c", "copy", "file:/tmp/out.mp4.part"]
+    out = ffmpeg_watch.with_reconnect(args)
+    reconnect = ["-reconnect", "1", "-reconnect_on_network_error", "1"]
+    assert out == ["/usr/bin/ffmpeg", "-y", "-ss", "5", "-t", "30", *reconnect, "-i", "https://cdn.example/v.mp4",
+                   "-headers", "X: y\r\n", *reconnect, "-i", "http://cdn.example/a.m4a", "-i", "/tmp/cover.jpg",
+                   "-c", "copy", "file:/tmp/out.mp4.part"]
+    # Not ffmpeg (aria2c), or no web input: untouched
+    assert ffmpeg_watch.with_reconnect(["aria2c", "-i", "https://x"]) == ["aria2c", "-i", "https://x"]
+    assert ffmpeg_watch.with_reconnect(["ffmpeg", "-i", "/a.mp4", "/b.mp3"]) == ["ffmpeg", "-i", "/a.mp4", "/b.mp3"]
+
+
+def test_only_the_reconnect_options_this_ffmpeg_has_are_passed(http_help):
+    """An option a build doesn't have fails the whole download ("Option not found")."""
+    http_help["out"] = "http AVOptions:\n  -reconnect         <boolean>    .D...... auto reconnect\n"   # before 4.4
+    assert ffmpeg_watch.reconnect_args("ffmpeg-old") == ("-reconnect", "1")
+    http_help["out"] = "Unknown protocol 'http'.\n"                                                 # no network build
+    assert ffmpeg_watch.reconnect_args("ffmpeg-nonet") == ()
+    assert ffmpeg_watch.with_reconnect(["ffmpeg-nonet", "-i", "https://x", "o"]) == ["ffmpeg-nonet", "-i", "https://x", "o"]
+    http_help["out"] = OSError("gone")
+    assert ffmpeg_watch.reconnect_args("ffmpeg-gone") == ()
+
+
+@needs_ffmpeg
+def test_the_real_ffmpeg_names_its_reconnect_options():
+    ffmpeg_watch.reconnect_args.cache_clear()
+    assert ffmpeg_watch.reconnect_args(FFMPEG)[:2] == ("-reconnect", "1")
+
+
+@pytest.fixture
+def quitting():
+    yield
+    ffmpeg_watch._releasing = False
+
+
+def test_quitting_while_paused_lets_the_suspended_process_go_on(tmp_path, quitting):
+    """Windows keeps a suspended child suspended after its parent exits, holding its
+    file open: the app releases every process PAUSE suspended when it quits."""
+    count = tmp_path / "n"
+    cancel, pause = threading.Event(), threading.Event()
+    pause.set()
+    seen = []
+
+    def quit_a_while_later():
+        time.sleep(1.0)                       # suspended at the first check, long before 40
+        seen.append(_count(count))
+        ffmpeg_watch.resume_all()
+
+    t = threading.Thread(target=quit_a_while_later)
+    with ffmpeg_watch.watching(cancel, None, pause):
+        t.start()
+        out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
+    t.join(5)
+    assert seen[0] < 40, seen
+    assert code == 0 and _count(count) == 40      # it went on although PAUSE was still on
+    assert not ffmpeg_watch._suspended
+
+
+def test_closing_the_app_releases_paused_downloads():
+    import main
+    with patch("mellow.session.stop_instance"), patch("mellow.ffmpeg_watch.resume_all") as release:
+        main._stop_instance()
+    release.assert_called_once()
