@@ -19,7 +19,7 @@ export function FeedPage({ View = ClassicFeedView, ...props }) {
 }
 
 export function ClassicFeedView({
-  url, setUrl, handleUrlKeyDown, handleAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
+  url, setUrl, handleUrlKeyDown, handleAnalyze, stopAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
   importedFileName, downloadPath, setDownloadPath, browseDownloadPath, config, optsOpen, setOptsOpen, advOpen,
   setAdvOpen, mode, setMode, quality, setQuality, container, setContainer, audioFmt, setAudioFmt, audioQuality,
   setAudioQuality, toggles, setToggle, startTime, setStartTime, endTime, setEndTime, customFmt, setCustomFmt,
@@ -88,6 +88,7 @@ export function ClassicFeedView({
           {analyzeSlow && (
             <span style={{ color: 'var(--warn)', marginLeft: 10 }}>
               STILL ANALYZING — big playlists take a while. If it never finishes, try Config → Network → Force IPv4.
+              <button className="btn btn-secondary btn-sm" onClick={stopAnalyze} style={{ marginLeft: 10, padding: '2px 10px' }}>STOP</button>
             </span>
           )}
         </div>
