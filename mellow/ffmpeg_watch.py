@@ -6,11 +6,17 @@ yt-dlp waits for them without calling a progress hook, and CANCEL is raised
 from a progress hook: a 10-minute clip of a long video went on being cut for
 minutes after CANCEL, and the page showed no progress meanwhile.
 
-`watching(cancel_event, on_progress)` around a download makes every such
-process started in that thread wait in short steps. On cancel the process is
+`watching(cancel_event, on_progress, pause_event)` around a download makes every such
+process started in that thread wait in short steps. While pause_event is set
+the process is suspended (SIGSTOP / NtSuspendProcess): PAUSE blocked only in a
+progress hook, and ffmpeg went on cutting a clip under a page that said PAUSED.
+On cancel the process is
 killed, the file it was writing is removed (a half-written `.part`, or the
 converted file a postprocessor hadn't finished), and DownloadCancelled is raised
-where yt-dlp waited, exactly as a hook's cancel is. A download's ffmpeg also
+where yt-dlp waited, exactly as a hook's cancel is. A download's ffmpeg also gets `-reconnect`
+before each http(s) input (`with_reconnect`): without it a connection dropped
+mid-clip (a network blip, or one a server closed during a long PAUSE) ended
+the clip there, and ffmpeg exited 0 with 2.5 s of a 30 s clip. It also
 writes `-progress` lines, handed to `on_progress(seconds_done, clip_seconds,
 bytes_written)` (clip_seconds = its `-t`, None without one).
 
@@ -20,9 +26,13 @@ Outside `watching()` (analyze, a direct call) they behave as yt-dlp's own.
 from __future__ import annotations
 
 import contextlib
+import functools
 import logging
 import os
+import re
+import signal
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -37,13 +47,24 @@ log = logging.getLogger(__name__)
 STOP_WAIT_SECS = 5   # a killed process is gone at once; never hang the worker on one that isn't
 
 _local = threading.local()
+# Processes suspended by PAUSE. Windows keeps a suspended child suspended after
+# its parent exits, holding its file open: resume_all() lets them go on
+_suspended: set = set()
+_suspended_lock = threading.Lock()
+_releasing = False   # the app is quitting: suspend nothing more
 
 
 class Watch:
     def __init__(self, cancel_event: threading.Event,
-                 on_progress: Callable[[float | None, float | None, int | None], None] | None) -> None:
+                 on_progress: Callable[[float | None, float | None, int | None], None] | None,
+                 pause_event: threading.Event | None = None) -> None:
         self.cancel_event = cancel_event
         self.on_progress = on_progress
+        self.pause_event = pause_event
+
+    def paused(self) -> bool:
+        return (self.pause_event is not None and self.pause_event.is_set()
+                and not self.cancel_event.is_set())
 
 
 def current() -> Watch | None:
@@ -52,10 +73,12 @@ def current() -> Watch | None:
 
 @contextlib.contextmanager
 def watching(cancel_event: threading.Event,
-             on_progress: Callable[[float | None, float | None, int | None], None] | None = None):
-    """Processes yt-dlp starts in this thread stop on cancel_event."""
+             on_progress: Callable[[float | None, float | None, int | None], None] | None = None,
+             pause_event: threading.Event | None = None):
+    """Processes yt-dlp starts in this thread stop on cancel_event and wait while
+    pause_event is set."""
     previous = current()
-    _local.watch = Watch(cancel_event, on_progress)
+    _local.watch = Watch(cancel_event, on_progress, pause_event)
     try:
         yield _local.watch
     finally:
@@ -78,6 +101,45 @@ def output_file(args) -> Path | None:
     if last in {str(args[i + 1]) for i, a in enumerate(args[:-1]) if a == "-i"}:
         return None
     return Path(last[len("file:"):] if last.startswith("file:") else last)
+
+
+# ffmpeg's http options, in the order wanted: `reconnect` (an early end of the
+# answer: ask again from there) from ffmpeg 2.x, `reconnect_on_network_error`
+# (a reset or timed-out connection) from 4.4. Only those the build has are passed:
+# an unknown one is an error that fails the download.
+RECONNECT_OPTIONS = ("reconnect", "reconnect_on_network_error")
+
+
+@functools.lru_cache(maxsize=8)
+def reconnect_args(ffmpeg: str) -> tuple[str, ...]:
+    """The -reconnect options this ffmpeg build takes on an http(s) input, or none."""
+    try:
+        out, _, _ = yt_dlp.utils.Popen.run([ffmpeg, "-hide_banner", "-h", "protocol=http"], text=True,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                           stdin=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning(f"couldn't ask {ffmpeg} for its http options: {exc}")
+        return ()
+    have = [o for o in RECONNECT_OPTIONS if re.search(rf"^\s*-{o}\s", out or "", re.M)]
+    if "reconnect" not in have:
+        log.warning(f"{ffmpeg} has no -reconnect: a dropped connection ends a clip early")
+        return ()
+    return tuple(a for o in have for a in (f"-{o}", "1"))
+
+
+def with_reconnect(args):
+    """An ffmpeg command line with the reconnect options before each http(s) input."""
+    if not _is_ffmpeg(args):
+        return args
+    extra = None
+    out = []
+    for i, a in enumerate(args):
+        if a == "-i" and i + 1 < len(args) and re.match(r"https?://", str(args[i + 1]), re.I):
+            if extra is None:
+                extra = reconnect_args(str(args[0]))
+            out += extra
+        out.append(a)
+    return out
 
 
 def clip_seconds(args) -> float | None:
@@ -120,10 +182,12 @@ def _number(value) -> float | None:
 class WatchedPopen(yt_dlp.utils.Popen):
     """yt-dlp's Popen that, inside watching(), stops on cancel (see the module doc)."""
     _CLIP_PROGRESS = False   # write and report ffmpeg's -progress
+    _RECONNECT = False       # ffmpeg asks again when its http input ends early
 
     def __init__(self, args, *remaining, **kwargs):
         self._mellow_watch = current()
         self._mellow_stopped = False
+        self._mellow_suspended = False
         self._mellow_progress: str | None = None
         self._mellow_offset = 0
         self._mellow_clip: float | None = None
@@ -131,6 +195,8 @@ class WatchedPopen(yt_dlp.utils.Popen):
         watch = self._mellow_watch
         if watch is not None:
             self._mellow_output = output_file(args)
+            if self._RECONNECT:
+                args = with_reconnect(args)
             if self._CLIP_PROGRESS and watch.on_progress and _is_ffmpeg(args):
                 self._mellow_clip = clip_seconds(args)
                 fd, name = tempfile.mkstemp(prefix="mellow-ffmpeg-", suffix=".progress")
@@ -170,11 +236,26 @@ class WatchedPopen(yt_dlp.utils.Popen):
             self._forget_progress()
 
     def _check(self) -> None:
-        if self._mellow_progress:
+        if self._mellow_watch.paused() != self._mellow_suspended and not _releasing:
+            self._suspend(not self._mellow_suspended)
+        if self._mellow_progress and not self._mellow_suspended:
             self._report()
         if self._mellow_watch.cancel_event.is_set():
             self._stop()
             raise yt_dlp.utils.DownloadCancelled()
+
+    def _suspend(self, suspend: bool) -> None:
+        """PAUSE: stop the process where it is; RESUME: let it go on."""
+        try:
+            _set_suspended(self, suspend)
+        except OSError as exc:
+            # Gone already (wait() sees it next), or not ours to stop: it runs on
+            log.warning(f"couldn't {'suspend' if suspend else 'resume'} process {self.pid}: {exc}")
+            return
+        self._mellow_suspended = suspend
+        with _suspended_lock:
+            (_suspended.add if suspend else _suspended.discard)(self)
+        log.info(f"{'paused' if suspend else 'resumed'} process {self.pid}")
 
     def _report(self) -> None:
         stats, self._mellow_offset = read_progress(self._mellow_progress, self._mellow_offset)
@@ -192,6 +273,9 @@ class WatchedPopen(yt_dlp.utils.Popen):
     def _stop(self) -> None:
         """Cancelled: end the process and drop what it was writing."""
         self._mellow_stopped = True
+        # A suspended process is killed all the same (SIGKILL, TerminateProcess)
+        with _suspended_lock:
+            _suspended.discard(self)
         with contextlib.suppress(OSError):
             self.kill()   # yt-dlp's kill(timeout=0) sends it and doesn't wait
         try:
@@ -215,9 +299,42 @@ class WatchedPopen(yt_dlp.utils.Popen):
                 os.unlink(name)
 
 
+def resume_all() -> None:
+    """The app is quitting: every process PAUSE suspended goes on (as a running
+    one would after the app has gone), and none is suspended any more. On Linux
+    and macOS the system does it too (an orphaned stopped process gets SIGCONT),
+    Windows doesn't."""
+    global _releasing
+    _releasing = True
+    with _suspended_lock:
+        procs = list(_suspended)
+        _suspended.clear()
+    for proc in procs:
+        try:
+            _set_suspended(proc, False)
+        except OSError:
+            pass   # ended meanwhile
+
+
+def _set_suspended(proc: subprocess.Popen, suspend: bool) -> None:
+    if sys.platform == "win32":
+        import ctypes
+        ntdll = ctypes.WinDLL("ntdll")
+        call = ntdll.NtSuspendProcess if suspend else ntdll.NtResumeProcess
+        call.argtypes = [ctypes.c_void_p]
+        call.restype = ctypes.c_long
+        status = call(ctypes.c_void_p(int(proc._handle)))
+        if status < 0:   # an NTSTATUS error
+            raise OSError(f"NTSTATUS {status & 0xFFFFFFFF:#x}")
+    else:
+        os.kill(proc.pid, signal.SIGSTOP if suspend else signal.SIGCONT)
+
+
 class DownloaderPopen(WatchedPopen):
-    """FFmpegFD's and the external downloaders' processes: ffmpeg reports progress."""
+    """FFmpegFD's and the external downloaders' processes: ffmpeg reports progress
+    and reconnects."""
     _CLIP_PROGRESS = True
+    _RECONNECT = True
 
 
 def install() -> bool:
