@@ -80,6 +80,17 @@ _DEFAULTS: dict = {
     "recent_output_dirs": [],         # the Feed's SAVE TO history, newest first
 }
 
+# Kept by other modules once first used (no default: absent until then), with
+# the type each must have. load_config() drops one saved as another type
+_KEPT_TYPES: dict[str, type] = {
+    "vault_playlists": dict, "vault_sync_formats": dict, "vault_sync_times": dict,
+    "vault_names": dict, "watched_folders": list, "vault_hidden": list,
+    "stat_overrides": dict, "webhooks": dict,
+}
+# ... and the lists of folders among them: only text items count
+_FOLDER_LISTS = ("watched_folders", "vault_hidden", "recent_output_dirs")
+_UNFIT = object()
+
 # Defaults that hold the user's own data rather than a setting: RESET
 # DEFAULTS leaves them alone
 _USER_DATA_KEYS = frozenset({"vault_sync_schedule", "vault_budgets", "download_presets",
@@ -102,11 +113,56 @@ def load_config() -> dict:
                 cfg.update(saved)
             except Exception:
                 _backup_corrupt()
+        _repair_types(cfg)
         # a theme id an older build saved: the theme it became
         theme = cfg.get("ui_theme")
         if isinstance(theme, str) and theme in UI_THEME_RENAMED:
             cfg["ui_theme"] = UI_THEME_RENAMED[theme]
         return cfg
+
+
+def _fitted(key: str, value: object) -> object:
+    """value as the type key's setting has (a whole number written as "4" or
+    4.0 is 4), or _UNFIT. Keys the app doesn't know are left as they are."""
+    like = _DEFAULTS[key] if key in _DEFAULTS else _KEPT_TYPES[key]() if key in _KEPT_TYPES else value
+    if isinstance(like, bool):
+        return value if isinstance(value, bool) else _UNFIT
+    if isinstance(like, int):
+        if isinstance(value, bool):
+            return _UNFIT
+        if isinstance(value, int):
+            return value
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        if isinstance(value, str):
+            try:
+                return int(value.strip())
+            except ValueError:
+                return _UNFIT
+        return _UNFIT
+    return value if isinstance(value, type(like)) else _UNFIT
+
+
+def unfit_keys(values: dict) -> list[str]:
+    """The keys of values whose type their setting can't take (a folder
+    that is a number, a playlist map that is a list)."""
+    return sorted(k for k, v in values.items() if _fitted(k, v) is _UNFIT)
+
+
+def _repair_types(cfg: dict) -> None:
+    """A value saved as the wrong type (a hand edit, another program) becomes
+    the default: left in, it broke every page that reads it until the file
+    was fixed by hand (the Vault, with vault_playlists a list)."""
+    for key in list(cfg):
+        value = _fitted(key, cfg[key])
+        if value is not _UNFIT:
+            cfg[key] = [v for v in value if isinstance(v, str)] if key in _FOLDER_LISTS else value
+            continue
+        log.warning(f"config {key!r} has the wrong type ({type(cfg[key]).__name__}): using the default")
+        if key in _DEFAULTS:
+            cfg[key] = copy.deepcopy(_DEFAULTS[key])
+        else:
+            del cfg[key]
 
 
 def _backup_corrupt() -> None:
