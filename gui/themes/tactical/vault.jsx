@@ -10,6 +10,7 @@ import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
 import { isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { Ico } from '../../components/icons.jsx';
+import { ThumbImg } from '../../components/thumb-img.jsx';
 import { Brackets, Caption, Hatch, LabelBlock, Node, Reg, SegBar } from './ornaments.jsx';
 import { PageHead } from './feed.jsx';
 
@@ -199,8 +200,8 @@ function FolderRecord({ v }) {
   const thumb = (file, framed) => (
     <span className="tv-thumb">
       {isVideoExt(file.ext) ? '▶' : '♫'}
-      {fileThumbs && <img src={fileThumbUrl(file)} loading="lazy" decoding="async" draggable={false} alt=""
-        onError={e => { e.target.style.display = 'none'; }} onLoad={e => { e.target.style.display = ''; }} />}
+      {/* asks again while the server is still making the picture (a 1-pixel placeholder first, #126) */}
+      {fileThumbs && <ThumbImg src={fileThumbUrl(file)} />}
       {framed && <Brackets size={7} inset={3} />}
       {showChecks && <span className={'tv-check' + (selectedFiles.has(file.path) ? ' on' : '')}>{selectedFiles.has(file.path) && '✓'}</span>}
     </span>
