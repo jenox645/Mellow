@@ -55,10 +55,23 @@ export function useFeedPage(props) {
     ? fileName.trim() : '';
   const fileExt = mode === 'audio' ? (audioFmt === 'aac' ? 'm4a' : audioFmt) : container;
 
+  // Each analysis or search is one run; its answer counts only while it is the
+  // latest run and the link box still holds what it was started for. Editing
+  // the link, STOP and a new analysis drop the one in flight: a late answer would
+  // otherwise show another video than the link DOWNLOAD sends (and its file
+  // name and chapters with it)
+  const analyzeRun = React.useRef({ target: null });
+  const stopAnalyze = React.useCallback(() => {
+    analyzeRun.current = { target: null };
+    setAnalyzing(false);
+    setFetchingItems(false);
+  }, []);
+
   const prevUrl = React.useRef(url);
   React.useEffect(() => {
     if (prevUrl.current !== url) {
       prevUrl.current = url;
+      if (url.trim() !== analyzeRun.current.target) stopAnalyze();
       setInfo(null);
       setPlaylistItems && setPlaylistItems(null);
       setImportedUrls(null);
@@ -107,33 +120,42 @@ export function useFeedPage(props) {
   const handleAnalyze = React.useCallback((explicitUrl, wholePlaylist = false) => {
     let target = (typeof explicitUrl === 'string' ? explicitUrl : url).trim();
     if (!target) return;
+    const run = { target };
+    const current = () => analyzeRun.current === run;
+    const done = () => { if (current()) setAnalyzing(false); };
     if (!isLinkLike(target)) {
+      analyzeRun.current = run;
       setAnalyzing(true);
       setInfo(null);
       setPlaylistItems && setPlaylistItems(null);
       API.post('/api/search', { query: target })
         .then(d => {
+          if (!current()) return;
           setSearchResults({ query: d.query, items: d.items || [] });
           if (!(d.items || []).length) showNotif('No Results', 'Nothing found for "' + d.query + '"', 'warn');
         })
         .catch(e => {
+          if (!current()) return;
           const d = e.data || {};
           showNotif(d.title || 'Search Failed', d.hint || e.message, 'error', errorActions && errorActions(d.action));
         })
-        .finally(() => setAnalyzing(false));
+        .finally(done);
       return;
     }
     const inList = !wholePlaylist && videoInPlaylist(target);
     if (inList) {
       target = inList.video;
+      run.target = target;
       setUrl(target);   // what DOWNLOAD sends
     }
+    analyzeRun.current = run;
     setAnalyzing(true);
     setInfo(null);
     setPlaylistItems && setPlaylistItems(null);
     setPlaylistJobId && setPlaylistJobId(null);   // a new list: nothing of it is queued yet
     API.post('/api/info', { url: target })
       .then(data => {
+        if (!current()) return;
         setInfo(inList && !data.is_playlist ? { ...data, from_list: { url: inList.playlist, mix: inList.mix } } : data);
         if (data.is_playlist && data.items && setPlaylistItems) {
           setPlaylistItems(data.items.map(item => ({ ...item, selected: true })));
@@ -141,20 +163,21 @@ export function useFeedPage(props) {
           setFetchingItems(true);
           API.post('/api/playlist-items', { url: target })
             .then(r => {
-              if (r.items && setPlaylistItems) {
+              if (current() && r.items && setPlaylistItems) {
                 setPlaylistItems(r.items.map(item => ({ ...item, selected: true })));
               }
             })
             .catch(() => {})
-            .finally(() => setFetchingItems(false));
+            .finally(() => { if (current()) setFetchingItems(false); });
         }
       })
       .catch(e => {
+        if (!current()) return;
         // Explained when the backend recognises it; the raw text otherwise
         const d = e.data || {};
         showNotif(d.title || 'Error', d.hint || e.message, 'error', errorActions && errorActions(d.action));
       })
-      .finally(() => setAnalyzing(false));
+      .finally(done);
   }, [url, showNotif, setPlaylistItems, errorActions]);
 
   // Clipboard watcher accepted: load the detected URL and analyze right away
@@ -448,7 +471,7 @@ export function useFeedPage(props) {
   return {
     ...props,
     // the link box
-    url, setUrl, handleUrlKeyDown, handleAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile,
+    url, setUrl, handleUrlKeyDown, handleAnalyze, stopAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile,
     importedUrls, importedFileName,
     // SAVE TO
     downloadPath, setDownloadPath, browseDownloadPath,
