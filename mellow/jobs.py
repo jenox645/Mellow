@@ -11,6 +11,7 @@ restart can offer to resume them.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import threading
@@ -87,9 +88,15 @@ def _sync_plan(job: dict) -> dict | None:
         return None
 
 
+class FolderBusyError(Exception):
+    """A folder that a job and a move both want, in words for the user (the server answers 409)."""
+
+
 class JobManager:
     def __init__(self) -> None:
         self._cv = threading.Condition()
+        # Folders being moved (folder_move): nothing may be queued into them until the move ends
+        self._moving: list[str] = []
         # One save at a time, the newest snapshot last: two threads saving
         # could write an older one last (a cancelled job offered again at the
         # next start). Taken only after the snapshot is made, never while
@@ -152,7 +159,10 @@ class JobManager:
             "cancel_event": threading.Event(),
             "counts": {"new": 0, "errors": 0},
         }
+        from .folder_move import is_inside
         with self._cv:
+            if any(is_inside(p, m) for m in self._moving for p in (output_dir, sync_path) if p):
+                raise FolderBusyError("This folder is being moved. Queue it again once the move is done.")
             self._jobs.append(job)
             self._pending.append(job)
             self._cv.notify_all()
@@ -254,6 +264,21 @@ class JobManager:
                 and any(is_inside(p, folder) for p in (j.get("output_dir"), j.get("sync_path")) if p)
                 for j in self._jobs
             )
+
+    @contextlib.contextmanager
+    def moving(self, folder: str):
+        """Hold `folder` for a move: refused (FolderBusyError) while a job uses it, and no job can be
+        queued into it until the block ends. Across drives a move copies, then deletes the
+        original: a sync queued meanwhile saved files the copy had already passed, deleted with it."""
+        with self._cv:
+            if self.uses_folder(folder):
+                raise FolderBusyError("A download into this folder is queued or running. Move it once that is done.")
+            self._moving.append(folder)
+        try:
+            yield
+        finally:
+            with self._cv:
+                self._moving.remove(folder)
 
     def has_active(self) -> bool:
         with self._cv:
