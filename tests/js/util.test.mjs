@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  applyTheme, themeCards, estimateDownloadBytes, fmtBytes, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
+  applyTheme, themeCards, estimateDownloadBytes, fmtAmount, fmtBytes, fmtTotal, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
   logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
@@ -171,4 +171,16 @@ test('status bar: the folder shortened to its last names, the disk on a log scal
   assert.equal(logScale(1, GB / 10, 1000 * GB), 0);
   assert.equal(logScale(0, GB / 10, 1000 * GB), 0);
   assert.equal(logScale(null, GB / 10, 1000 * GB), 0);
+});
+
+test('a clip being cut shows its time, not a size guessed from its first bytes', () => {
+  const clip = { downloaded: 48, total: 0, clip_done: 12.4, clip_length: 30 };
+  assert.equal(fmtAmount(clip), '0:12 / 0:30');
+  assert.equal(fmtTotal(clip), '48 B');
+  assert.equal(fmtAmount({ clip_length: 3600 }), '0:00 / 1:00:00');
+  const file = { downloaded: 1024 * 1024, total: 31 * 1024 * 1024 };
+  assert.equal(fmtAmount(file), '1.0 MB / 31.0 MB');
+  assert.equal(fmtTotal(file), '31.0 MB');
+  assert.equal(fmtAmount(null), '— / —');
+  assert.equal(fmtTotal(null), '—');
 });
