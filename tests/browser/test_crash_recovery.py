@@ -167,3 +167,50 @@ def test_cancelling_a_sync_keeps_the_history_of_the_files_it_finished(app_url, m
     assert jobs.manager.wait_idle(SYNC_TIMEOUT_SECS)
     saved = [h for h in analytics.get_history() if h["status"] == "success"]
     assert sorted(Path(h["file_path"]).name for h in saved) == _media(folder) and len(saved) == 3
+
+
+@pytest.mark.parametrize("stop_at", ["downloading", "converting"])
+def test_an_audio_download_stopped_halfway_finishes_as_one_whole_file(media_site, tmp_path, stop_at):
+    """The app killed while the video downloads, or while ffmpeg turns it into an mp3,
+    then started again and the download resumed: one whole mp3, nothing else.
+
+    ffmpeg wrote "long.mp3" from its start, so a kill mid-conversion left a cut-short
+    "long.mp3"; the resumed run took it for another video's file (the history didn't
+    know it yet) and saved "long [long].mp3" next to it and the leftover "long.mp4"."""
+    home = tmp_path / "home"
+    folder = home / "Downloads"
+    folder.mkdir(parents=True)
+    (home / ".mellow_dlp.json").write_text(json.dumps({
+        "output_dir": str(folder), "last_seen_version": APP_VERSION,
+        "update_check_on_launch": False, "keep_awake": False,
+    }), encoding="utf-8")
+    env = app_env(str(home))
+    names = lambda: sorted(p.name for p in folder.iterdir())   # noqa: E731
+
+    proc, base, headers = _start(env)
+    try:
+        # Normalize Volume: a conversion slow enough to stop in the middle
+        source = f"{media_site}/slow/long.mp4" if stop_at == "downloading" else f"{media_site}/long.mp4"
+        _call(base, headers, "/api/download", {"url": source, "mode": "audio", "audio_format": "mp3",
+                                               "normalize_audio": True})
+        marker = ".part" if stop_at == "downloading" else ".temp.mp3"
+        _wait(f"a {marker} file", lambda: any(n.endswith(marker) for n in names()), 60)
+    finally:
+        _kill(proc)
+    assert "long.mp3" not in names(), names()             # nothing cut short under the final name
+
+    proc, base, headers = _start(env, stale_port=int(base.rsplit(":", 1)[1]))
+    try:
+        assert _call(base, headers, "/api/queue/restore", {})["restored"] == 1
+        _wait("the download to finish", lambda: (s := _call(base, headers, "/api/queue/status"))["jobs"]
+              and not s["queued"] and not s["active"])
+        status = _call(base, headers, "/api/queue/status")
+        history = _call(base, headers, "/api/history?limit=10")
+    finally:
+        _kill(proc)
+    assert [j["status"] for j in status["jobs"]] == ["complete"], status["jobs"]
+    assert names() == ["long.mp3"], names()
+    seconds = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                              str(folder / "long.mp3")], capture_output=True, text=True).stdout
+    assert abs(float(seconds) - 40) < 0.5, seconds
+    assert [(h["status"], Path(h["file_path"]).name) for h in history] == [("success", "long.mp3")], history
