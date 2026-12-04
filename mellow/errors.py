@@ -129,12 +129,26 @@ _RULES: list[tuple[str, str, str, str, str | None]] = [
      "MellowDLP shortens long titles by itself, but your file name template or this folder's path "
      "leaves no room. Pick a folder closer to the drive's root, or shorten the template in Config → Storage.",
      OPEN_CONFIG),
+    # Before no_permission: a read-only drive says "permission denied" too on some systems
+    (r"read-only file system|errno 30\b", "read_only_drive",
+     "The download drive is read-only",
+     "Nothing can be written there: a locked SD card, a disc, or on Linux a Windows drive left "
+     "hibernated by Fast Startup (mounted read-only). Pick another folder, or make the drive writable.",
+     OPEN_CONFIG),
+    # The folder vanished while its file was being written (deleted, moved, drive unplugged);
+    # yt-dlp makes a missing folder at the start, so this is always mid-download
+    (r"unable to (rename file|open for writing): \[(errno|winerror) [23]\]", "folder_gone",
+     "The download folder disappeared",
+     "It was moved or deleted, or its drive was unplugged, while the file was being written. "
+     "Plug the drive back in or pick the folder again, then retry.",
+     None),
     (r"permission denied|access is denied|errno 13", "no_permission",
      "Can't write to the download folder",
      "Pick a folder you can write to (Config → Storage), or close the file if another program has it open.",
      OPEN_CONFIG),
     (r"timed? ?out|getaddrinfo failed|name or service not known|temporary failure in name resolution"
-     r"|network is unreachable|connection (reset|refused|aborted)|urlopen error|remote end closed",
+     r"|network is unreachable|connection (reset|refused|aborted)|urlopen error|remote end closed"
+     r"|bytes read, \d+ more expected|incompleteread|content too short",
      "network",
      "Network problem",
      "Check your connection. If downloads often hang, turn on Force IPv4 in Config → Network.",
@@ -154,11 +168,19 @@ def tidy(messages: list[str]) -> str:
     return " — ".join(seen)
 
 
+def printable(text: str) -> str:
+    """A message without control characters: yt-dlp's retry lines carry a "\r"
+    ("ERROR: \r[download] Got error: …"), which the UI and the history kept."""
+    return re.sub(r"\s*[\x00-\x1f\x7f]+\s*", " ", text).strip()
+
+
 def annotate(event: dict) -> dict:
     """Add title/hint/action to an error or item_failed event, in place.
 
     An event that already carries a code (e.g. ffmpeg_missing) is left as is.
     """
+    if event.get("status") in ("error", "item_failed") and isinstance(event.get("message"), str):
+        event["message"] = printable(event["message"])
     if event.get("status") in ("error", "item_failed") and not event.get("code"):
         found = explain(event.get("message"))
         if found:

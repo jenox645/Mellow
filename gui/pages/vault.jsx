@@ -5,7 +5,7 @@
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../lib/util.js';
 import { Ico } from '../components/icons.jsx';
-import { Modal, Mascot } from '../components/common.jsx';
+import { ListBlock, Modal, Mascot } from '../components/common.jsx';
 import { MediaMark } from '../components/media-mark.jsx';
 import { ThumbImg } from '../components/thumb-img.jsx';
 import {
@@ -96,7 +96,7 @@ export function ClassicVaultView(v) {
     setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, pickMoveTarget, handleWatchFolder, dragOver,
     handleDragOver, handleDragLeave, handleDrop, setSyncModal, setDupModal, folderName, selectedFolderMeta,
     libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount,
-    setRetagOpen, files, shownFiles, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch,
+    setRetagOpen, files, shownFiles, fileBlocks, renderedFolders, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch,
     vaultSort, setVaultSort, handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles,
     setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
     selectedFiles, setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected,
@@ -146,7 +146,7 @@ export function ClassicVaultView(v) {
           </div>
         ) : (
           <div className="vault-folder-grid" data-tour="vault-folders" style={{ '--vault-card-width': gridScale === 'sm' ? '160px' : gridScale === 'lg' ? '280px' : '200px' }}>
-            {vaultFolders.map((folder, folderIdx) => {
+            {renderedFolders.map((folder, folderIdx) => {
               const thumbs = folderMosaics[folder.path] || [];
               const showMosaic = thumbs.length > 0;
               return (
@@ -250,6 +250,8 @@ export function ClassicVaultView(v) {
       )}
     </div>
   );
+  // Everything a file card reads: a block of cards is drawn again only when one changes
+  const cardDeps = [selectedFiles, randomizedFiles, fileThumbs, showChecks, selectionMode, shownFiles, vaultScale];
   const fileMenu = (file) => (
     <div className="lib-menu" onClick={(e) => {
       e.stopPropagation();
@@ -415,7 +417,7 @@ export function ClassicVaultView(v) {
         <div className="vault-files" data-tour="vault-files">
           {vaultScale === 'list' ? (
             <div className="lib-list">
-              {shownFiles.map(file => (
+              {fileBlocks.map((block, i) => <ListBlock key={i} items={block} deps={cardDeps} render={file => (
                 <div key={file.path} data-select-key={file.path}
                   className={'lib-row' + fileMarks(file)} onClick={e => onFileClick(e, file)}>
                   {fileThumb(file, true)}
@@ -425,14 +427,14 @@ export function ClassicVaultView(v) {
                   <span className="lib-row-date">{file.created ? fmtDate(file.created * 1000) : ''}</span>
                   {fileMenu(file)}
                 </div>
-              ))}
+              )} />)}
             </div>
           ) : (
             <div className="lib-grid" style={{
               '--lib-card-min': vaultScale === 'sm' ? '130px' : vaultScale === 'lg' ? '240px' : '175px',
               '--lib-thumb-h': vaultScale === 'sm' ? '72px' : vaultScale === 'lg' ? '135px' : '100px',
             }}>
-              {shownFiles.map(file => (
+              {fileBlocks.map((block, i) => <ListBlock key={i} items={block} deps={cardDeps} render={file => (
                 <div key={file.path} data-select-key={file.path}
                   className={'lib-card' + fileMarks(file)} onClick={e => onFileClick(e, file)}>
                   {fileThumb(file)}
@@ -445,7 +447,7 @@ export function ClassicVaultView(v) {
                   </div>
                   {fileMenu(file)}
                 </div>
-              ))}
+              )} />)}
             </div>
           )}
         </div>

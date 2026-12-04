@@ -138,3 +138,9 @@ export const THUMB_RETRY_MAX_MS = 3000;
 export const THUMB_RETRIES = 20;
 // A vault folder card asks for its mosaic once it is this close to the screen
 export const MOSAIC_PRELOAD_MARGIN = '300px';
+// Long lists are drawn a chunk per frame (hooks.useProgressiveList): the first
+// cards at once, the rest without a task long enough to freeze the window
+export const PROGRESSIVE_FILES_FIRST = 120;     // an open folder's files: more than a screen holds
+export const PROGRESSIVE_FILES_CHUNK = 150;     // ~30 ms of drawing each
+export const PROGRESSIVE_FOLDERS_FIRST = 48;    // the vault's folder cards (each draws its mosaic)
+export const PROGRESSIVE_FOLDERS_CHUNK = 60;

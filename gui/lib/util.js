@@ -13,6 +13,20 @@ export function fmtBytes(b) {
   return (b / Math.pow(k, i)).toFixed(i > 1 ? 1 : 0) + ' ' + sizes[i];
 }
 
+// How far a download is: bytes of bytes, or for a clip (start/end, chapters),
+// which ffmpeg cuts and writes in bursts with no size known until it's done,
+// the clip's time written of its length ("0:12 / 0:30"). A total guessed
+// from its first bytes read "48 B / 322 B"
+export function fmtAmount(dl) {
+  if (dl && dl.clip_length) return fmtDuration(dl.clip_done || 0) + ' / ' + fmtDuration(dl.clip_length);
+  return fmtBytes(dl && dl.downloaded) + ' / ' + fmtBytes(dl && dl.total);
+}
+
+// A download's size: a clip's is what it has written so far
+export function fmtTotal(dl) {
+  return fmtBytes(dl && (dl.clip_length ? dl.downloaded : dl.total));
+}
+
 export function fmtSpeed(bps) {
   if (!bps) return '0 B/s';
   return fmtBytes(bps) + '/s';
@@ -36,9 +50,17 @@ export function fmtDuration(s) {
   return m + ':' + String(sec).padStart(2, '0');
 }
 
+// One formatter for every date: toLocaleDateString() sets its locale up again at
+// each call (an open folder of 2,000 files spent 33 ms on it). Same text
+let dateFormat = null;
 export function fmtDate(ts) {
   if (!ts) return '—';
-  try { return new Date(ts).toLocaleDateString(); } catch { return ts; }
+  try {
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return d.toLocaleDateString();      // "Invalid Date", as before
+    dateFormat = dateFormat || new Intl.DateTimeFormat();
+    return dateFormat.format(d);
+  } catch { return ts; }
 }
 
 export function fmtTimestamp(ts) {
