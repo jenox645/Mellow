@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import glob
 import logging
 import os
 import re
@@ -10,7 +11,7 @@ from typing import Any, Callable
 
 import yt_dlp
 
-from . import analytics, errors, js_runtime, music_tags, throttle
+from . import analytics, errors, ffmpeg_watch, js_runtime, music_tags, throttle
 from .constants import (
     AUDIO_FORMATS,
     EMPTY_CLIP_MAX_BYTES,
@@ -34,6 +35,8 @@ from .ffmpeg_locate import find_ffmpeg
 log = logging.getLogger(__name__)
 
 _pause_event = threading.Event()
+# CANCEL reaches the ffmpeg yt-dlp runs for a clip, a merge or a conversion
+ffmpeg_watch.install()
 
 GEO_BLOCK_PATTERNS = [
     "not made this video available in your country",
@@ -181,6 +184,15 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
     received = throttle.ByteCounter()
 
     def hook(d: dict) -> None:
+        status = d.get("status")
+        if d.get("tmpfilename") and d.get("filename"):
+            # What a cancel leaves behind (_drop_parts; noted before a cancel
+            # raises here); a finished one was renamed
+            parts = speed_tracker.setdefault("parts", {})
+            if status == "downloading":
+                parts[d["tmpfilename"]] = d["filename"]
+            else:
+                parts.pop(d["tmpfilename"], None)
         # Pause support: block here while paused
         while pause_event.is_set():
             if cancel_event.is_set():
@@ -188,7 +200,6 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
             time.sleep(PAUSE_POLL_SECS)
         if cancel_event.is_set():
             raise yt_dlp.utils.DownloadCancelled()
-        status = d.get("status")
         if status == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             downloaded = d.get("downloaded_bytes", 0)
@@ -258,6 +269,92 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
             progress_cb({"status": "processing", "library_id": library_id})
 
     return hook
+
+
+class _CurrentItemPP(yt_dlp.postprocessor.PostProcessor):
+    """Notes the item about to be downloaded (when="before_dl", once per clip
+    section or chapter): its title, picture and length for the progress of
+    downloads yt-dlp hands to ffmpeg, which call no progress hook."""
+
+    def __init__(self, downloader, current: dict):
+        super().__init__(downloader)
+        self._current = current
+
+    def run(self, info):
+        start, end = info.get("section_start"), info.get("section_end")
+        duration = _number(info.get("duration"))
+        length = None
+        if start is not None or end is not None:
+            end = _number(end) if end is not None else duration
+            length = end - (_number(start) or 0) if end is not None else None
+        self._current.clear()
+        self._current.update(title=info.get("title"), thumbnail=info.get("thumbnail"),
+                             length=length if length and length > 0 else duration,
+                             # kbit/s of what ffmpeg reads (merged: both streams)
+                             tbr=_number(info.get("tbr")), t0=time.monotonic())
+        return [], info
+
+
+def _number(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _make_ffmpeg_progress(progress_cb: Callable, library_id: str | None, speed_tracker: dict,
+                          current: dict) -> Callable:
+    """on_progress for ffmpeg_watch: a clip (or an HLS stream) ffmpeg downloads
+    reports the media time it has written against the clip's length. Without
+    it the page showed no progress at all while ffmpeg cut a long clip."""
+    def report(done: float | None, clip: float | None, written: int | None) -> None:
+        length = clip or current.get("length")
+        if done is None:
+            return
+        frac = min(done / length, 1.0) if length else 0.0
+        elapsed = max(time.monotonic() - current.get("t0", time.monotonic()), 1e-6)
+        rate = done / elapsed   # media seconds per second
+        # What it reads per second: the streams' bitrate at the pace ffmpeg
+        # goes through them. The file's growth isn't it (an encoder writes in
+        # bursts: "11 B/s" while it read megabytes)
+        tbr = current.get("tbr")
+        speed = int(tbr * 125 * rate) if tbr else int((written or 0) / elapsed)
+        eta = int((length - done) / rate) if length and rate > 0 else 0
+        if speed:
+            speed_tracker["samples"].append(speed)
+        progress_cb({
+            "status": "downloading",
+            "pct": round(frac * 100, 1),
+            # ffmpeg writes in bursts (an encoder's buffer, the muxer's): a
+            # total guessed from the bytes so far read "48 B / 322 B". The
+            # page shows the clip's time instead (clip_done / clip_length)
+            "downloaded": written or 0,
+            "total": 0,
+            "clip_done": round(done, 1),
+            "clip_length": round(length, 1) if length else None,
+            "speed": speed,
+            "eta": max(eta, 0),
+            "filename": "",
+            "library_id": library_id,
+            "current_item_title": current.get("title"),
+            "current_item_thumb": current.get("thumbnail"),
+        })
+    return report
+
+
+def _drop_parts(speed_tracker: dict) -> None:
+    """A cancelled single download leaves nothing behind: its .part, the
+    fragments and the .ytdl resume note yt-dlp keeps (PAUSE is the way to
+    stop and go on). A playlist or sync keeps them: its next run finishes the
+    item, and vault.clean_stale_parts sweeps old ones."""
+    for tmp, final in speed_tracker.get("parts", {}).items():
+        for path in [Path(tmp), Path(final + ".ytdl"), *Path(tmp).parent.glob(glob.escape(Path(tmp).name) + "-Frag*")]:
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                log.warning(f"cancelled: couldn't remove {path.name}: {exc}")
 
 
 def _make_saved_hook(progress_cb: Callable, library_id: str | None) -> Callable:
@@ -1109,9 +1206,12 @@ class _ItemHistoryPP(yt_dlp.postprocessor.PostProcessor):
 
 def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bool,
              speed_tracker: dict, logger: _GeoBlockLogger | None,
-             tag_music: bool = False, record_item: Callable[[dict], None] | None = None) -> dict | None:
+             tag_music: bool = False, record_item: Callable[[dict], None] | None = None,
+             current_item: dict | None = None) -> dict | None:
     """Run yt-dlp for one download; raises DownloadError when nothing could be had."""
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        if current_item is not None:
+            ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
         if record_item:
             ydl.add_post_processor(_ItemHistoryPP(ydl, record_item), when="after_video")
         if normalize_audio and not _ExtractAudioNormalized.replacing(ydl):
@@ -1267,10 +1367,14 @@ def _download_video(
         _record(row)
 
     saved = _saved_file(None)
+    current_item: dict = {}
     try:
-        info = _run_ydl(url, ydl_opts, normalize_audio=normalize_audio, embed_thumb=embed_thumb,
-                        speed_tracker=speed_tracker, logger=logger, tag_music=tag_music,
-                        record_item=_record_item)
+        # yt-dlp's ffmpeg (a clip, a merge, a conversion) stops on CANCEL too
+        with ffmpeg_watch.watching(cancel_event, _make_ffmpeg_progress(
+                progress_cb, library_id, speed_tracker, current_item)):
+            info = _run_ydl(url, ydl_opts, normalize_audio=normalize_audio, embed_thumb=embed_thumb,
+                            speed_tracker=speed_tracker, logger=logger, tag_music=tag_music,
+                            record_item=_record_item, current_item=current_item)
         saved = _saved_file(info)
         if "download_ranges" in ydl_opts and saved["path"] and Path(saved["path"]).is_file() \
                 and saved["size"] < EMPTY_CLIP_MAX_BYTES:
@@ -1280,6 +1384,8 @@ def _download_video(
             raise yt_dlp.utils.DownloadError(
                 "The clip came out empty: does it start after the end of the video?")
         if cancel_event.is_set():
+            if not _is_playlist_like(opts, url):
+                _drop_parts(speed_tracker)
             progress_cb({"status": "cancelled"})
             _record({**base, "title": saved["title"], "uploader": saved["uploader"],
                      "duration_seconds": saved["duration"], "status": "cancelled",
@@ -1303,12 +1409,14 @@ def _download_video(
         return "success"
 
     except yt_dlp.utils.DownloadCancelled:
+        if not _is_playlist_like(opts, url):
+            _drop_parts(speed_tracker)
         progress_cb({"status": "cancelled"})
         _record({**base, "title": saved["title"], "status": "cancelled",
                  "elapsed_seconds": int(time.monotonic() - t_start)})
         return "cancelled"
     except Exception as exc:
-        msg = str(exc)
+        msg = errors.printable(str(exc))
         event = {"status": "error", "message": msg, "url": url, "library_id": library_id}
         if not ffmpeg and not want_audio:
             # Without ffmpeg the usual cause is the missing merge step, not the site

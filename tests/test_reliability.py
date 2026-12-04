@@ -540,3 +540,48 @@ def test_sync_with_one_failed_item_and_the_rest_archived_is_not_a_failure(tmp_di
 def test_playlist_where_everything_failed_is_still_a_failure(tmp_dir):
     result, events, _ = _run(tmp_dir, {'mode': 'library'}, retcode=1)
     assert result == 'error'
+
+
+def test_a_cancelled_single_download_leaves_no_part_files_a_playlist_keeps_them(tmp_path):
+    """yt-dlp keeps a cancelled download's .part to resume it. A Feed
+    download cancelled is one you don't want (PAUSE is for going on later);
+    a playlist or sync keeps its parts so its next run finishes the item."""
+    import threading
+    from unittest.mock import MagicMock, patch
+
+    def run(url, opts):
+        folder = tmp_path / ('pl' if 'list=' in url else 'one')
+        folder.mkdir()
+        part, final = folder / 'Song.mp4.part', folder / 'Song.mp4'
+        cancel = threading.Event()
+
+        def extract(*_a, **_k):
+            part.write_bytes(b'x')
+            (folder / 'Song.mp4.ytdl').write_text('{}')
+            (folder / 'Song.mp4.part-Frag3').write_bytes(b'x')
+            # Cancelled before its first progress call (DOWNLOAD then CANCEL at once)
+            cancel.set()
+            hook({'status': 'downloading', 'tmpfilename': str(part), 'filename': str(final),
+                  'downloaded_bytes': 1, 'total_bytes': 10})
+
+        ydl = MagicMock()
+        ydl.extract_info.side_effect = extract
+        cls = MagicMock()
+        cls.return_value.__enter__.return_value = ydl
+
+        def make(opts_):
+            nonlocal hook
+            hook = opts_['progress_hooks'][0]
+            return cls.return_value
+        hook = None
+        cls.side_effect = make
+        with patch('mellow.downloader.yt_dlp.YoutubeDL', cls), \
+                patch('mellow.downloader.find_ffmpeg', return_value='/usr/bin/ffmpeg'), \
+                patch('mellow.vault.generate_archive'):
+            assert downloader.download_video(url, str(folder), opts, lambda e: None,
+                                             cancel_event=cancel) == 'cancelled'
+        return sorted(p.name for p in folder.iterdir())
+
+    assert run('https://youtu.be/abc', {'mode': 'video'}) == []
+    assert run('https://youtube.com/playlist?list=PL1', {'mode': 'video'}) == [
+        'Song.mp4.part', 'Song.mp4.part-Frag3', 'Song.mp4.ytdl']

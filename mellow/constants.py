@@ -96,6 +96,7 @@ SYNC_RETRY_BACKOFF_MAX_SECS: int = 24 * 3600   # ...up to this
 # ── History / API limits ──────────────────────────────────────────────────────
 HISTORY_MAX_LIMIT: int = 500
 HISTORY_DEFAULT_LIMIT: int = 50
+HISTORY_MAX_AGE_DAYS: int = 36500     # DELETE /api/history older_than_days: at most (a datetime stays in range)
 # /api/stats is asked every 3 s while downloading: its answer is kept until the
 # history, library or sync log changes, and at most this long (a 30-day range
 # moves with the clock)
@@ -104,6 +105,9 @@ PAUSE_POLL_SECS: float = 0.2         # progress-hook pause loop cadence
 # A clip smaller than this holds no media, only a container's header (262 bytes
 # for an mp4 cut after the video's end)
 EMPTY_CLIP_MAX_BYTES: int = 1024
+# The ffmpeg (and aria2c…) processes yt-dlp runs for a download (ffmpeg_watch.py):
+# how often a cancel is looked for, and a clip's progress reported
+FFMPEG_WATCH_POLL_SECS: float = 0.25
 # Rate Limit is the whole app's: all downloads together may run this far
 # ahead of it (in seconds of the limit) before their threads wait
 RATE_LIMIT_BURST_SECS: float = 0.5
