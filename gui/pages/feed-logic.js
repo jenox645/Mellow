@@ -59,9 +59,15 @@ export function useFeedPage(props) {
   // latest run and the link box still holds what it was started for. Editing
   // the link, STOP and a new analysis drop the one in flight: a late answer would
   // otherwise show another video than the link DOWNLOAD sends (and its file
-  // name and chapters with it)
+  // name and chapters with it). The server stops reading a dropped run too: each
+  // run has an id its requests carry, and /api/analyze/cancel names it (#147)
   const analyzeRun = React.useRef({ target: null });
+  const dropRun = () => {
+    const old = analyzeRun.current;
+    if (old.id && old.busy > 0) API.post('/api/analyze/cancel', { analysis_id: old.id }).catch(() => {});
+  };
   const stopAnalyze = React.useCallback(() => {
+    dropRun();
     analyzeRun.current = { target: null };
     setAnalyzing(false);
     setFetchingItems(false);
@@ -120,15 +126,21 @@ export function useFeedPage(props) {
   const handleAnalyze = React.useCallback((explicitUrl, wholePlaylist = false) => {
     let target = (typeof explicitUrl === 'string' ? explicitUrl : url).trim();
     if (!target) return;
-    const run = { target };
+    const run = { target, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), busy: 0 };
     const current = () => analyzeRun.current === run;
     const done = () => { if (current()) setAnalyzing(false); };
+    // One of this run's requests; `busy` counts those the server is still answering
+    const ask = (path, body) => {
+      run.busy += 1;
+      return API.post(path, { ...body, analysis_id: run.id }).finally(() => { run.busy -= 1; });
+    };
+    dropRun();
     if (!isLinkLike(target)) {
       analyzeRun.current = run;
       setAnalyzing(true);
       setInfo(null);
       setPlaylistItems && setPlaylistItems(null);
-      API.post('/api/search', { query: target })
+      ask('/api/search', { query: target })
         .then(d => {
           if (!current()) return;
           setSearchResults({ query: d.query, items: d.items || [] });
@@ -153,7 +165,7 @@ export function useFeedPage(props) {
     setInfo(null);
     setPlaylistItems && setPlaylistItems(null);
     setPlaylistJobId && setPlaylistJobId(null);   // a new list: nothing of it is queued yet
-    API.post('/api/info', { url: target })
+    ask('/api/info', { url: target })
       .then(data => {
         if (!current()) return;
         setInfo(inList && !data.is_playlist ? { ...data, from_list: { url: inList.playlist, mix: inList.mix } } : data);
@@ -161,7 +173,7 @@ export function useFeedPage(props) {
           setPlaylistItems(data.items.map(item => ({ ...item, selected: true })));
         } else if (data.is_playlist) {
           setFetchingItems(true);
-          API.post('/api/playlist-items', { url: target })
+          ask('/api/playlist-items', { url: target })
             .then(r => {
               if (current() && r.items && setPlaylistItems) {
                 setPlaylistItems(r.items.map(item => ({ ...item, selected: true })));

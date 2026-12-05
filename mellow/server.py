@@ -679,8 +679,11 @@ def api_info() -> Response:
         return jsonify({"error": "No URL"}), 400
     try:
         cfg = load_config()
-        info = downloader.get_video_info(url, cookie_opts=request_settings(cfg),
-                                         filename_template=cfg.get("filename_template", ""))
+        with downloader.analyses.run(data.get("analysis_id")) as stop:
+            info = downloader.get_video_info(url, cookie_opts=request_settings(cfg),
+                                             filename_template=cfg.get("filename_template", ""), stop=stop)
+    except downloader.AnalysisStoppedError:
+        return _analysis_stopped()
     except Exception as exc:
         return jsonify({"error": str(exc), **(errors.explain(str(exc)) or {})}), 500
     if info and not info.get("is_playlist"):
@@ -693,14 +696,33 @@ def api_info() -> Response:
     return jsonify(info)
 
 
+def _analysis_stopped() -> tuple[Response, int]:
+    """The answer of an analysis the page stopped (nobody reads it)."""
+    return jsonify({"error": "Analysis stopped", "stopped": True}), 409
+
+
+@app.route("/api/analyze/cancel", methods=["POST"])
+def api_analyze_cancel() -> Response:
+    """STOP, an edited link or a newer analysis: the named analysis stops at its next request."""
+    analysis_id = (request.get_json(force=True) or {}).get("analysis_id")
+    if not downloader.analyses.valid(analysis_id):
+        return jsonify({"error": "No analysis named"}), 400
+    downloader.analyses.cancel(analysis_id)
+    return jsonify({"ok": True})
+
+
 @app.route("/api/search", methods=["POST"])
 def api_search() -> Response:
     """Words typed into the Feed instead of a link: a YouTube search."""
-    query = str((request.get_json(force=True) or {}).get("query", "")).strip()
+    data = request.get_json(force=True) or {}
+    query = str(data.get("query", "")).strip()
     if not query:
         return jsonify({"error": "Nothing to search for"}), 400
     try:
-        items = downloader.search(query, cookie_opts=request_settings(load_config()))
+        with downloader.analyses.run(data.get("analysis_id")) as stop:
+            items = downloader.search(query, cookie_opts=request_settings(load_config()), stop=stop)
+    except downloader.AnalysisStoppedError:
+        return _analysis_stopped()
     except Exception as exc:
         return jsonify({"error": str(exc), **(errors.explain(str(exc)) or {})}), 500
     return jsonify({"query": query, "items": items})
@@ -1104,8 +1126,11 @@ def api_playlist_items() -> Response:
     if not url:
         return jsonify({"error": "No URL"}), 400
     try:
-        items = downloader.get_playlist_items(url, cookie_opts=request_settings(load_config()))
+        with downloader.analyses.run(data.get("analysis_id")) as stop:
+            items = downloader.get_playlist_items(url, cookie_opts=request_settings(load_config()), stop=stop)
         return jsonify({"items": items})
+    except downloader.AnalysisStoppedError:
+        return _analysis_stopped()
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500
 
