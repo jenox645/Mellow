@@ -33,11 +33,27 @@ def _hold_info(page) -> list:
     return held
 
 
+def _cancels(page) -> list:
+    """The analysis ids the page asks the server to stop (/api/analyze/cancel goes through)."""
+    sent = []
+
+    def record(route):
+        sent.append(route.request.post_data_json["analysis_id"])
+        route.continue_()
+    page.route("**/api/analyze/cancel", record)
+    return sent
+
+
+def _run_id(route) -> str:
+    return route.request.post_data_json["analysis_id"]
+
+
 def test_a_late_answer_for_an_edited_link_is_dropped(page, downloads):
     """Analyze A, change the link to B before A answers: A's answer is not shown (DOWNLOAD would
     send B with A's title, file name and chapters), and ENTER analyzes B at once."""
     expect = pytest.importorskip("playwright.sync_api").expect
     held = _hold_info(page)
+    cancels = _cancels(page)
     sent = []
     page.route("**/api/download", lambda r: (sent.append(r.request.post_data_json), r.fulfill(
         status=200, content_type="application/json", body=json.dumps({"status": "started", "job_id": "j1"})))[1])
@@ -48,27 +64,35 @@ def test_a_late_answer_for_an_edited_link_is_dropped(page, downloads):
     expect(page.get_by_role("button", name=re.compile("ANALYZING"))).to_be_visible()
 
     box.fill(LINK_B)
-    # Editing the link let go of A's analysis: the button is ANALYZE again
+    # Editing the link let go of A's analysis: the button is ANALYZE again, and the
+    # server is told to stop reading A
     expect(page.get_by_role("button", name=re.compile("ANALYZE →"))).to_be_enabled()
+    _wait_for(page, lambda: cancels == [_run_id(held[0])], "editing the link didn't stop A on the server")
     held[0].fulfill(status=200, content_type="application/json", body=_info(LINK_A, "Alpha Uploader"))
     page.wait_for_timeout(500)
     expect(page.get_by_text("Alpha Uploader")).to_have_count(0)
 
     box.press("Enter")
     _wait_for(page, lambda: len(held) == 2, "ENTER didn't analyze the new link")
-    assert held[1].request.post_data_json == {"url": LINK_B}
+    assert held[1].request.post_data_json["url"] == LINK_B
+    assert _run_id(held[1]) != _run_id(held[0])
     held[1].fulfill(status=200, content_type="application/json", body=_info(LINK_B, "Bravo Uploader"))
     expect(page.get_by_text("Bravo Uploader").first).to_be_visible()
     box.press("Enter")
     _wait_for(page, lambda: sent, "DOWNLOAD sent nothing")
     assert sent[0]["url"] == LINK_B
     expect(page.get_by_text("Alpha Uploader")).to_have_count(0)
+    # B had answered: editing the link now has nothing to stop
+    box.fill(LINK_A)
+    page.wait_for_timeout(300)
+    assert cancels == [_run_id(held[0])]
 
 
 def test_a_new_analysis_drops_the_one_before(page, downloads):
     """A's answer arriving after B's (two analyses in flight) never replaces B's."""
     expect = pytest.importorskip("playwright.sync_api").expect
     held = _hold_info(page)
+    cancels = _cancels(page)
     box = page.locator(".url-input")
     box.fill(LINK_A)
     box.press("Enter")
@@ -76,6 +100,7 @@ def test_a_new_analysis_drops_the_one_before(page, downloads):
     box.fill(LINK_B)
     box.press("Enter")
     _wait_for(page, lambda: len(held) == 2, "ENTER didn't analyze the new link")
+    _wait_for(page, lambda: cancels == [_run_id(held[0])], "A wasn't stopped on the server")
     held[1].fulfill(status=200, content_type="application/json", body=_info(LINK_B, "Bravo Uploader"))
     expect(page.get_by_text("Bravo Uploader").first).to_be_visible()
     held[0].fulfill(status=200, content_type="application/json", body=_info(LINK_A, "Alpha Uploader"))
@@ -96,6 +121,7 @@ def test_stop_lets_go_of_a_slow_analysis(page, downloads, theme):
         page.reload()
     page.clock.install()
     held = _hold_info(page)
+    cancels = _cancels(page)
     box = page.locator(".tf-url" if theme == "tactical" else ".url-input")
     box.fill(LINK_A)
     box.press("Enter")
@@ -105,6 +131,7 @@ def test_stop_lets_go_of_a_slow_analysis(page, downloads, theme):
     expect(stop).to_be_visible()
     stop.click()
     expect(stop).to_have_count(0)
+    _wait_for(page, lambda: cancels == [_run_id(held[0])], "STOP didn't stop the analysis on the server")
     expect(page.get_by_role("button", name=re.compile("ANALYZE →", re.I))).to_be_enabled()
     held[0].fulfill(status=500, content_type="application/json", body=json.dumps({"error": "Late failure"}))
     page.wait_for_timeout(500)
@@ -114,3 +141,48 @@ def test_stop_lets_go_of_a_slow_analysis(page, downloads, theme):
     _wait_for(page, lambda: len(held) == 2, "ENTER didn't analyze again")
     held[1].fulfill(status=200, content_type="application/json", body=_info(LINK_A, "Alpha Uploader"))
     expect(page.get_by_text("Alpha Uploader").first).to_be_visible()
+    assert len(cancels) == 1
+
+
+def test_stop_stops_the_servers_reading_of_the_link(page, downloads):
+    """No answer held this time: the real server reads a slow link (one request per page,
+    like a long playlist), the link is edited, and the server's requests stop there."""
+    import threading
+    import time
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    hits = []
+
+    class Chain(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            hits.append(self.path)
+            time.sleep(0.1)
+            n = int(self.path.rsplit("/", 1)[-1] or 0)
+            data = (f'<html><head><meta http-equiv="refresh" content="0; url=/hop/{n + 1}">'
+                    f'<title>hop {n}</title></head></html>').encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        do_HEAD = do_GET  # noqa: N815
+
+        def log_message(self, *args):
+            pass
+
+    site = ThreadingHTTPServer(("127.0.0.1", 0), Chain)
+    threading.Thread(target=site.serve_forever, daemon=True).start()
+    try:
+        box = page.locator(".url-input")
+        box.fill(f"http://127.0.0.1:{site.server_address[1]}/hop/0")
+        box.press("Enter")
+        _wait_for(page, lambda: len(hits) >= 3, "the server didn't start reading the link")
+        box.fill(LINK_B)
+        page.wait_for_timeout(500)
+        seen = len(hits)
+        page.wait_for_timeout(1500)
+        assert len(hits) <= seen + 1, f"the server read {len(hits) - seen} more pages after the link changed"
+    finally:
+        site.shutdown()
+        site.server_close()

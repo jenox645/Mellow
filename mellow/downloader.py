@@ -6,6 +6,8 @@ import os
 import re
 import threading
 import time
+from collections import deque
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
 
@@ -13,6 +15,8 @@ import yt_dlp
 
 from . import analytics, errors, ffmpeg_watch, js_runtime, music_tags, throttle
 from .constants import (
+    ANALYSIS_CANCELLED_KEEP,
+    ANALYSIS_ID_MAX_LEN,
     AUDIO_FORMATS,
     FILENAME_MAX,
     LOUDNORM_FILTER,
@@ -1528,7 +1532,98 @@ def _preview(template: str) -> str:
         return ydl.prepare_filename(dict(_SAMPLE_VIDEO))
 
 
-def get_video_info(url: str, cookie_opts: dict | None = None, filename_template: str = "") -> dict:
+class AnalysisStoppedError(Exception):
+    """The page stopped this analysis (/api/analyze/cancel)."""
+
+
+class Analyses:
+    """The analyses the page can stop: /api/info, /api/playlist-items, /api/search (#147).
+
+    The page names each analysis (`analysis_id`); STOP, an edited link and a newer
+    analysis send /api/analyze/cancel with that name. Without it the page only
+    ignored the answer while yt-dlp went on reading the link for nobody (a long
+    playlist: one request per page of items). A cancel that arrives before its
+    analysis (both in flight) is remembered, so that analysis stops at once.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._running: dict[str, list[threading.Event]] = {}
+        self._cancelled: deque[str] = deque(maxlen=ANALYSIS_CANCELLED_KEEP)
+
+    @staticmethod
+    def valid(analysis_id: Any) -> bool:
+        return isinstance(analysis_id, str) and 0 < len(analysis_id) <= ANALYSIS_ID_MAX_LEN
+
+    @contextmanager
+    def run(self, analysis_id: Any):
+        """The stop event of one analysis (None: it has no name, nothing can stop it)."""
+        if not self.valid(analysis_id):
+            yield None
+            return
+        stop = threading.Event()
+        with self._lock:
+            if analysis_id in self._cancelled:
+                stop.set()
+            self._running.setdefault(analysis_id, []).append(stop)
+        try:
+            yield stop
+        finally:
+            with self._lock:
+                events = self._running.get(analysis_id, [])
+                if stop in events:
+                    events.remove(stop)
+                if not events:
+                    self._running.pop(analysis_id, None)
+
+    def cancel(self, analysis_id: str) -> None:
+        with self._lock:
+            if analysis_id not in self._cancelled:
+                self._cancelled.append(analysis_id)
+            for stop in self._running.get(analysis_id, []):
+                stop.set()
+
+
+analyses = Analyses()
+
+
+def _stoppable(ydl: yt_dlp.YoutubeDL, stop: threading.Event | None) -> None:
+    """Makes `ydl` give up at its next request once `stop` is set.
+
+    Every request an extractor makes goes through YoutubeDL.urlopen; yt-dlp lets
+    DownloadCancelled through its extraction error handling, so the analysis ends
+    there (the request already on its way finishes first).
+    """
+    if stop is None:
+        return
+    urlopen = ydl.urlopen
+
+    def checked(req):
+        if stop.is_set():
+            raise yt_dlp.utils.DownloadCancelled("analysis stopped")
+        return urlopen(req)
+
+    ydl.urlopen = checked
+
+
+def _extract(ydl: yt_dlp.YoutubeDL, url: str, stop: threading.Event | None) -> dict | None:
+    """ydl.extract_info(url) without downloading, stopped by `stop` (AnalysisStoppedError)."""
+    if stop is not None and stop.is_set():
+        raise AnalysisStoppedError()
+    _stoppable(ydl, stop)
+    try:
+        info = ydl.extract_info(url, download=False)
+    except yt_dlp.utils.DownloadCancelled:
+        if stop is not None and stop.is_set():
+            raise AnalysisStoppedError() from None
+        raise
+    if stop is not None and stop.is_set():
+        raise AnalysisStoppedError()
+    return info
+
+
+def get_video_info(url: str, cookie_opts: dict | None = None, filename_template: str = "",
+                   stop: threading.Event | None = None) -> dict:
     ydl_opts = {
         "quiet": True,
         "no_warnings": True,
@@ -1540,7 +1635,7 @@ def get_video_info(url: str, cookie_opts: dict | None = None, filename_template:
         _apply_cookie_opts(ydl_opts, cookie_opts)
         _apply_network_opts(ydl_opts, cookie_opts)
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(url, download=False)
+        info = _extract(ydl, url, stop)
         if not info:
             return {}
         is_playlist = info.get("_type") == "playlist" or "entries" in info
@@ -1615,7 +1710,8 @@ def _size_estimates(ydl: yt_dlp.YoutubeDL, info: dict) -> dict | None:
     return {"video": video, "audio": audio}
 
 
-def get_playlist_items(url: str, cookie_opts: dict | None = None) -> list[dict]:
+def get_playlist_items(url: str, cookie_opts: dict | None = None,
+                       stop: threading.Event | None = None) -> list[dict]:
     ydl_opts = {
         "quiet": True,
         "no_warnings": True,
@@ -1627,13 +1723,14 @@ def get_playlist_items(url: str, cookie_opts: dict | None = None) -> list[dict]:
         _apply_cookie_opts(ydl_opts, cookie_opts)
         _apply_network_opts(ydl_opts, cookie_opts)
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(url, download=False)
+        info = _extract(ydl, url, stop)
     if not info:
         return []
     return _flat_items(info.get("entries") or [])
 
 
-def search(query: str, cookie_opts: dict | None = None) -> list[dict]:
+def search(query: str, cookie_opts: dict | None = None,
+           stop: threading.Event | None = None) -> list[dict]:
     """YouTube search: the top SEARCH_RESULTS videos for `query`, as playlist items."""
     query = " ".join(query.split())[:SEARCH_QUERY_MAX_LEN]
     if not query:
@@ -1643,7 +1740,7 @@ def search(query: str, cookie_opts: dict | None = None) -> list[dict]:
         _apply_cookie_opts(ydl_opts, cookie_opts)
         _apply_network_opts(ydl_opts, cookie_opts)
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(f"ytsearch{SEARCH_RESULTS}:{query}", download=False)
+        info = _extract(ydl, f"ytsearch{SEARCH_RESULTS}:{query}", stop)
     items = _flat_items((info or {}).get("entries") or [])
     for item in items:
         # Flat search results may carry only the id
