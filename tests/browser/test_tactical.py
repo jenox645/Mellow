@@ -236,3 +236,35 @@ def test_tactical_index_dialogs_work_beside_an_open_bay(page, downloads, isolate
     expect(page.locator(".tv-bay", has_text="Elsewhere")).to_be_visible()
     expect(page.locator(".tv-fname h2")).to_have_text("Lofi")              # the open bay stays open
     expect(page.locator(".modal-box")).to_have_count(0)
+
+
+def test_tactical_start_screen_reads_the_real_boot_then_opens(page, downloads):
+    """The start screen (gui/themes/tactical/splash.jsx) on Playwright's clock: its log is the server's
+    own answer (this version, ffmpeg, yt-dlp, the database), every row ticks in, the console ends on
+    LAUNCH READY, and once its floor has passed the app opens by itself: no click, nothing held."""
+    import re
+
+    from mellow import config
+    from mellow.version import APP_VERSION
+    expect = pytest.importorskip("playwright.sync_api").expect
+    config.update_config(lambda c: c.update(ui_theme="tactical"))
+    page.evaluate("localStorage.setItem('mellow-theme', 'tactical')")
+    t0 = 1_800_000_000_000
+    page.clock.install(time=t0)
+    page.clock.pause_at(t0 + 5000)
+    page.reload()
+    page.locator(".tsp").wait_for()
+    page.clock.run_for(1)                        # the first server check
+    expect(page.locator(".tsp-sub")).to_contain_text(f"v{APP_VERSION}")
+    page.clock.run_for(1000)                     # every answer is in: the rows have ticked
+    rows = page.locator(".tsp-log li")
+    expect(rows).to_have_count(6)
+    expect(page.locator(".tsp-log li.wait")).to_have_count(0)
+    expect(rows.nth(1)).to_contain_text(f"v{APP_VERSION} ONLINE")
+    expect(rows.nth(2)).to_contain_text(re.compile(r"FOUND|MISSING"))
+    expect(rows.nth(3)).to_contain_text(re.compile(r"\d"))
+    expect(rows.nth(5)).to_contain_text("OPEN")
+    expect(page.locator(".tsp.ready .tsp-count b")).to_have_text("06")
+    page.clock.run_for(400)                      # past its 1.3 s floor
+    page.locator(".tac-tab.on").wait_for()
+    expect(page.locator(".tsp")).to_have_count(0)
