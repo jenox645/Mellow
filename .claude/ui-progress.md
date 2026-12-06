@@ -1,8 +1,9 @@
 # UI revamp: progress (design session)
 
 ## Rules now (maestro, 2026-12-06)
-Stop at 70% weekly (no 5-hour stop; paid extra usage allowed up to the owner's cap). Before any stop: push,
-update the PR and this file. Order: 1) Archive #146 (needs-fix), 2) Tactical #112, 3) Studio #148 evidence.
+Stop at 40% WEEKLY (owner, relayed by the maestro; replaces 70%): check get_usage before each big step and
+about every 20 minutes. Paid extra usage is OFF, so the 5-hour window is a hard stop: the hourly watch resumes
+after its reset. Before any stop: push, update the PR and this file. Order: 1) Archive #146 (needs-fix), 2) Tactical #112 (PR #175 open), 3) Studio #148 evidence.
 Detailed line art (sleeping/peace/portrait/flower girl/military Mellow) is never a main UI object: only the
 start/loading screen, a success moment (victory) or an easter egg. Model/effort at the top of each PR.
 
