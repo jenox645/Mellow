@@ -19,7 +19,8 @@ WEBKITGTK_UA = ("Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (K
                 "Version/60.5 Safari/605.1.15")
 WEBVIEW2_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                "Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0")
-THEMES = {"classic": "dark", "classic-light": "light", "tactical": "dark", "archive": "light"}
+# The themes the app offers (Archive and Studio are hidden: constants.js `hidden: true`)
+THEMES = {"classic": "dark", "classic-light": "light", "tactical": "dark"}
 
 # Every select on the page: what WebKitGTK is asked to draw
 _SELECTS_JS = """() => [...document.querySelectorAll('select')].filter(s => s.offsetParent).map(s => {
@@ -67,7 +68,7 @@ def test_webkitgtk_draws_every_select_in_the_themes_colours(browser, app_url, do
         assert len(selects) >= 8, selects                       # Default Mode … Auto-Sync Interval
         for s in selects:
             assert s["appearance"] == "none", s                 # its own box, not GTK's
-            assert s["image"].count("linear-gradient") == 2, s  # and its own arrow
+            assert s["image"].count("linear-gradient") >= 2, s  # and its own arrow (Tactical adds a fill)
             assert _contrast(s["color"], s["bg"]) >= 4.5, s
         # The open list's rows too (where the engine honours them)
         option = page.evaluate("""() => { const o = getComputedStyle(document.querySelector('select.sel option'));
