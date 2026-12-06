@@ -3,6 +3,14 @@
 Made with Opus 5.5, max effort. Replaces the rejected first attempt (#87: pills, rounded white cards,
 Nunito, sky blue + yellow, a bottom dock, Classic's pages recoloured). Nothing of it is kept.
 
+## After the owner's review (2026-11-30)
+The owner kept the IDLE halo ("the custom Gundam HUD thingy") and asked for that language everywhere: small
+Japanese sci-fi instruments drawn in SVG (HUD rings, ticks, corner brackets, readouts on callout lines, status
+markers, reticles). The Feed is now a centred console (the halo with its readouts) over a column of HUD frames;
+buttons are Archive's own chamfered plates; the page change is a bracket lock-on with a decoding title; the
+detailed line art only appears in moments (the flower girl on the splash, Mellow's peace sign on the victory).
+The sections below are the first direction; where they disagree, this paragraph wins.
+
 ## The idea in one line
 MellowDLP as the **menus of a bright Japanese school game**: a white, airy office of the student
 council where every screen is a game menu with a job (Recruit, Formation, Archive cabinet, Report card,

@@ -1051,3 +1051,13 @@
 :root[data-theme="archive"] .ar-msg .ar-hud-c{width:12px;height:12px}
 :root[data-theme="archive"] .ar-msg-who{display:flex;align-items:center;justify-content:space-between;gap:10px}
 :root[data-theme="archive"] .ar-contacts .ar-sec-head,:root[data-theme="archive"] .ar-live .ar-sec-head{align-items:center}
+
+/* Config's section tabs: the same chamfered plates */
+:root[data-theme="archive"] .ar-itab{position:relative;isolation:isolate;transform:none;border:0;background:var(--t1);padding:0 14px 0 22px;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+:root[data-theme="archive"] .ar-itab::before{content:"";position:absolute;inset:1.25px;z-index:-2;background:linear-gradient(var(--t1),var(--t1)) 8px 50%/4px 4px no-repeat,var(--bg1);clip-path:polygon(6.5px 0,100% 0,100% calc(100% - 6.5px),calc(100% - 6.5px) 100%,0 100%,0 6.5px)}
+:root[data-theme="archive"] .ar-itab .ar-key-in{transform:none}
+:root[data-theme="archive"] .ar-itab:hover{transform:translateX(4px)}
+:root[data-theme="archive"] .ar-itab.on{color:var(--bg1);transform:translateX(12px)}
+:root[data-theme="archive"] .ar-itab.on::before{background:linear-gradient(var(--accent),var(--accent)) 8px 50%/4px 4px no-repeat,var(--t1)}
+:root[data-theme="archive"] .ar-itab.danger{background:var(--danger)}
+:root[data-theme="archive"] .ar-itab.danger.on::before{background:linear-gradient(var(--on-accent),var(--on-accent)) 8px 50%/4px 4px no-repeat,var(--danger)}
