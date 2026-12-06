@@ -24,6 +24,7 @@ import { TacticalVaultView } from './tactical/vault.jsx';
 import { TacticalQueueView } from './tactical/queue.jsx';
 import { TacticalAnalyticsView } from './tactical/analytics.jsx';
 import { TacticalSignalView } from './tactical/signal.jsx';
+import { TacticalConfigView } from './tactical/config.jsx';
 import { ArchiveSidebar, ArchiveTopBar, ArchiveStatusBar, ArchivePageFrame } from './archive/chrome.jsx';
 import { ArchiveLoadingScreen } from './archive/splash.jsx';
 import { ArchiveFeedView } from './archive/feed.jsx';
@@ -60,7 +61,7 @@ export const THEME_SLOTS = {
     Sidebar: TacticalSidebar, TopBar: TacticalTopBar, StatusBar: TacticalStatusBar,
     LoadingScreen: TacticalLoadingScreen, PageFrame: TacticalPageFrame,
     pages: { feed: TacticalFeedView, queue: TacticalQueueView, vault: TacticalVaultView, analytics: TacticalAnalyticsView,
-      signal: TacticalSignalView },
+      signal: TacticalSignalView, config: TacticalConfigView },
   },
 };
 

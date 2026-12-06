@@ -1332,3 +1332,65 @@
   :root[data-theme="tactical"] .ts-grid{grid-template-columns:minmax(220px,260px) minmax(0,1fr)}
   :root[data-theme="tactical"] .ts-side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 }
+
+/* ---- Config: SYSTEMS, the settings console ---- */
+:root[data-theme="tactical"] .tc-status{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--border);background:var(--bg1)}
+:root[data-theme="tactical"] .tc-stat{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 14px 11px;border-right:1px solid var(--border)}
+:root[data-theme="tactical"] .tc-stat:last-child{border-right:0}
+:root[data-theme="tactical"] .tc-stat-top{display:flex;align-items:center;gap:8px}
+:root[data-theme="tactical"] .tc-stat-code{padding:2px 4px;background:var(--bg3);font:600 9px/1 var(--font-mono);color:var(--t2)}
+:root[data-theme="tactical"] .tc-stat-led{width:7px;height:7px;margin-left:auto;background:var(--success)}
+:root[data-theme="tactical"] .tc-stat.warn .tc-stat-led{background:var(--warn)}
+:root[data-theme="tactical"] .tc-stat.bad .tc-stat-led{background:var(--danger);animation:tac-blink var(--dur-loop-pulse) steps(1,end) infinite}
+:root[data-theme="tactical"] .tc-stat b{overflow:hidden;font:700 17px/1 var(--font-display);letter-spacing:.06em;white-space:nowrap;text-overflow:ellipsis;color:var(--t1)}
+:root[data-theme="tactical"] .tc-stat.bad b{color:var(--danger)}
+:root[data-theme="tactical"] .tc-stat.warn b{color:var(--warn)}
+:root[data-theme="tactical"] .tc-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}
+:root[data-theme="tactical"] .tc-index{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;padding:12px 0 0;border:1px solid var(--border);background:var(--bg1)}
+:root[data-theme="tactical"] .tc-index-cap{padding:0 12px 4px}
+:root[data-theme="tactical"] .tc-index ol{margin:0;padding:0;list-style:none}
+:root[data-theme="tactical"] .tc-ix{position:relative;display:grid;grid-template-columns:10px 46px minmax(0,1fr);align-items:center;gap:8px;width:100%;padding:8px 12px;border:0;border-top:1px solid var(--border);background:none;text-align:left;color:var(--t2);cursor:pointer;transition:background-color var(--dur-fast),color var(--dur-fast)}
+:root[data-theme="tactical"] .tc-ix::after{content:'';position:absolute;right:-1px;top:-1px;bottom:-1px;width:3px;background:var(--accent);transform:scaleY(0);transition:transform var(--dur-mid) var(--ease-out)}
+:root[data-theme="tactical"] .tc-ix:hover{background:var(--bg2);color:var(--t1)}
+:root[data-theme="tactical"] .tc-ix.on{background:var(--bg2);color:var(--t1)}
+:root[data-theme="tactical"] .tc-ix.on::after{transform:none}
+:root[data-theme="tactical"] .tc-ix:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+:root[data-theme="tactical"] .tc-led{width:7px;height:7px;border:1px solid var(--border2);background:var(--bg)}
+:root[data-theme="tactical"] .tc-ix.on .tc-led{border-color:var(--accent);background:var(--accent)}
+:root[data-theme="tactical"] .tc-ix.danger{color:var(--danger)}
+:root[data-theme="tactical"] .tc-ix.danger.on .tc-led,:root[data-theme="tactical"] .tc-ix.danger::after{border-color:var(--danger);background:var(--danger)}
+:root[data-theme="tactical"] .tc-ix-code{font:600 9.5px/1 var(--font-mono);letter-spacing:.06em;color:var(--t3)}
+:root[data-theme="tactical"] .tc-ix.on .tc-ix-code{color:var(--accent)}
+:root[data-theme="tactical"] .tc-ix-label{font:600 11px/1.25 var(--font-display);letter-spacing:.12em}
+:root[data-theme="tactical"] .tc-commit{display:flex;flex-direction:column;gap:8px;padding:12px;border-top:1px solid var(--border2);background:var(--bg2)}
+:root[data-theme="tactical"] .tc-commit .tx-micro{color:var(--t3)}
+:root[data-theme="tactical"] .tc-commit .tx-btn{width:100%}
+:root[data-theme="tactical"] .tc-mods{display:flex;flex-direction:column;gap:14px;min-width:0}
+:root[data-theme="tactical"] .tc-mod{overflow:hidden;scroll-margin-top:12px}
+:root[data-theme="tactical"] .tc-mod.danger{border-color:rgba(var(--danger-rgb),.55)}
+:root[data-theme="tactical"] .tc-mod-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg2)}
+:root[data-theme="tactical"] .tc-mod-code{padding:3px 6px;background:var(--t2);font:600 9.5px/1 var(--font-mono);color:var(--bg)}
+:root[data-theme="tactical"] .tc-mod.danger .tc-mod-code{background:var(--danger);color:var(--on-accent)}
+:root[data-theme="tactical"] .tc-mod-title{font:600 12.5px/1 var(--font-display);letter-spacing:.18em;white-space:nowrap;color:var(--t1)}
+:root[data-theme="tactical"] .tc-mod-jp{font:500 10px/1 var(--font-body);white-space:nowrap;color:var(--t4)}
+:root[data-theme="tactical"] .tc-mod .tx-cap-rule{flex:1;min-width:16px;height:1px;overflow:visible;color:var(--border2)}
+:root[data-theme="tactical"] .tc-mod .cfg-panel{margin:0;border:0;background:none}
+:root[data-theme="tactical"] .tc-mod .cfg-panel::after,:root[data-theme="tactical"] .tc-mod .cfg-panel::before{display:none}
+:root[data-theme="tactical"] .tc-mod .cfg-ph{display:none}
+:root[data-theme="tactical"] .tc-mod .cfg-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));margin:0 -1px -1px 0;padding:0}
+:root[data-theme="tactical"] .tc-mod .settings-row{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;min-width:0;margin:0;padding:12px 14px 13px;border:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);transition:background-color var(--dur-fast)}
+:root[data-theme="tactical"] .tc-mod .settings-row:hover{background:var(--bg2)}
+:root[data-theme="tactical"] .tc-mod .settings-label{min-width:0}
+:root[data-theme="tactical"] .tc-mod .settings-label .sl-name{font:600 13.5px/1.25 var(--font-body);color:var(--t1)}
+:root[data-theme="tactical"] .tc-mod .settings-label .sl-sub{margin-top:4px;font:700 10px/1.45 var(--font-mono);letter-spacing:.02em;color:var(--t3)}
+:root[data-theme="tactical"] .tc-mod .settings-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+:root[data-theme="tactical"] .tc-mod .settings-ctrl .inp-sm{flex:1 1 160px;min-width:0}
+:root[data-theme="tactical"] .tc-mod .settings-ctrl .sel{max-width:100%}
+:root[data-theme="tactical"] .tc-mod .theme-grid{grid-column:1 / -1;padding:14px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+:root[data-theme="tactical"] .tc-mod .cfg-body > :not(.settings-row):not(.theme-grid){grid-column:1 / -1;padding:12px 14px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+@media (max-width:1200px){
+  :root[data-theme="tactical"] .tc-status{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root[data-theme="tactical"] .tc-stat:nth-child(3){border-right:0}
+  :root[data-theme="tactical"] .tc-stat:nth-child(-n+3){border-bottom:1px solid var(--border)}
+  :root[data-theme="tactical"] .tc-body{grid-template-columns:180px minmax(0,1fr)}
+}
