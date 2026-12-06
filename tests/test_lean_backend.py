@@ -89,11 +89,13 @@ def test_under_the_shell_dialogs_and_the_clipboard_never_import_tkinter(tmp_path
 
 
 def test_without_the_shell_tk_is_still_the_dialogs(monkeypatch):
-    # FlaskWebGUI's window (and --no-window): unchanged, Tk shows the dialogs
+    # FlaskWebGUI's window (and --no-window): unchanged, Tk shows the dialogs on Windows
+    # and macOS (Linux asks the desktop's own first: tests/test_linux_dialogs.py)
     from mellow import desktop
     tk = sys.modules["tkinter"]          # conftest's stand-in
     tk.filedialog.askdirectory.return_value = "/music/Lo-fi"
     monkeypatch.setattr(desktop, "tkinter_available", True)
+    monkeypatch.setattr(desktop, "_on_linux", lambda: False)
     assert desktop.dialogs_available()
     assert desktop.ask_folder("/music") == "/music/Lo-fi"
     tk.filedialog.askdirectory.assert_called_with(initialdir="/music", mustexist=False)
