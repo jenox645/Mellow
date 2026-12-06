@@ -22,6 +22,8 @@ START = textwrap.dedent("""
     assert callable(jobs.downloader.download_video)
     assert "mellow.downloader" in sys.modules and "yt_dlp" in sys.modules, "the first use didn't load them"
     print("started without yt_dlp; the first use loaded it")
+    from mellow import analytics
+    print("database:", analytics.DB_PATH)
 """)
 
 
@@ -37,4 +39,6 @@ def test_the_server_starts_without_yt_dlp_and_loads_it_on_first_use(tmp_path):
                             text=True, timeout=120)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "started without yt_dlp" in result.stdout
-    assert (home / ".mellow_dlp.duckdb").exists()        # init_app ran in the throwaway home
+    # init_app ran in the throwaway home (the database itself opens on its first use:
+    # tests/test_lean_backend.py)
+    assert f"database: {home / '.mellow_dlp.duckdb'}" in result.stdout, result.stdout

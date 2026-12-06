@@ -15,8 +15,6 @@ import time
 import zipfile
 from pathlib import Path
 
-import duckdb
-
 from . import analytics
 from .config import CONFIG_PATH, write_atomic
 from .constants import PRE_RESTORE_KEEP
@@ -128,6 +126,7 @@ def _rebuild_database(db: bytes) -> tuple[bytes | None, str | None]:
     the restore. So the data is copied, row by row, into a fresh file whose indexes are built
     anew (and written in the storage format this app's databases use); a copy that can't be
     read whole is refused. A DuckDB file without the history table is some other program's."""
+    import duckdb  # on first use: the server starts without it (tests/test_lean_backend.py)
     src = Path(f"{analytics.DB_PATH}.restore-src-{os.getpid()}")
     new = Path(f"{analytics.DB_PATH}.restore-new-{os.getpid()}")
     try:

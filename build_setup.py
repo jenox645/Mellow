@@ -29,6 +29,14 @@ DESKTOP_SHORTCUT = "--desktop-shortcut" in sys.argv
 FRONTEND_ONLY = "--frontend-only" in sys.argv
 # Install deps into .venv and run the test suite instead of building.
 RUN_TESTS = "--run-tests" in sys.argv
+# The Tauri app (src-tauri/) instead of the FlaskWebGUI one: the one-folder
+# backend goes into the Tauri bundle (NSIS installer, AppImage + deb + rpm)
+TAURI = "--tauri" in sys.argv
+# With --tauri: an installer for checks on a machine that has the real app. It has
+# its own name, identifier, exe name and link scheme (src-tauri/tauri.test-identity.conf.json),
+# so it never writes the real app's uninstall entry, install-folder key, shortcuts,
+# start-with-Windows value or mellowdlp:// registration
+TEST_IDENTITY = "--test-identity" in sys.argv
 SYSTEM = platform.system()   # 'Windows' | 'Linux' | 'Darwin'
 IS_WINDOWS = SYSTEM == "Windows"
 IS_LINUX   = SYSTEM == "Linux"
@@ -311,6 +319,17 @@ if not src_html.exists():
 shutil.copy2(src_html, STATIC / "index.html")
 # Bundled web fonts: the app never fetches them from Google
 shutil.copytree(GUI / "fonts", STATIC / "fonts", dirs_exist_ok=True)
+# The desktop app's title bar mark, Mellow's sheep-face badge (scripts/make_icons.py)
+for badge in ("mellow-badge.png", "mellow-badge@2x.png"):
+    shutil.copy2(ASSETS / badge, STATIC / badge)
+# The desktop app's splash is Classic's loading screen (src-tauri/ui/index.html): the same
+# mascots and fonts, next to it in the shell's bundled page (gitignored copies)
+SPLASH_UI = HERE / "src-tauri" / "ui"
+if SPLASH_UI.is_dir():
+    shutil.copy2(STATIC / "mascots.js", SPLASH_UI / "mascots.js")
+    (SPLASH_UI / "fonts").mkdir(exist_ok=True)
+    for font in ("oxanium-latin.woff2", "sharetechmono-latin.woff2", "OFL-oxanium.txt", "OFL-sharetechmono.txt"):
+        shutil.copy2(STATIC / "fonts" / font, SPLASH_UI / "fonts" / font)
 # The themes index.html links (token overrides; Classic is index.html itself) and their assets;
 # their components (gui/themes/slots.jsx, gui/themes/<id>/*.jsx) are in the bundle, not copied
 shutil.copytree(GUI / "themes", STATIC / "themes", dirs_exist_ok=True,
@@ -388,7 +407,9 @@ _pyi_args = [sys.executable, "-m", "PyInstaller", "--noconfirm",
              "--distpath", str(HERE / "dist"), "--workpath", str(HERE / "build")]
 if not DESKTOP_SHORTCUT:
     _pyi_args.append("--clean")
-run([*_pyi_args, str(spec_file)])
+# --tauri: the backend for the shell's window, which has its own dialogs and clipboard: no Tk
+_pyi_env = {**os.environ, "MELLOW_BUILD_SHELL": "tauri"} if TAURI else None
+run([*_pyi_args, str(spec_file)], env=_pyi_env)
 
 exe_name = "MellowDLP.exe" if IS_WINDOWS else "MellowDLP"
 built_exe = HERE / "dist" / exe_name
@@ -403,7 +424,65 @@ print("  dist/MellowDLP-app/ (installed / AppImage build) — OK")
 
 
 # ── Step 12: Installer / AppImage / Desktop shortcut ─────────────────────────
-if IS_LINUX:
+TAURI_DIR = HERE / "src-tauri"
+# The one-folder build as the Tauri bundle carries it (tauri.bundle.conf.json's
+# resources): its exe renamed, so the installed folder has one MellowDLP exe to
+# start (the shell) and the backend says what it is in the task manager
+TAURI_BACKEND = HERE / "dist" / "MellowDLP-backend"
+TAURI_BACKEND_EXE = "mellowdlp-backend.exe" if IS_WINDOWS else "mellowdlp-backend"  # backend.rs BACKEND_EXE
+TAURI_OUT = HERE / "dist" / "tauri"
+
+
+def build_tauri() -> list[Path]:
+    """Stage the backend, run `tauri build`, copy the bundles to dist/tauri/."""
+    cargo = shutil.which("cargo")
+    if not cargo:
+        fail("Rust not found (cargo). Install it from https://rustup.rs and restart your terminal"
+             + ("; on Linux also: sudo apt-get install libwebkit2gtk-4.1-dev build-essential libssl-dev "
+                "libayatana-appindicator3-dev librsvg2-dev" if IS_LINUX else ""))
+    tauri_cli = NODE_MODULES / ".bin" / ("tauri.cmd" if IS_WINDOWS else "tauri")
+    if not tauri_cli.exists():
+        fail(f"{tauri_cli} is missing — delete node_modules and run the build again")
+
+    shutil.rmtree(TAURI_BACKEND, ignore_errors=True)
+    shutil.copytree(app_dir, TAURI_BACKEND, symlinks=True)
+    (TAURI_BACKEND / exe_name).rename(TAURI_BACKEND / TAURI_BACKEND_EXE)
+    print(f"  dist/MellowDLP-backend/{TAURI_BACKEND_EXE} (the backend, staged for the bundle) — OK")
+
+    # APP_VERSION is the only version: the bundle takes it from here, not from tauri.conf.json
+    version_conf = HERE / "build" / "tauri-version.conf.json"
+    version_conf.parent.mkdir(exist_ok=True)
+    version_conf.write_text(json.dumps({"version": VERSION}), encoding="utf-8")
+    bundles = "nsis" if IS_WINDOWS else "deb,rpm,appimage" if IS_LINUX else "app,dmg"
+    # Bundles of an earlier build (another version, or the test identity) aren't this build's
+    for stale in (TAURI_DIR / "target" / "release" / "bundle").glob("*/*"):
+        if stale.is_file() and stale.suffix.lower() in (".exe", ".deb", ".rpm", ".appimage", ".dmg"):
+            stale.unlink()
+    configs = ["--config", str(TAURI_DIR / "tauri.bundle.conf.json"), "--config", str(version_conf)]
+    if TEST_IDENTITY:
+        configs += ["--config", str(TAURI_DIR / "tauri.test-identity.conf.json")]
+    run([str(tauri_cli), "build", "--bundles", bundles, *configs], cwd=str(HERE))
+
+    bundle_dir = TAURI_DIR / "target" / "release" / "bundle"
+    made = [p for pattern in ("nsis/*.exe", "deb/*.deb", "rpm/*.rpm", "appimage/*.AppImage", "dmg/*.dmg")
+            for p in bundle_dir.glob(pattern) if VERSION in p.name]
+    if not made:
+        fail(f"tauri build finished but no bundle for {VERSION} is in {bundle_dir}")
+    shutil.rmtree(TAURI_OUT, ignore_errors=True)
+    TAURI_OUT.mkdir(parents=True)
+    out = []
+    for bundle in made:
+        shutil.copy2(bundle, TAURI_OUT / bundle.name)
+        out.append(TAURI_OUT / bundle.name)
+        print(f"  dist/tauri/{bundle.name} ({bundle.stat().st_size:,} bytes) — OK")
+    return out
+
+
+if TAURI:
+    step("12/12 · Building the Tauri app (src-tauri/)")
+    tauri_bundles = build_tauri()
+
+elif IS_LINUX:
     step("12/12 · Building AppImage")
 
     appdir = HERE / "dist" / "MellowDLP.AppDir"
@@ -539,7 +618,9 @@ else:
 step("Build complete")
 print("\n  Output files:")
 candidates = [HERE / "static" / "app.bundle.js"]
-if IS_WINDOWS:
+if TAURI:
+    candidates += [TAURI_BACKEND / TAURI_BACKEND_EXE, *tauri_bundles]
+elif IS_WINDOWS:
     candidates += [HERE / "dist" / "MellowDLP.exe", HERE / "dist" / "MellowDLP_Setup.exe"]
 elif IS_LINUX:
     candidates += [HERE / "dist" / "MellowDLP"]

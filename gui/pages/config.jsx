@@ -6,6 +6,7 @@
 import { fmtBytes, themeCards } from '../lib/util.js';
 import { Toggle, Modal, Mascot } from '../components/common.jsx';
 import { ApiAccessPanel } from '../components/api-access.jsx';
+import { DesktopAppPanel } from '../components/desktop-app.jsx';
 import { MASCOT_FRUSTRATED } from '../lib/mascots.js';
 import { AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, QUALITIES } from '../lib/constants.js';
 import { useConfigPage } from './config-logic.js';
@@ -18,7 +19,7 @@ export function ConfigPage({ View = ClassicConfigView, ...props }) {
 
 export function ClassicConfigView(props) {
   const {
-    showNotif, local, set, handleSave, handleReset,
+    showNotif, sysInfo, local, set, handleSave, handleReset,
   } = props;
   return (
     <div className="content active">
@@ -62,6 +63,8 @@ export function ClassicConfigView(props) {
 
           {/* UI PREFERENCES */}
           <CfgInterface {...props} />
+
+          <DesktopAppPanel local={local} set={set} sysInfo={sysInfo} />
 
           <ApiAccessPanel local={local} set={set} showNotif={showNotif} />
 

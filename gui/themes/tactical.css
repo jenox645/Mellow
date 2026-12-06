@@ -1593,3 +1593,6 @@
 @media (prefers-reduced-motion: reduce){
   :root[data-theme="tactical"] .tsp-ruler-run,:root[data-theme="tactical"] .tsp-power{display:none}
 }
+
+/* The desktop app's title bar (titlebar.jsx): this theme's own surface */
+:root[data-theme="tactical"]{--titlebar-bg:var(--bg2);}
