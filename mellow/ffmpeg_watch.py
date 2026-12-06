@@ -13,7 +13,10 @@ progress hook, and ffmpeg went on cutting a clip under a page that said PAUSED.
 On cancel the process is
 killed, the file it was writing is removed (a half-written `.part`, or the
 converted file a postprocessor hadn't finished), and DownloadCancelled is raised
-where yt-dlp waited, exactly as a hook's cancel is. A download's ffmpeg also
+where yt-dlp waited, exactly as a hook's cancel is. A download's ffmpeg also gets `-reconnect`
+before each http(s) input (`with_reconnect`): without it a connection dropped
+mid-clip (a network blip, or one a server closed during a long PAUSE) ended
+the clip there, and ffmpeg exited 0 with 2.5 s of a 30 s clip. It also
 writes `-progress` lines, handed to `on_progress(seconds_done, clip_seconds,
 bytes_written)` (clip_seconds = its `-t`, None without one).
 
@@ -23,8 +26,10 @@ Outside `watching()` (analyze, a direct call) they behave as yt-dlp's own.
 from __future__ import annotations
 
 import contextlib
+import functools
 import logging
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -98,6 +103,45 @@ def output_file(args) -> Path | None:
     return Path(last[len("file:"):] if last.startswith("file:") else last)
 
 
+# ffmpeg's http options, in the order wanted: `reconnect` (an early end of the
+# answer: ask again from there) from ffmpeg 2.x, `reconnect_on_network_error`
+# (a reset or timed-out connection) from 4.4. Only those the build has are passed:
+# an unknown one is an error that fails the download.
+RECONNECT_OPTIONS = ("reconnect", "reconnect_on_network_error")
+
+
+@functools.lru_cache(maxsize=8)
+def reconnect_args(ffmpeg: str) -> tuple[str, ...]:
+    """The -reconnect options this ffmpeg build takes on an http(s) input, or none."""
+    try:
+        out, _, _ = yt_dlp.utils.Popen.run([ffmpeg, "-hide_banner", "-h", "protocol=http"], text=True,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                           stdin=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning(f"couldn't ask {ffmpeg} for its http options: {exc}")
+        return ()
+    have = [o for o in RECONNECT_OPTIONS if re.search(rf"^\s*-{o}\s", out or "", re.M)]
+    if "reconnect" not in have:
+        log.warning(f"{ffmpeg} has no -reconnect: a dropped connection ends a clip early")
+        return ()
+    return tuple(a for o in have for a in (f"-{o}", "1"))
+
+
+def with_reconnect(args):
+    """An ffmpeg command line with the reconnect options before each http(s) input."""
+    if not _is_ffmpeg(args):
+        return args
+    extra = None
+    out = []
+    for i, a in enumerate(args):
+        if a == "-i" and i + 1 < len(args) and re.match(r"https?://", str(args[i + 1]), re.I):
+            if extra is None:
+                extra = reconnect_args(str(args[0]))
+            out += extra
+        out.append(a)
+    return out
+
+
 def clip_seconds(args) -> float | None:
     """The length ffmpeg is told to write (`-t`), if any."""
     for i, a in enumerate(args[:-1]):
@@ -138,6 +182,7 @@ def _number(value) -> float | None:
 class WatchedPopen(yt_dlp.utils.Popen):
     """yt-dlp's Popen that, inside watching(), stops on cancel (see the module doc)."""
     _CLIP_PROGRESS = False   # write and report ffmpeg's -progress
+    _RECONNECT = False       # ffmpeg asks again when its http input ends early
 
     def __init__(self, args, *remaining, **kwargs):
         self._mellow_watch = current()
@@ -150,6 +195,8 @@ class WatchedPopen(yt_dlp.utils.Popen):
         watch = self._mellow_watch
         if watch is not None:
             self._mellow_output = output_file(args)
+            if self._RECONNECT:
+                args = with_reconnect(args)
             if self._CLIP_PROGRESS and watch.on_progress and _is_ffmpeg(args):
                 self._mellow_clip = clip_seconds(args)
                 fd, name = tempfile.mkstemp(prefix="mellow-ffmpeg-", suffix=".progress")
@@ -284,8 +331,10 @@ def _set_suspended(proc: subprocess.Popen, suspend: bool) -> None:
 
 
 class DownloaderPopen(WatchedPopen):
-    """FFmpegFD's and the external downloaders' processes: ffmpeg reports progress."""
+    """FFmpegFD's and the external downloaders' processes: ffmpeg reports progress
+    and reconnects."""
     _CLIP_PROGRESS = True
+    _RECONNECT = True
 
 
 def install() -> bool:

@@ -13,6 +13,7 @@ Playwright's Chromium:
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -21,7 +22,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from flask import Flask, Response, abort, send_from_directory
+from flask import Flask, Response, abort, request, send_from_directory
 from werkzeug.serving import make_server
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +32,7 @@ LOCAL_CHROMIUM = Path("/opt/pw-browsers/chromium")
 SLOW_CHUNK = 64 * 1024
 SLOW_CHUNK_DELAY_SECS = 0.25
 CRAWL_CHUNK = 16 * 1024          # /crawl/: slow enough to stop the app mid-file
+DROP_AFTER = 300 * 1024          # /drop/: each answer ends this far in
 
 CLIPS = {            # name: (seconds, test pattern)
     "clip": (2, "testsrc"),
@@ -103,7 +105,8 @@ def media_site(tmp_path_factory):
     long clip, then two quick ones) and
     /playlist-dash (two videos with separate audio, see DASH_AUDIO_REFUSED),
     /playlist-crash (three quick clips, then the long one crawling) and
-    /titled/<name> (a page whose one video is named LONG_TITLE) and
+    /titled/<name> (a page whose one video is named LONG_TITLE),
+    /drop/<name>.mp4 (every answer cut short: a dropped connection) and
     /playlist-big/<count> (that many items, each the quick clip at its own link)."""
     folder = tmp_path_factory.mktemp("media")
     _make_clips(folder)
@@ -142,6 +145,24 @@ def media_site(tmp_path_factory):
                     time.sleep(SLOW_CHUNK_DELAY_SECS)
         return Response(chunks(), mimetype="video/mp4",
                         headers={"Content-Length": str(path.stat().st_size)})
+
+    @site.route("/drop/<name>.mp4")
+    def drop(name):
+        """Every answer ends DROP_AFTER bytes in, before its Content-Length: a
+        connection dropped mid-download (or gone stale during a long PAUSE).
+        A client that asks again from where it got to (Range) gets the rest."""
+        path = folder / f"{name}.mp4"
+        if not path.exists():
+            abort(404)
+        data = path.read_bytes()
+        m = re.match(r"bytes=(\d+)-", request.headers.get("Range", ""))
+        start = int(m.group(1)) if m else 0
+        headers = {"Content-Length": str(len(data) - start), "Accept-Ranges": "bytes",
+                   "Connection": "close"}
+        if m:
+            headers["Content-Range"] = f"bytes {start}-{len(data) - 1}/{len(data)}"
+        return Response(iter([data[start:start + DROP_AFTER]]), status=206 if m else 200,
+                        mimetype="video/mp4", headers=headers)
 
     @site.route("/playlist-crash")
     def playlist_crash():

@@ -27,6 +27,25 @@ test or PR that pins it) · ⚠️ works with a caveat · ❌ broken (issue) · 
 | Debian, Arch, a KDE desktop, Wayland, HiDPI 125–200 % | — | owner: see below |
 | A network drive / NAS folder, an unplugged external drive | — | owner: see below |
 
+The cloud sandbox can run Fedora, Debian and Arch images, but its proxy refuses their package mirrors
+(`mirrors.fedoraproject.org`, `deb.debian.org`: 403). Nothing distro-specific, Fedora's `ffmpeg-free` included,
+can be installed there, so those checks are on the list below.
+
+## JavaScript runtimes (YouTube's player challenges)
+
+The app started as a desktop launcher starts it: `PATH=/usr/bin:/bin`, a home folder holding the engine.
+
+| Engine, installed with | Found | How |
+|---|---|---|
+| Node on PATH (distro, nodejs.org installer) | ✅ | yt-dlp's own lookup; `tests/test_js_runtime.py` |
+| Node from **nvm** (`~/.nvm/versions/node/*/bin`, newest), **Volta**, **fnm** | ✅ (was not found: no engine at all) | `tests/test_js_runtime.py`; the real app's `/api/system` with a real Node 22 |
+| **Deno** (`~/.deno/bin`), **Bun** (`~/.bun/bin`), `~/.local/bin` | ✅ (was not found) | `tests/test_js_runtime.py`; a real Bun 1.4 |
+| Homebrew on macOS (`/opt/homebrew/bin`: not on a Finder-launched app's PATH), `/usr/local/bin`, snap | ✅ (was not found) | `tests/test_js_runtime.py` (the folder list) |
+| nvm-windows (`%APPDATA%\nvm\v*`), `Program Files\nodejs` (installed while the app runs) | ✅ | the folder list; — not run on Windows |
+| QuickJS (`qjs`) | ✅ on PATH or the shared folders | the folder list; — no QuickJS here |
+| None | ✅ Config: GET NODE.JS | `tests/test_js_runtime.py` |
+| Solving a real YouTube challenge with each engine | — | the sandbox can't reach YouTube: owner, see below |
+
 ## To try on a real machine
 
 1. **Windows paths**: put a folder at `C:\Users\<you>\Musique\日本 été #1` (Explorer accepts it), set it as SAVE TO,
@@ -37,3 +56,6 @@ test or PR that pins it) · ⚠️ works with a caveat · ❌ broken (issue) · 
 3. **A NAS folder** (`\\nas\music` or an SMB mount): add it with + WATCH, open it, play a file, sync into it.
 4. **HiDPI**: Windows display scaling at 125 %, 150 % and 200 %: the window, the status bar and the dialogs
    should be sharp and nothing cut off.
+5. **A JavaScript runtime from nvm (Fedora GNOME)**: install Node with nvm (`nvm install 22`), start MellowDLP from
+   the GNOME menu (not a terminal): Config → JavaScript Runtime should name Node 22 at `~/.nvm/…`. Analyze a
+   YouTube video: its 1080p formats should be offered.
