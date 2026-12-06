@@ -4,7 +4,7 @@
 // pinned notes. The logic is useSignalPage (pages/signal-logic.js).
 'use strict';
 
-import { LabelBlock, Slant } from './ornaments.jsx';
+import { HudRing, LabelBlock, Marker, Slant, TickStrip } from './ornaments.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 
@@ -19,7 +19,7 @@ export function ArchiveSignalView({
     <div className="content active ar-page ar-talk">
       {/* CONTACTS: the quick queries */}
       <aside className="ar-contacts" data-tour="signal-presets">
-        <div className="ar-sec-head"><LabelBlock n="A" label="QUICK QUERIES" /></div>
+        <div className="ar-sec-head"><LabelBlock n="A" label="QUICK QUERIES" /><HudRing size={40} tone="ink" value={presets.length ? 1 : 0} /></div>
         <ol>
           {presets.map((p, i) => (
             <li key={i}>
@@ -44,7 +44,8 @@ export function ArchiveSignalView({
         </div>
         <div className="ar-msgs">
           <div className="ar-msg me">
-            <span className="ar-msg-who">YOU · SQL (SELECT ONLY)</span>
+            <span className="ar-hud-c tl" aria-hidden="true" /><span className="ar-hud-c br" aria-hidden="true" />
+            <span className="ar-msg-who"><Marker kind="tri" tone="ink">you · sql (select only)</Marker><TickStrip count={12} lit={running ? 12 : 0} /></span>
             <textarea className="ar-msg-sql" value={sql} onChange={e => editSql(e.target.value)} onKeyDown={onKey}
               spellCheck={false} aria-label="SQL query" rows={Math.min(12, Math.max(4, sql.split('\n').length + 1))} />
             <div className="ar-msg-foot">
@@ -61,7 +62,8 @@ export function ArchiveSignalView({
             </div>
           ) : result && result.columns && result.columns.length > 0 ? (
             <div className="ar-msg them">
-              <span className="ar-msg-who">DATABASE · {result.row_count} ROWS</span>
+              <span className="ar-hud-c tl" aria-hidden="true" /><span className="ar-hud-c br" aria-hidden="true" />
+              <span className="ar-msg-who"><Marker kind="diamond" tone="accent">database · {result.row_count} rows</Marker><span className="ar-hud-code">{result.time_ms} MS</span></span>
               <div className="ar-msg-table">
                 <table className="ar-table">
                   <thead><tr>{result.columns.map(c => <th key={c}>{c.toUpperCase()}</th>)}</tr></thead>
@@ -92,6 +94,7 @@ export function ArchiveSignalView({
       <aside className="ar-side">
         <section className="ar-panel ar-live" data-tour="signal-events">
           <div className="ar-sec-head">
+            <HudRing size={44} value={eventsOpen ? 1 : 0} spin={eventsOpen} />
             <LabelBlock n="C" label="LIVE EVENTS" />
             {eventsOpen && <span className="ar-live-on"><i />CONNECTED</span>}
           </div>

@@ -8,7 +8,7 @@ import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
 import { MediaMark } from '../../components/media-mark.jsx';
 import { isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
-import { Crops, DrawerPull, Hatch, LabelBlock, LineArt, Slant } from './ornaments.jsx';
+import { Crops, DrawerPull, Hatch, LabelBlock, Reticle, Slant } from './ornaments.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const stem = name => name.replace(/\.[^.]+$/, '');
@@ -69,7 +69,7 @@ export function ArchiveVaultView(props) {
 
         {vaultFolders.length === 0 ? (
           <div className="ar-cabinet-empty" data-tour="vault-folders">
-            <LineArt name="sleeping" width={170} />
+            <Reticle size={110} />
             <div>
               <div className="ar-slot-title">THE CABINET IS EMPTY</div>
               <p className="ar-micro">ADD A PLAYLIST TO KEEP IN SYNC, OR WATCH A FOLDER YOU ALREADY HAVE.</p>

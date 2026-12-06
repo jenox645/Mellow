@@ -1,4 +1,4 @@
-// Theme Archive's splash (the LoadingScreen slot): Mellow asleep, drawn on once along the slant, while the
+// Theme Archive's splash (the LoadingScreen slot): the flower girl, drawn on once along the slant, while the
 // two ink bands wait for the app. What it waits for is Classic's (useSplash: the floor, click to skip, the
 // server check, the 401 answer).
 'use strict';
@@ -38,7 +38,7 @@ export function ArchiveLoadingScreen({ onReady }) {
     <div className="ar-boot" onClick={skip} title="Click to skip">
       <div className="ar-boot-band"><span>MELLOWDLP</span><span>{appVersion ? 'v' + appVersion : 'STARTING'}</span></div>
       <div className="ar-boot-body">
-        <LineArt name="sleeping" height="min(62vh, 520px)" draw className="ar-boot-art" />
+        <LineArt name="flower" height="min(66vh, 560px)" draw className="ar-boot-art" />
         <div className="ar-boot-side">
           <div className="ar-boot-title">MELLOW<span>DLP</span></div>
           <div className="ar-boot-jp" lang="ja">起動中</div>

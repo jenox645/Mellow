@@ -320,7 +320,7 @@ shutil.copytree(GUI / "themes", STATIC / "themes", dirs_exist_ok=True,
 shutil.copy2(HERE / "assets" / "sleeping_mellow_vector.svg", STATIC / "themes" / "tactical" / "sleeping-mellow.svg")
 # The owner's line art for Archive (its splash, idle Feed and victory), drawn the same way
 (STATIC / "art").mkdir(exist_ok=True)
-for art in ("sleeping_mellow_vector.svg", "peace_mellow_vector.svg"):
+for art in ("sleeping_mellow_vector.svg", "peace_mellow_vector.svg", "flower_girl_vector.svg"):
     shutil.copy2(ASSETS / art, STATIC / "art" / art)
 print("  static/index.html, static/fonts/, static/themes/, static/art/ — OK")
 

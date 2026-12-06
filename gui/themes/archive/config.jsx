@@ -27,6 +27,8 @@ export function ArchiveConfigView(props) {
       sheet.current.querySelectorAll('[data-section]').forEach(el => {
         if (el.getBoundingClientRect().top <= top) id = el.dataset.section;
       });
+      // Scrolled to the end: the last section can't reach the top, but it is the one being read
+      if (root.scrollTop + root.clientHeight >= root.scrollHeight - 4) id = SECTIONS[SECTIONS.length - 1][0];
       setCurrent(id);
     };
     root.addEventListener('scroll', follow, { passive: true });
