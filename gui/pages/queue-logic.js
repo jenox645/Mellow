@@ -5,6 +5,7 @@
 
 import { API, cancelShownDownload } from '../lib/api.js';
 import { QUEUE_POLL_MS } from '../lib/constants.js';
+import { retryBody } from '../lib/downloads.js';
 
 export function useQueuePage(props) {
   const { dlState, showNotif, activeJobs, playlistItems, failedItems, syncPlan } = props;
@@ -58,7 +59,7 @@ export function useQueuePage(props) {
   // Same options and folder as the job it failed in (a plain /api/download
   // used the Feed defaults: an MP3 playlist's item came back as video)
   const retryItem = (item) => (item.jobId
-    ? API.post('/api/queue/' + encodeURIComponent(item.jobId) + '/retry', { url: item.url })
+    ? API.post('/api/queue/' + encodeURIComponent(item.jobId) + '/retry', retryBody(item))
       .catch(e => { if (e.status === 404) return API.post('/api/download', { url: item.url }); throw e; })
     : API.post('/api/download', { url: item.url }));
 
