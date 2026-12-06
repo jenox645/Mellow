@@ -1,7 +1,8 @@
 """A page's state lives in its hook (gui/pages/*-logic.js), so it must outlive what a theme swaps around it.
 
 - A theme switch that changes the PageFrame (Classic ↔ Tactical) moves the page instead of remounting it
-  (app.jsx's `PageSlot`): unsaved Config edits are still there.
+  (app.jsx's `PageSlot` moves the `.page-host` node): unsaved Config edits are still there, even in
+  Tactical's own Config view.
 - ✦ WRAPPED's results are page state too: an answer for a year that comes back after the card was closed
   and reopened must not replace the reopened card's.
 """
@@ -30,15 +31,16 @@ def test_a_theme_switch_that_changes_the_frame_keeps_unsaved_config_edits(page):
     page.locator(".nav-item", has_text=re.compile("config", re.I)).first.click()
     langs = page.locator("input[placeholder='en']")
     langs.fill("fr,de")                                             # typed, not saved
-    page.evaluate("document.querySelector('input[placeholder=\"en\"]').dataset.mark = 'same-node'")
+    page.evaluate("document.querySelector('.page-host').dataset.mark = 'same-node'")
 
     page.get_by_role("button", name="Theme: Tactical").click()      # Tactical has its own PageFrame
     expect(page.locator("html")).to_have_attribute("data-theme", "tactical")
     expect(page.locator(".tac-frame .content.active")).to_have_count(1)   # the page sits in Tactical's frame
     _wait_saved("ui_theme", "tactical")
+    # Tactical draws its own Config view, so the field is a new element; the edit is still there because
+    # the page (its hook) was moved into the new frame with the node that holds it, not mounted again
     expect(langs).to_have_value("fr,de")
-    # the very same element: moved into the new frame, not drawn again
-    assert page.evaluate("document.querySelector('input[placeholder=\"en\"]').dataset.mark") == "same-node"
+    assert page.evaluate("document.querySelector('.tac-frame .page-host').dataset.mark") == "same-node"
 
     page.get_by_role("button", name="Classic dark").click()         # and back to Classic's (no frame)
     expect(page.locator("html")).to_have_attribute("data-theme", "classic")

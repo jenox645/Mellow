@@ -195,6 +195,21 @@ def test_tactical_guide_lights_its_own_parts(page, downloads):
     _walk_guide(page, "vault_folder", {"vault-sync", "vault-sync-options", "vault-report"})
 
 
+def test_tactical_guide_walks_its_other_pages(page, downloads):
+    """GUIDE (G) on Tactical's own TRANSFER BOARD, INTEL, COMMS and SYSTEMS: every step lights Tactical's
+    part. Only the queue's manifest (jobs waiting) and sync plan (a sync reading its playlists) come and go
+    with the queue: those two may fall back to their note, everything else must be on screen."""
+    _tactical(page)
+    page.set_viewport_size({"width": 1440, "height": 900})
+    for key, tour, optional in (("2", "queue", ("queue-jobs", "sync-plan")), ("4", "analytics", ()),
+                                ("5", "signal", ()), ("6", "config", ())):
+        page.keyboard.press(key)
+        page.locator(f"[data-tour='{_tour_steps(tour, 'tactical')[0]['target']}']").first.wait_for()
+        page.wait_for_timeout(400)
+        absent = {t for t in optional if page.locator(f"[data-tour='{t}']").count() == 0}
+        _walk_guide(page, tour, absent)
+
+
 def test_tactical_index_dialogs_work_beside_an_open_bay(page, downloads, isolated_user_files):
     """The index stays beside an open bay, so its DUPES and + WATCH must still open their dialogs."""
     import json

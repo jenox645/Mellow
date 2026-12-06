@@ -13,16 +13,21 @@ import sys
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import yt_dlp
 
-from mellow import downloader, ffmpeg_watch  # noqa: F401  (downloader installs the watch)
+from mellow import downloader, ffmpeg_locate, ffmpeg_watch  # noqa: F401  (downloader installs the watch)
 
-SLEEPER = [sys.executable, "-c", "import time; time.sleep(30)"]
+# The processes are the interpreter itself: a venv's python.exe on Windows is a launcher
+# that runs the real one as a child, and stopping the launcher stops nothing
+PYTHON = getattr(sys, "_base_executable", None) or sys.executable
+SLEEPER = [PYTHON, "-c", "import time; time.sleep(30)"]
 CANCEL_AFTER_SECS = 0.4
 STOPPED_WITHIN_SECS = 3
-FFMPEG = shutil.which("ffmpeg")
+# What the app runs: a package manager's shim swapped for its ffmpeg (ffmpeg_locate)
+FFMPEG = shutil.which("ffmpeg") and ffmpeg_locate._real_executable(shutil.which("ffmpeg"))
 needs_ffmpeg = pytest.mark.skipif(not FFMPEG, reason="needs ffmpeg on PATH")
 
 
@@ -39,7 +44,7 @@ def test_yt_dlp_starts_its_download_and_postprocessing_processes_through_the_wat
 
 
 def test_outside_a_download_a_process_is_waited_for_as_usual():
-    with ffmpeg_watch.WatchedPopen([sys.executable, "-c", "print('hi')"], stdout=subprocess.PIPE) as proc:
+    with ffmpeg_watch.WatchedPopen([PYTHON, "-c", "print('hi')"], stdout=subprocess.PIPE) as proc:
         out, _ = proc.communicate()
     assert out.strip() == b"hi" and proc.returncode == 0
 
@@ -74,7 +79,7 @@ def test_a_process_that_ends_before_any_cancel_gives_its_output():
     cancel = threading.Event()
     with ffmpeg_watch.watching(cancel):
         out, _, code = ffmpeg_watch.WatchedPopen.run(
-            [sys.executable, "-c", "import time; time.sleep(0.6); print('done')"],
+            [PYTHON, "-c", "import time; time.sleep(0.6); print('done')"],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     assert out.strip() == "done" and code == 0
 
@@ -87,7 +92,7 @@ def test_each_thread_has_its_own_download():
     def other():
         with ffmpeg_watch.watching(theirs):
             result["out"] = ffmpeg_watch.WatchedPopen.run(
-                [sys.executable, "-c", "import time; time.sleep(1.2); print('ok')"],
+                [PYTHON, "-c", "import time; time.sleep(1.2); print('ok')"],
                 text=True, stdout=subprocess.PIPE)[0]
 
     t = threading.Thread(target=other)
@@ -176,3 +181,104 @@ def test_a_postprocessor_conversion_stops_on_cancel_and_drops_its_output(tmp_pat
     assert time.monotonic() - t0 < 1.0 + STOPPED_WITHIN_SECS
     assert not out.exists()
     assert src.exists()   # what it read stays
+
+
+# Counts to 40 in a file, a step every 50 ms (about 2 s when it isn't stopped)
+COUNTER = [PYTHON, "-c",
+           "import sys, time\nfor n in range(1, 41):\n"
+           "    open(sys.argv[1], 'w').write(str(n))\n    time.sleep(0.05)\nprint('done')"]
+
+
+def _count(path: Path) -> int:
+    try:
+        return int(path.read_text() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def test_pause_stops_a_process_where_it_is_and_resume_lets_it_finish(tmp_path):
+    """PAUSE during a clip: ffmpeg went on cutting while the page said PAUSED."""
+    count = tmp_path / "n"
+    cancel, pause = threading.Event(), threading.Event()
+    seen = []
+
+    def pause_a_while():
+        time.sleep(0.5)
+        pause.set()
+        time.sleep(0.6)                   # stopped at its next check (FFMPEG_WATCH_POLL_SECS)
+        seen.append(_count(count))
+        time.sleep(1.2)
+        seen.append(_count(count))
+        pause.clear()
+
+    t = threading.Thread(target=pause_a_while)
+    with ffmpeg_watch.watching(cancel, None, pause):
+        t.start()
+        out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
+    t.join(5)
+    assert code == 0 and out.strip() == "done"
+    assert 0 < seen[0] < 40, seen
+    assert seen[0] == seen[1], f"it went on while paused: {seen}"
+    assert _count(count) == 40
+
+
+def test_cancel_while_paused_kills_the_stopped_process():
+    cancel, pause = threading.Event(), threading.Event()
+    pause.set()
+    with ffmpeg_watch.watching(cancel, None, pause):
+        proc = ffmpeg_watch.DownloaderPopen(SLEEPER)
+        _cancel_soon(cancel, 0.8)
+        t0 = time.monotonic()
+        with pytest.raises(yt_dlp.utils.DownloadCancelled):
+            with proc:
+                proc.wait()
+    assert time.monotonic() - t0 < STOPPED_WITHIN_SECS
+    assert proc.poll() is not None
+
+
+def test_a_pause_outside_this_download_leaves_its_process_running(tmp_path):
+    """No pause_event (a direct call): the process isn't stopped by anyone's pause."""
+    count = tmp_path / "n"
+    downloader._pause_event.set()
+    try:
+        with ffmpeg_watch.watching(threading.Event()):
+            out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
+    finally:
+        downloader._pause_event.clear()
+    assert code == 0 and _count(count) == 40
+
+
+@pytest.fixture
+def quitting():
+    yield
+    ffmpeg_watch._releasing = False
+
+
+def test_quitting_while_paused_lets_the_suspended_process_go_on(tmp_path, quitting):
+    """Windows keeps a suspended child suspended after its parent exits, holding its
+    file open: the app releases every process PAUSE suspended when it quits."""
+    count = tmp_path / "n"
+    cancel, pause = threading.Event(), threading.Event()
+    pause.set()
+    seen = []
+
+    def quit_a_while_later():
+        time.sleep(1.0)                       # suspended at the first check, long before 40
+        seen.append(_count(count))
+        ffmpeg_watch.resume_all()
+
+    t = threading.Thread(target=quit_a_while_later)
+    with ffmpeg_watch.watching(cancel, None, pause):
+        t.start()
+        out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
+    t.join(5)
+    assert seen[0] < 40, seen
+    assert code == 0 and _count(count) == 40      # it went on although PAUSE was still on
+    assert not ffmpeg_watch._suspended
+
+
+def test_closing_the_app_releases_paused_downloads():
+    import main
+    with patch("mellow.session.stop_instance"), patch("mellow.ffmpeg_watch.resume_all") as release:
+        main._stop_instance()
+    release.assert_called_once()

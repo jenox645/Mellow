@@ -376,3 +376,21 @@ def test_the_step_names_a_second_video_with_its_id(tmp_path):
     assert pp.run(info)[1]["mellow_dup"] == info["mellow_dup"]
     _, fresh = pp.run({"id": "y"} | {"mellow_dup": None})
     assert fresh["mellow_dup"] == " [y]"
+
+
+def test_size_estimates_say_the_height_each_quality_really_gets():
+    """The owner's 10-hour video: 1080P picked, the file was 720p. Its best is
+    720p; the Feed must say so instead of promising 1080P."""
+    from unittest.mock import patch
+    top_720 = [f for f in _yt_like_formats() if f.get('height') != 1080]
+    with downloader.yt_dlp.YoutubeDL({'quiet': True}) as ydl, \
+            patch('mellow.downloader.find_ffmpeg', return_value='/usr/bin/ffmpeg'):
+        est = downloader._size_estimates(ydl, {'formats': top_720, 'duration': 300})
+        full = downloader._size_estimates(ydl, {'formats': _yt_like_formats(), 'duration': 300})
+        unsized = downloader._size_estimates(ydl, {'formats': [
+            {k: v for k, v in f.items() if not k.startswith('filesize')} for f in top_720]})
+    assert est['heights'] == {'best': 720, '4k': 720, '1080p': 720, '720p': 720, '480p': 360, '360p': 360}
+    assert est['video']['1080p'] == est['video']['720p'] == 33_000_000
+    assert full['heights']['1080p'] == 1080 and full['heights']['4k'] == 1080
+    # No sizes known: the heights are still worth knowing
+    assert unsized['heights']['1080p'] == 720 and unsized['video']['1080p'] is None
