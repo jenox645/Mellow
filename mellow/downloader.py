@@ -22,6 +22,7 @@ from .constants import (
     NAME_FIELD_MIN,
     NAME_FIELD_RESERVE,
     NAME_SUFFIX_RESERVE,
+    OWN_FILE_SLACK_SECS,
     PAUSE_POLL_SECS,
     SEARCH_QUERY_MAX_LEN,
     SEARCH_RESULTS,
@@ -462,19 +463,38 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
     finds it already there.
     """
 
+    def __init__(self, downloader=None, own_since: float | None = None):
+        super().__init__(downloader)
+        # A resumed job: files it made before the app stopped are its own (own_files_since)
+        self._own_since = own_since
+
     def run(self, info):
         if info.get(DUP_FIELD) is None:
             info[DUP_FIELD] = ""
             vid = str(info.get("id") or "")
-            if vid and _name_taken_by_another(Path(self._downloader.prepare_filename(info)), info):
+            if vid and _name_taken_by_another(Path(self._downloader.prepare_filename(info)), info,
+                                              self._own_since):
                 info[DUP_FIELD] = f" [{vid[:DUP_ID_MAX_CHARS]}]"
                 self.to_screen(f"another video already has this name: saving as ...{info[DUP_FIELD]}")
         return [], info
 
 
-def _name_taken_by_another(path: Path, info: dict) -> bool:
+def own_files_since(opts: dict) -> float | None:
+    """A job restored after the app stopped: when it first started (jobs sets
+    both), else None."""
+    started = opts.get("started_at")
+    return float(started) if opts.get("resumed") and isinstance(started, (int, float)) else None
+
+
+def _name_taken_by_another(path: Path, info: dict, own_since: float | None = None) -> bool:
     """Whether a media file named like `path` (any media extension: audio is
-    converted, video merged) is there and isn't this video's."""
+    converted, video merged) is there and isn't this video's.
+
+    own_since (a resumed job's first start): an unrecorded file made after it is
+    this job's own, left by the run the app stopped in (the downloaded video an
+    audio conversion hadn't finished): yt-dlp carries on from it. Taken for
+    another video's, the item was downloaded again under " [<id>]", the leftover
+    staying next to it."""
     stem = path.name[:-len(path.suffix)] if path.suffix else path.name
     vid = str(info.get("id") or "")
     urls = {u for u in (info.get("webpage_url"), info.get("original_url")) if u}
@@ -483,17 +503,30 @@ def _name_taken_by_another(path: Path, info: dict) -> bool:
         if not existing.is_file():
             continue
         sources = analytics.sources_of(str(existing))
-        if not any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources):
-            return True
+        if any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources):
+            continue
+        if not sources and own_since is not None and _made_at(existing) >= own_since - OWN_FILE_SLACK_SECS:
+            continue
+        return True
     return False
 
 
-class _ExtractAudioNormalized(yt_dlp.postprocessor.FFmpegExtractAudioPP):
-    """FFmpegExtractAudio that also evens out loudness (EBU R128, LOUDNORM_FILTER).
+def _made_at(path: Path) -> float:
+    """When a file was made. Not its mtime: yt-dlp sets that to the server's
+    Last-Modified. Windows' st_birthtime; elsewhere st_ctime (the last rename or
+    utime, which is later still)."""
+    st = path.stat()
+    return getattr(st, "st_birthtime", None) or st.st_ctime
 
-    The filter rides on the conversion itself, so a converted file is encoded
-    once. Where yt-dlp would only copy the stream (already in the target
-    format) it is re-encoded with its own codec instead.
+
+class _ExtractAudioWhole(yt_dlp.postprocessor.FFmpegExtractAudioPP):
+    """FFmpegExtractAudio that writes its file whole or not at all.
+
+    yt-dlp's has ffmpeg write the final name ("Song.mp3") from the start: a run
+    stopped mid-conversion (the app killed, the power cut) left a cut-short
+    "Song.mp3" that looked finished. ffmpeg writes "Song.temp.mp3" here (the
+    extension picks the format), renamed once it ends; a failed or stopped
+    conversion removes it, and the next run overwrites one a power cut left.
     """
 
     @classmethod
@@ -502,10 +535,30 @@ class _ExtractAudioNormalized(yt_dlp.postprocessor.FFmpegExtractAudioPP):
         pps = ydl._pps["post_process"]
         for i, pp in enumerate(pps):
             if type(pp) is yt_dlp.postprocessor.FFmpegExtractAudioPP:
-                new = cls(ydl, preferredcodec=pp.mapping, preferredquality=pp._preferredquality)
-                pps[i] = new
+                pps[i] = cls(ydl, preferredcodec=pp.mapping, preferredquality=pp._preferredquality)
                 return True
         return False
+
+    def run_ffmpeg(self, path, out_path, codec, more_opts):
+        temp = yt_dlp.utils.prepend_extension(out_path, "temp")
+        try:
+            super().run_ffmpeg(path, temp, codec, more_opts)
+        except BaseException:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+            raise
+        os.replace(temp, out_path)
+
+
+class _ExtractAudioNormalized(_ExtractAudioWhole):
+    """FFmpegExtractAudio that also evens out loudness (EBU R128, LOUDNORM_FILTER).
+
+    The filter rides on the conversion itself, so a converted file is encoded
+    once. Where yt-dlp would only copy the stream (already in the target
+    format) it is re-encoded with its own codec instead.
+    """
 
     def _encoder_args(self, ext: str) -> tuple[str | None, list[str]]:
         codec = _AUDIO_ENCODERS.get(ext)
@@ -1238,20 +1291,24 @@ class _ItemHistoryPP(yt_dlp.postprocessor.PostProcessor):
 def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bool,
              speed_tracker: dict, logger: _GeoBlockLogger | None,
              tag_music: bool = False, record_item: Callable[[dict], None] | None = None,
-             current_item: dict | None = None) -> dict | None:
+             current_item: dict | None = None,
+             own_since: float | None = None) -> dict | None:
     """Run yt-dlp for one download; raises DownloadError when nothing could be had."""
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         if current_item is not None:
             ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
         if record_item:
             ydl.add_post_processor(_ItemHistoryPP(ydl, record_item), when="after_video")
-        if normalize_audio and not _ExtractAudioNormalized.replacing(ydl):
-            log.warning("normalize_audio: no audio extraction step to attach to")
+        if normalize_audio:
+            if not _ExtractAudioNormalized.replacing(ydl):
+                log.warning("normalize_audio: no audio extraction step to attach to")
+        else:
+            _ExtractAudioWhole.replacing(ydl)
         if tag_music:
             # Album, track and artist for FFmpegMetadata, decided per item
             ydl.add_post_processor(music_tags.MusicTagsPP(ydl), when="pre_process")
         if DUP_FIELD in str(ydl.params.get("outtmpl")):
-            ydl.add_post_processor(_UniqueNamePP(ydl), when="video")
+            ydl.add_post_processor(_UniqueNamePP(ydl, own_since), when="video")
         if embed_thumb:
             # Added last so it runs after audio extraction and metadata
             ydl.add_post_processor(
@@ -1405,7 +1462,8 @@ def _download_video(
                 progress_cb, library_id, speed_tracker, current_item), pause_event):
             info = _run_ydl(url, ydl_opts, normalize_audio=normalize_audio, embed_thumb=embed_thumb,
                             speed_tracker=speed_tracker, logger=logger, tag_music=tag_music,
-                            record_item=_record_item, current_item=current_item)
+                            record_item=_record_item, current_item=current_item,
+                            own_since=own_files_since(opts))
         saved = _saved_file(info)
         if "download_ranges" in ydl_opts and saved["path"] and Path(saved["path"]).is_file() \
                 and saved["size"] < EMPTY_CLIP_MAX_BYTES:

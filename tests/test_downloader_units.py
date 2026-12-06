@@ -1,4 +1,5 @@
-from unittest.mock import MagicMock
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -363,6 +364,66 @@ def test_a_name_is_taken_only_by_another_video_s_file(tmp_path):
                                "status": "success", "file_path": str(tmp_path / "Outro.mp4")})
     (tmp_path / "Outro.mp4").write_bytes(b"x")
     assert not downloader._name_taken_by_another(tmp_path / "Outro.mp4", {"id": "ccccccccccc"})
+
+
+def test_a_resumed_job_knows_the_files_it_made_before_the_app_stopped(tmp_path):
+    """The video an audio conversion hadn't finished when the app was killed: the resumed
+    job's own (made after its first start, unknown to the history), not another video's."""
+    import time
+
+    from mellow import analytics
+    planned = tmp_path / "Intro.webm"
+    info = {"id": "bbbbbbbbbbb"}
+    started = time.time()
+    (tmp_path / "Intro.mp4").write_bytes(b"x")
+    assert downloader._name_taken_by_another(planned, info)                       # a fresh job: not ours
+    assert not downloader._name_taken_by_another(planned, info, own_since=started)  # resumed: its own
+    # Older than the job's first start: someone else's
+    assert downloader._name_taken_by_another(planned, info, own_since=started + 60)
+    # Recorded as another video's: never its own
+    analytics.record_download({"url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "title": "Intro",
+                               "status": "success", "file_path": str(tmp_path / "Intro.mp4"),
+                               "video_id": "aaaaaaaaaaa"})
+    assert downloader._name_taken_by_another(planned, info, own_since=started)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_audio_conversion_writes_its_file_whole_or_not_at_all(tmp_path, fails):
+    """ffmpeg writes "<name>.temp.<ext>", renamed when it ends: stopped halfway, the final
+    name never holds a cut-short file."""
+    import yt_dlp
+    seen = []
+
+    def fake_ffmpeg(self, path, out_path, codec, more_opts):
+        seen.append(out_path)
+        Path(out_path).write_bytes(b"half")
+        if fails:
+            raise yt_dlp.utils.PostProcessingError("ffmpeg died")
+        Path(out_path).write_bytes(b"whole")
+
+    pp = downloader._ExtractAudioWhole(None, preferredcodec="mp3")
+    tmp_path = tmp_path / "music"
+    tmp_path.mkdir()
+    target = tmp_path / "Song.mp3"
+    with patch.object(yt_dlp.postprocessor.FFmpegExtractAudioPP, "run_ffmpeg", fake_ffmpeg):
+        if fails:
+            with pytest.raises(yt_dlp.utils.PostProcessingError):
+                pp.run_ffmpeg(str(tmp_path / "Song.webm"), str(target), "libmp3lame", [])
+        else:
+            pp.run_ffmpeg(str(tmp_path / "Song.webm"), str(target), "libmp3lame", [])
+    assert seen == [str(tmp_path / "Song.temp.mp3")]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ([] if fails else ["Song.mp3"])
+    if not fails:
+        assert target.read_bytes() == b"whole"
+
+
+def test_every_audio_download_converts_whole(tmp_path):
+    """Normalize Volume or not, the extraction step is a whole-file one."""
+    import yt_dlp
+    for normalize, kind in ((False, downloader._ExtractAudioWhole), (True, downloader._ExtractAudioNormalized)):
+        ydl = yt_dlp.YoutubeDL({"quiet": True, "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3"}]})
+        assert (downloader._ExtractAudioNormalized if normalize else downloader._ExtractAudioWhole).replacing(ydl)
+        assert [type(pp) for pp in ydl._pps["post_process"]] == [kind]
 
 
 def test_the_step_names_a_second_video_with_its_id(tmp_path):
