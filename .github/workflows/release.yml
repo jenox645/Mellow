@@ -259,7 +259,9 @@ jobs:
           set -euo pipefail
           deb=$(ls dist/tauri/*.deb); rpm_file=$(ls dist/tauri/*.rpm)
           dpkg-deb --info "$deb"
-          dpkg-deb --contents "$deb" | grep -q '/backend/mellowdlp-backend$' || { echo "::error::no backend in the deb"; exit 1; }
+          # Read whole first: grep -q stops at the first match and dpkg-deb's tar then fails on the closed pipe
+          deb_files=$(dpkg-deb --contents "$deb")
+          grep -q '/backend/mellowdlp-backend$' <<< "$deb_files" || { echo "::error::no backend in the deb"; exit 1; }
           requires=$(rpm -qpR "$rpm_file"); files=$(rpm -qpl "$rpm_file")
           for dep in webkit2gtk4.1 libayatana-appindicator-gtk3 gstreamer1-plugins-base gstreamer1-plugins-good; do
             grep -qx "$dep" <<< "$requires" || { echo "::error::the rpm doesn't require $dep"; exit 1; }
