@@ -8,6 +8,7 @@
 // signal and config); Classic's views (ClassicFeedView, ClassicQueueView…) show how.
 import { Sidebar, TopBar, StatusBar } from '../components/chrome.jsx';
 import { LoadingScreen } from '../components/loading.jsx';
+import { VictoryOverlay } from '../components/victory.jsx';
 import { ClassicFeedView } from '../pages/feed.jsx';
 import { ClassicQueueView } from '../pages/queue.jsx';
 import { ClassicVaultView } from '../pages/vault.jsx';
@@ -20,6 +21,15 @@ import { TacticalSidebar, TacticalTopBar, TacticalStatusBar, TacticalPageFrame }
 import { TacticalLoadingScreen } from './tactical/splash.jsx';
 import { TacticalFeedView } from './tactical/feed.jsx';
 import { TacticalVaultView } from './tactical/vault.jsx';
+import { ArchiveSidebar, ArchiveTopBar, ArchiveStatusBar, ArchivePageFrame } from './archive/chrome.jsx';
+import { ArchiveLoadingScreen } from './archive/splash.jsx';
+import { ArchiveFeedView } from './archive/feed.jsx';
+import { ArchiveVaultView } from './archive/vault.jsx';
+import { ArchiveQueueView } from './archive/queue.jsx';
+import { ArchiveAnalyticsView } from './archive/analytics.jsx';
+import { ArchiveSignalView } from './archive/signal.jsx';
+import { ArchiveConfigView } from './archive/config.jsx';
+import { ArchiveVictory } from './archive/victory.jsx';
 
 // Classic's frame around the current page: nothing (a theme can add a header, rails, a backdrop)
 function PageFrame({ children }) {
@@ -27,7 +37,7 @@ function PageFrame({ children }) {
 }
 
 export const DEFAULT_SLOTS = {
-  Sidebar, TopBar, StatusBar, LoadingScreen, PageFrame,
+  Sidebar, TopBar, StatusBar, LoadingScreen, PageFrame, Victory: VictoryOverlay,
   pages: {
     feed: ClassicFeedView, queue: ClassicQueueView, vault: ClassicVaultView, analytics: ClassicAnalyticsView,
     signal: ClassicSignalView, config: ClassicConfigView,
@@ -35,6 +45,14 @@ export const DEFAULT_SLOTS = {
 };
 
 export const THEME_SLOTS = {
+  archive: {
+    Sidebar: ArchiveSidebar, TopBar: ArchiveTopBar, StatusBar: ArchiveStatusBar,
+    LoadingScreen: ArchiveLoadingScreen, PageFrame: ArchivePageFrame, Victory: ArchiveVictory,
+    pages: {
+      feed: ArchiveFeedView, queue: ArchiveQueueView, vault: ArchiveVaultView, analytics: ArchiveAnalyticsView,
+      signal: ArchiveSignalView, config: ArchiveConfigView,
+    },
+  },
   tactical: {
     Sidebar: TacticalSidebar, TopBar: TacticalTopBar, StatusBar: TacticalStatusBar,
     LoadingScreen: TacticalLoadingScreen, PageFrame: TacticalPageFrame,

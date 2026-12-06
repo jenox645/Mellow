@@ -94,7 +94,7 @@ export const AUDIO_QUALITIES = [['best', 'BEST'], ['320', '320K'], ['256', '256K
 export const THEMES = [
   { id: 'classic', name: 'Classic', swatches: ['#07090F', '#0C1118', '#D8ECF5', '#00D8FF', '#F9A900'] },
   { id: 'classic-light', name: 'Classic Light', swatches: ['#ECEEF1', '#FFFFFF', '#14171C', '#185FCF', '#995500'] },
-  { id: 'archive', name: 'Archive', swatches: ['#F3F8FD', '#FFFFFF', '#1B2A4A', '#2E9BFF', '#FFD43B'] },
+  { id: 'archive', name: 'Archive', swatches: ['#F6F8FB', '#FFFFFF', '#141C33', '#D41F6B', '#4A5675'] },
   { id: 'tactical', name: 'Tactical', swatches: ['#0D0E10', '#141619', '#E9E7E1', '#FF5A1F', '#D2C7A8'] },
 ];
 // Two versions of one theme: Config → APPEARANCE shows them as one card with a Dark / Light switch
@@ -109,6 +109,10 @@ export const TACTICAL_DISK_SEGMENTS = 10;      // the telemetry strip's disk gau
 export const TACTICAL_SPEED_TRACE_SAMPLES = 48; // the Intake's transfer trace, one per progress event
 export const TACTICAL_SPLASH_SEGMENTS = 24;    // the boot splash's bar…
 export const TACTICAL_SPLASH_STEP_MS = 40;     // …lights one segment after the other
+// Theme Archive's window (gui/themes/archive/)
+export const ARCHIVE_SPARK_POINTS = 40;        // the bulletin strip's speed line, newest samples
+export const ARCHIVE_DISK_LOG_RANGE = [9, 12]; // its disk gauge: log10(bytes free), 1 GB → 1 TB
+export const ARCHIVE_COUNT_ROLL_MS = 900;      // the victory's item count rolling up
 
 // Error patterns that usually mean yt-dlp is outdated
 export const BREAKAGE_RE = /unable to extract|unsupported url|extractor|sign in to confirm|http error 403/i;
