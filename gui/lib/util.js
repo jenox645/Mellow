@@ -135,6 +135,20 @@ export function estimateDownloadBytes(info, { mode, quality, audioFmt, audioQual
   return bytes;
 }
 
+const QUALITY_HEIGHTS = { '4k': 2160, '1080p': 1080, '720p': 720, '480p': 480, '360p': 360 };
+
+// The quality a single video's download really gets: 1080P on a video whose
+// best is 720p saves 720p (/api/info's size_estimates.heights). {label, note}:
+// note says why when it isn't what was picked
+export function savedQuality(info, quality) {
+  const label = (quality || '').toUpperCase();
+  const heights = info && !info.is_playlist && info.size_estimates && info.size_estimates.heights;
+  const got = heights && heights[quality];
+  const asked = QUALITY_HEIGHTS[quality];
+  if (!got || !asked || got >= asked) return { label, note: null };
+  return { label: got >= 2160 ? '4K' : got + 'P', note: label + ' picked: this video\'s best is ' + got + 'p' };
+}
+
 // Playlist positions as yt-dlp's playlist_items wants them: [1,2,3,5,8,9] → "1-3,5,8-9"
 export function idxRanges(indexes) {
   const sorted = [...new Set(indexes)].sort((a, b) => a - b);
@@ -238,6 +252,7 @@ export function applyTheme(id) {
 export function themeCards(current) {
   const cards = [];
   for (const t of THEMES) {
+    if (t.hidden && t.id !== current) continue;
     const pair = THEME_PAIRS.find(p => p.dark === t.id || p.light === t.id) || null;
     if (pair && t.id !== pair.dark) continue;
     const shown = pair && current === pair.light ? THEMES.find(x => x.id === pair.light) : t;

@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 import yt_dlp
 
-from . import analytics, errors, ffmpeg_watch, js_runtime, music_tags, throttle
+from . import analytics, errors, ffmpeg_locate, ffmpeg_watch, js_runtime, music_tags, throttle
 from .constants import (
     AUDIO_FORMATS,
     FILENAME_MAX,
@@ -815,7 +815,9 @@ def _build_ydl_opts(url: str, out_dir: Path, opts: dict, *, ffmpeg: str | None,
     _apply_cookie_opts(ydl_opts, opts)
     _apply_network_opts(ydl_opts, opts)
     _apply_tuning_opts(ydl_opts, opts)
-    _apply_ranges(ydl_opts, chapters, start_time, end_time)
+    _apply_ranges(ydl_opts, chapters, start_time, end_time,
+                  exact_cuts=bool(trimmed and ffmpeg) and _exact_cuts(
+                      ffmpeg, want_audio, _opt_str(opts, "container", "mp4").lower(), warn))
     _apply_playlist_opts(ydl_opts, opts, url)
     return ydl_opts, warning
 
@@ -1016,7 +1018,8 @@ def _apply_tuning_opts(ydl_opts: dict, opts: dict) -> None:
         ydl_opts["retries"] = retries
 
 
-def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_time: str) -> None:
+def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_time: str,
+                  exact_cuts: bool = True) -> None:
     """Download only the chosen chapters, or the clip between start and end."""
     if chapters:
         ydl_opts["download_ranges"] = _chapter_ranges(chapters)
@@ -1025,7 +1028,35 @@ def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_tim
             None, [_clip_range(start_time, end_time)])
     else:
         return
-    ydl_opts["force_keyframes_at_cuts"] = True
+    if exact_cuts:
+        ydl_opts["force_keyframes_at_cuts"] = True
+
+
+# Containers whose default video encoder is libx264 when the build has it
+_X264_CONTAINERS = ("mp4", "mkv")
+
+
+def _exact_cuts(ffmpeg: str, want_audio: bool, container: str,
+                warn: Callable[[str, str], None]) -> bool:
+    """Whether a clip is cut exactly (force_keyframes_at_cuts).
+
+    That makes ffmpeg re-encode the whole clip with the container's default
+    encoder, which is only right when that is libx264: webm's is libvpx-vp9
+    (an hour for a 10-minute 1080p clip), and a build without libx264
+    (Fedora's ffmpeg-free) falls back to MPEG-4 Part 2 at 200 kb/s. Audio
+    needs none: its frames are a few milliseconds, so a plain cut is exact and
+    the conversion encodes once instead of twice.
+    """
+    if want_audio:
+        return False
+    found = ffmpeg_locate.encoders(ffmpeg)
+    if container in _X264_CONTAINERS and (found is None or "libx264" in found):
+        return True
+    why = ("re-encoding to WebM would take many times the clip's length" if container == "webm"
+           else "this ffmpeg has no H.264 encoder (libx264) to re-encode it with")
+    warn("clip_keyframes", f"The clip is cut at the video's keyframes, so it can start a few seconds "
+                           f"before the time you set: {why}. Its picture is the original's.")
+    return False
 
 
 def _is_playlist_like(opts: dict, url: str) -> bool:
@@ -1355,7 +1386,7 @@ def _download_video(
     try:
         # yt-dlp's ffmpeg (a clip, a merge, a conversion) stops on CANCEL too
         with ffmpeg_watch.watching(cancel_event, _make_ffmpeg_progress(
-                progress_cb, library_id, speed_tracker, current_item)):
+                progress_cb, library_id, speed_tracker, current_item), pause_event):
             info = _run_ydl(url, ydl_opts, normalize_audio=normalize_audio, embed_thumb=embed_thumb,
                             speed_tracker=speed_tracker, logger=logger, tag_music=tag_music,
                             record_item=_record_item, current_item=current_item)
@@ -1597,22 +1628,26 @@ def _size_estimates(ydl: yt_dlp.YoutubeDL, info: dict) -> dict | None:
         return None
     ffmpeg = find_ffmpeg()
 
-    def size_of(spec: str) -> int | None:
+    def pick(spec: str) -> dict | None:
         try:
             chosen = ydl._select_formats(formats, ydl.build_format_selector(spec))
         except Exception:
             return None
-        if not chosen:
-            return None
-        size = chosen[0].get("filesize") or chosen[0].get("filesize_approx")
+        return chosen[0] if chosen else None
+
+    def size_of(fmt: dict | None) -> int | None:
+        size = fmt and (fmt.get("filesize") or fmt.get("filesize_approx"))
         return int(size) if size else None
 
-    video = {q: size_of(_merged_format(q, "mp4")[0] if ffmpeg else _single_file_format(q))
-             for q in QUALITY_MAP}
-    audio = size_of("bestaudio/best" if ffmpeg else NO_FFMPEG_AUDIO_FORMAT)
-    if not any(video.values()) and not audio:
+    picked = {q: pick(_merged_format(q, "mp4")[0] if ffmpeg else _single_file_format(q)) for q in QUALITY_MAP}
+    video = {q: size_of(f) for q, f in picked.items()}
+    audio = size_of(pick("bestaudio/best" if ffmpeg else NO_FFMPEG_AUDIO_FORMAT))
+    # The height each choice really gets: 1080P on a video whose best is 720p
+    # saves 720p, and the Feed says so instead of promising 1080P
+    heights = {q: _safe_int(f.get("height")) for q, f in picked.items() if f and _safe_int(f.get("height"))}
+    if not any(video.values()) and not audio and not heights:
         return None
-    return {"video": video, "audio": audio}
+    return {"video": video, "audio": audio, "heights": heights}
 
 
 def get_playlist_items(url: str, cookie_opts: dict | None = None) -> list[dict]:

@@ -11,6 +11,7 @@ import {
   TACTICAL_GAUGE_SEGMENTS as GAUGE_SEGMENTS, TACTICAL_RAIL_GRAPH_BARS as RAIL_GRAPH_BARS,
   TACTICAL_RAIL_GRAPH_H as RAIL_GRAPH_H, TACTICAL_DISK_SEGMENTS as DISK_SEGMENTS,
 } from '../../lib/constants.js';
+import { usePreloadedVictoryArt } from './victory.jsx';
 
 // The six sections, in the order of the 1–6 keys. `role` is what the command bar calls the page.
 const PAGES = [
@@ -68,7 +69,6 @@ export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, 
   return (
     <>
       <header className={'tac-head' + (lit ? ' live' : '')}>
-        <div className="tac-head-scan" aria-hidden="true" />
         <div className="tac-brand">
           <img src="assets/mellow.ico" className="tac-brand-img" alt="" onError={(e) => { e.target.style.display = 'none'; }} />
           <div className="tac-brand-text">
@@ -182,6 +182,7 @@ export function TacticalTopBar({ page, onGuide }) {
 
 // The PageFrame slot: the page sits in a bracketed frame; a line sweeps it when the section changes
 export function TacticalPageFrame({ page, children }) {
+  usePreloadedVictoryArt();
   return (
     <div className="tac-frame" data-page={page}>
       {children}
