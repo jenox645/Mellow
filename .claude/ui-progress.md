@@ -67,15 +67,16 @@ Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused anim
 Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
 SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
 
-## Studio #148 (in progress 2026-12-06 07:00 UTC; draft, branch `ui/78-studio`, stacked on `ui/71-archive-v2`, merged in at 0d8b73b)
+## Studio #148 (evidence done 2026-12-06 07:10 UTC; ready for review, branch `ui/78-studio`, stacked on `ui/71-archive-v2`, merged in at 0d8b73b)
 - [x] Config contents follow to the last section at the bottom; empty states (Feed blank, Library empty) are
       blank layout sheets (`BlankSheet` in ornaments.jsx, `.st-void*`): line art only in splash + victory (f9c61ee)
 - [x] Feed: ENTER in the same moment as a link edit downloaded the old analysis (shared logic, e5a5344, +browser
       test in test_analyze.py); theme_shots.py hit it in Studio every time. All 18 Studio screens now render.
 - [x] tests/browser/test_studio.py: Config contents to the end, blank sheets, GUIDE walk (3 pass). Browser run
       here: page_views/page_state/analyze/tactical all pass, test_ui's 6 known local failures only (no mutagen)
-- [ ] gallery artifact for #148 (like Tactical's/Archive's), motion strips (splash, victory), slop check +
-      critique, Classic diff, PR body (model/effort at the top), push
+- [x] gallery https://claude.ai/artifact/ANKe1KnCAHQZjfmASJkozq (every screen, splash + victory strips, checks);
+      victory 60 fps; Classic diff vs main: only the theme picker's Studio card, clock, time-based demo data;
+      PR body has the evidence; marked ready for review. Next: watch #148 CI; the owner's review.
 
 ## How to work (what this session learned)
 - Shots: `python build_setup.py --frontend-only`, then `python scripts/theme_shots.py <theme> <out>`
