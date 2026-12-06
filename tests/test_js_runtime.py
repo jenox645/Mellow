@@ -218,3 +218,66 @@ def test_a_download_without_them_keeps_the_apps_own(tmp_path):
     import yt_dlp_ejs
     _zipapp(tmp_path / "o.zip", "2099.01.01")
     assert _run(tmp_path / "o.zip") == ["2099.01.01", yt_dlp_ejs.version, "bundled"]
+
+
+# ── An engine its installer put off PATH ──────────────────────────────────────
+# A desktop launcher (GNOME, KDE, the macOS Finder) starts MellowDLP without
+# the shell's PATH: nvm, Volta, fnm, Deno's and Bun's installers add their
+# folders in ~/.bashrc or ~/.zshrc, and Homebrew's /opt/homebrew/bin isn't on a
+# macOS app's PATH. yt-dlp only looks for the bare name on PATH, so such an
+# engine was never found: no challenge solving, fewer formats.
+
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="POSIX shell scripts stand in for the engines")
+
+
+def _fake_engine(path: Path, version: str) -> Path:
+    """An executable that answers --version like the real one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"#!/bin/sh\necho {version}\n")
+    path.chmod(0o755)
+    return path
+
+
+@pytest.fixture
+def bare_home(tmp_path, monkeypatch):
+    """A home folder, and no engine on PATH or in the shared folders."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(js_runtime.shutil, "which", lambda name, *a, **k: None)
+    monkeypatch.setattr(js_runtime, "_SHARED_DIRS", ())
+    return tmp_path
+
+
+@posix_only
+def test_node_from_nvm_is_given_to_yt_dlp_by_path(bare_home):
+    _fake_engine(bare_home / ".nvm/versions/node/v9.11.2/bin/node", "v9.11.2")
+    newest = _fake_engine(bare_home / ".nvm/versions/node/v22.11.0/bin/node", "v22.11.0")
+    _fake_engine(bare_home / ".nvm/versions/node/v20.18.1/bin/node", "v20.18.1")
+    assert js_runtime.ytdlp_opts()["node"] == {"path": str(newest)}       # v22, not "v9" by name
+    engine = js_runtime.found()           # yt-dlp's own Node class, asked with that path
+    assert (engine["name"], engine["version"], engine["path"], engine["supported"]) == \
+        ("node", "22.11.0", str(newest), True)
+
+
+@posix_only
+@pytest.mark.parametrize("name, where, version", [
+    ("deno", ".deno/bin/deno", "deno 2.5.0"),
+    ("bun", ".bun/bin/bun", "1.3.0"),
+    ("node", ".volta/bin/node", "v22.11.0"),
+])
+def test_each_installers_own_folder(bare_home, name, where, version):
+    exe = _fake_engine(bare_home / where, version)
+    assert js_runtime.ytdlp_opts()[name] == {"path": str(exe)}
+    with yt_dlp.YoutubeDL({"quiet": True, "js_runtimes": js_runtime.ytdlp_opts()}) as ydl:
+        assert ydl._js_runtimes[name].info.path == str(exe)
+
+
+@posix_only
+def test_an_engine_on_path_is_left_to_yt_dlp(bare_home, monkeypatch):
+    _fake_engine(bare_home / ".deno/bin/deno", "deno 2.5.0")
+    monkeypatch.setattr(js_runtime.shutil, "which", lambda name, *a, **k: f"/usr/bin/{name}")
+    assert js_runtime.ytdlp_opts() == {name: {} for name in js_runtime.ENGINES}
+
+
+@posix_only
+def test_nothing_anywhere_is_still_nothing(bare_home):
+    assert js_runtime.ytdlp_opts() == {name: {} for name in js_runtime.ENGINES}

@@ -102,6 +102,9 @@ HISTORY_MAX_AGE_DAYS: int = 36500     # DELETE /api/history older_than_days: at 
 # moves with the clock)
 STATS_CACHE_SECS: float = 60
 PAUSE_POLL_SECS: float = 0.2         # progress-hook pause loop cadence
+# A clip smaller than this holds no media, only a container's header (262 bytes
+# for an mp4 cut after the video's end)
+EMPTY_CLIP_MAX_BYTES: int = 1024
 # The ffmpeg (and aria2c…) processes yt-dlp runs for a download (ffmpeg_watch.py):
 # how often a cancel is looked for, and a clip's progress reported
 FFMPEG_WATCH_POLL_SECS: float = 0.25
@@ -173,6 +176,7 @@ LOW_DISK_WARN_BYTES: int = 2 * 1024 ** 3  # warn when output drive has < 2 GB fr
 FILENAME_MAX: int = 255              # one file name: bytes on Linux and macOS, characters on Windows
 WINDOWS_MAX_PATH: int = 259          # a whole path without long-path support (260 with the NUL)
 NAME_SUFFIX_RESERVE: int = 48        # what yt-dlp adds while working: .f<format>, .temp, .part, .en.vtt…
+OWN_FILE_SLACK_SECS: float = 2.0     # a resumed job's own leftover was made at most this long before its first start (clock steps)
 NAME_FIELD_RESERVE: int = 24         # any other field (an [id], a date) as it will be expanded
 NAME_FIELD_MIN: int = 32             # never cut a title shorter than this (bytes or characters)
 HELPER_START_CHECK_SECS: float = 0.5  # keep awake: a helper still running after this has its block
