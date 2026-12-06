@@ -96,6 +96,12 @@ def _launch_page_uri(url: str, secret: bytes | None = None, port: int | None = N
 
 def _stop_instance() -> None:
     session.stop_instance()
+    # A download PAUSE suspended mustn't stay suspended after the app (Windows
+    # keeps it so, holding its file). Never imported here: it imports yt_dlp,
+    # which must wait for ytdlp_update.activate_overlay()
+    watch = sys.modules.get("mellow.ffmpeg_watch")
+    if watch is not None:
+        watch.resume_all()
 
 
 def main() -> None:
