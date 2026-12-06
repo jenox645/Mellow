@@ -43,11 +43,13 @@ D. [x] Queue view: a transfer board / manifest with per-job instruments; pending
 E. [x] Analytics view: its own layout (instruments, readouts, history browser, WRAPPED).
 F. [x] Signal view: its own arrangement. G. [x] Config view: a dense settings console (CONFIG_SECTIONS), scroll-spy
        with the bottom fix.
-H. [ ] Buttons from scratch, custom scrollbars/sliders, Gundam/Japanese sci-fi HUD micro-elements.
+H. [x] Console keys (lamp + tick ruler + hatch when locked), scale scrollbars (rail ticks, ribbed thumb), lamp
+       checkboxes, OFF/ON key switch, drawn select chevrons (af3360c). Check with scratchpad/tac_controls.py (shows scrollbars).
 I. [x] Intake (feed.jsx) (main already had them): add clip start/end and chapter controls (hook: startTime/setStartTime/endTime/
        setEndTime, videoChapters/chapterSel/toggleChapter/chooseAllChapters/chooseNoChapters).
-J. [ ] data-tour targets on every new view (tests/browser/test_tactical.py walks the GUIDE; THEME_STEPS for
-       words), shots of every screen, FPS of the victory, PR "Closes #112" with model/effort at the top.
+J. [x] GUIDE walk of queue/analytics/signal/config (824553c, passes; run with PYTHONUTF8=1 on this Windows),
+       FPS in the PR, PR #175 opened (base ui/71-archive-v2). Left: a screenshot gallery comment on #175, the
+       full browser suite (CI).
 Done (pushed to ui/112-tactical): 6c834d0 splash (big military Mellow scanned in once: two passes, scan edge,
 lock-on, leader to her tag; bigger console; owner asked "the svg is too small, make a bigger splash screen"),
 Queue TRANSFER BOARD; 8e3e632 Analytics INTEL (ring + 8 readouts, LED day columns, hour dial, payload arcs,
