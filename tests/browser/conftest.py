@@ -106,9 +106,10 @@ def media_site(tmp_path_factory):
     long clip, then two quick ones) and
     /playlist-dash (two videos with separate audio, see DASH_AUDIO_REFUSED),
     /playlist-crash (three quick clips, then the long one crawling) and
-    /titled/<name> (a page whose one video is named LONG_TITLE) and
-    /drop/<name>.mp4 (every answer cut short: a dropped connection) and
-    /claims/<secs>/<name> (a page that says its video lasts `secs`)."""
+    /titled/<name> (a page whose one video is named LONG_TITLE),
+    /drop/<name>.mp4 (every answer cut short: a dropped connection),
+    /claims/<secs>/<name> (a page that says its video lasts `secs`) and
+    /playlist-big/<count> (that many items, each the quick clip at its own link)."""
     folder = tmp_path_factory.mktemp("media")
     _make_clips(folder)
     _make_dash(folder)
@@ -198,6 +199,17 @@ def media_site(tmp_path_factory):
         return ("<html><head><title>Long First</title></head><body>"
                 '<video src="/slow/long.mp4"></video><video src="/clip.mp4"></video>'
                 '<video src="/second.mp4"></video></body></html>')
+
+    @site.route("/playlist-big/<int:count>")
+    def playlist_big(count):
+        """`count` items, each its own link (/n/<i>.mp4, the quick clip): a big playlist"""
+        return (f"<html><head><title>Big Mix {count}</title></head><body>"
+                + "".join(f'<video src="/n/{i:04d}.mp4"></video>' for i in range(1, count + 1))
+                + "</body></html>")
+
+    @site.route("/n/<name>.mp4")
+    def numbered(name):
+        return send_from_directory(folder, "clip.mp4", conditional=True)
 
     @site.route("/titled/<name>")
     def titled(name):

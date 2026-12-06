@@ -111,9 +111,16 @@ function failure(data, jobId, now) {
     hint: data.title ? data.title + ' — ' + data.hint : null,
     url: data.url || null,
     jobId,
+    // A job's own `error` stands for the whole job (a sync of several
+    // playlists names only one link); an item_failed for that item
+    wholeJob: data.status === 'error',
     failedAt: now,
   };
 }
+
+// What RETRY on a failed item asks /api/queue/<job>/retry for: the whole job
+// when the job itself failed, else that one link
+export const retryBody = item => (item.wholeJob ? {} : { url: item.url });
 
 // Pending items of the running playlist without the one that just finished:
 // by video id, else playlist position, else title — never blindly the first

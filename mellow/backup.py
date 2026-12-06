@@ -5,13 +5,17 @@ refuses anything else, so a crafted zip can't write arbitrary paths.
 """
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import logging
+import os
 import re
 import time
 import zipfile
 from pathlib import Path
+
+import duckdb
 
 from . import analytics
 from .config import CONFIG_PATH, write_atomic
@@ -50,7 +54,8 @@ def restore_backup(data: bytes) -> dict:
     """Restore config and/or DB from an uploaded backup zip.
 
     Both members are checked before anything is replaced (the config is a
-    JSON object, the database a DuckDB file). Each replaced file is kept as a
+    JSON object, the database a DuckDB file that reads whole: it is restored as
+    a fresh copy of its data, see _rebuild_database). Each replaced file is kept as a
     dated .pre-restore copy (the last PRE_RESTORE_KEEP: a second restore kept
     overwriting the only one), the new file is swapped in whole, and the
     restored database gets this version's columns (a backup from an older
@@ -66,9 +71,17 @@ def restore_backup(data: bytes) -> dict:
     members = [n for n in zf.namelist() if n in BACKUP_MEMBERS]
     if not members:
         return {"ok": False, "error": f"Zip contains none of {', '.join(BACKUP_MEMBERS)}"}
+    # A small upload can unpack to gigabytes; the size it declares bounds what zipfile reads
+    if any(zf.getinfo(name).file_size > MAX_RESTORE_BYTES for name in members):
+        return {"ok": False, "error": "Backup file too large once unpacked. Nothing was replaced."}
 
-    contents = {name: zf.read(name) for name in members}
+    try:
+        contents = {name: zf.read(name) for name in members}
+    except (zipfile.BadZipFile, OSError, EOFError, RuntimeError) as exc:   # bad CRC, cut short, encrypted
+        return {"ok": False, "error": f"Not a valid backup zip ({exc})"}
     problem = _check_members(contents)
+    if not problem and DB_MEMBER in contents:
+        contents[DB_MEMBER], problem = _rebuild_database(contents[DB_MEMBER])
     if problem:
         return {"ok": False, "error": problem}
 
@@ -104,6 +117,55 @@ def _check_members(contents: dict[str, bytes]) -> str | None:
         if db[DUCKDB_MAGIC_AT:DUCKDB_MAGIC_AT + len(DUCKDB_MAGIC)] != DUCKDB_MAGIC:
             return f"{DB_MEMBER} in the backup isn't a DuckDB database"
     return None
+
+
+def _rebuild_database(db: bytes) -> tuple[bytes | None, str | None]:
+    """The backup's database copied into a new file: (its bytes, None), or (None, why not).
+
+    The header only says "DuckDB": a copy cut short or damaged past it was swapped in, init_db()
+    then failed, and every later start of the app died on that file. Reading every row isn't
+    enough either: a damaged primary-key index reads fine and breaks the first download after
+    the restore. So the data is copied, row by row, into a fresh file whose indexes are built
+    anew (and written in the storage format this app's databases use); a copy that can't be
+    read whole is refused. A DuckDB file without the history table is some other program's."""
+    src = Path(f"{analytics.DB_PATH}.restore-src-{os.getpid()}")
+    new = Path(f"{analytics.DB_PATH}.restore-new-{os.getpid()}")
+    try:
+        _remove_with_wal(new)
+        src.write_bytes(db)
+        con = analytics._open(str(new))
+        try:
+            con.execute(f"ATTACH '{_sql_text(src)}' AS backup_src (READ_ONLY)")
+            tables = {r[0] for r in con.execute(
+                "SELECT table_name FROM duckdb_tables() WHERE database_name = 'backup_src'").fetchall()}
+            if "downloads" not in tables:
+                return None, (f"{DB_MEMBER} in this backup isn't a MellowDLP database (no download history "
+                              f"in it). Nothing was replaced.")
+            target = con.execute("SELECT current_database()").fetchone()[0]
+            con.execute(f'COPY FROM DATABASE backup_src TO "{target}"')
+            con.execute("DETACH backup_src")
+            con.execute("CHECKPOINT")
+        finally:
+            con.close()
+        return new.read_bytes(), None
+    except duckdb.Error as exc:
+        log.warning(f"restore refused, the backup's database can't be read whole: {exc}")
+        return None, "The history database in this backup is damaged or cut short. Nothing was replaced."
+    except OSError as exc:
+        return None, f"Couldn't read {DB_MEMBER} from the backup: {exc}"
+    finally:
+        _remove_with_wal(src)
+        _remove_with_wal(new)
+
+
+def _sql_text(path: Path) -> str:
+    return str(path).replace("'", "''")
+
+
+def _remove_with_wal(path: Path) -> None:
+    for leftover in (path, Path(f"{path}.wal")):
+        with contextlib.suppress(OSError):
+            leftover.unlink(missing_ok=True)
 
 
 # What follows `<name>` in a copy's name: the time of the restore, and a counter for a second one in the same second

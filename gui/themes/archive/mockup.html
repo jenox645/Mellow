@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<!-- Archive mockup (static): the Feed with an analyzed video and the Vault with an open drawer, 1440×900 each.
+     Made before the real screens, as .claude/skills/mellow-design/SKILL.md asks. Open it from this folder. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Archive mockup</title>
+<link rel="stylesheet" href="../../fonts/fonts.css"/>
+<style>
+:root{
+  --ink:#141C33;--ink-2:#3A4562;--ink-3:#4A5675;--field:#F6F8FB;--paper:#FFFFFF;--rule:#C9D2E0;--grid:#E4E9F1;
+  --pink:#D41F6B;--pink-soft:rgba(212,31,107,0.10);--danger:#B42318;
+  --display:'Dela Gothic One',sans-serif;--body:'Barlow Semi Condensed',sans-serif;--mono:'JetBrains Mono',monospace;
+  --slant:-12deg;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#888;font-family:var(--body);color:var(--ink);display:flex;flex-direction:column;gap:40px;padding:40px;align-items:center}
+.board{width:1440px;height:900px;position:relative;overflow:hidden;background:var(--field)}
+.grid{position:absolute;inset:64px 0 28px 0;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-position:-1px -1px}
+.marks{position:absolute;inset:64px 0 28px 0}
+/* top band */
+.band{position:absolute;left:0;right:0;top:0;height:64px;background:var(--ink);color:#fff;display:flex;align-items:stretch}
+.plate{position:relative;width:360px;height:64px}
+.plate .bg{position:absolute;left:-30px;top:0;width:370px;height:64px;background:var(--paper);transform:skewX(var(--slant));transform-origin:bottom left}
+.plate .no{position:absolute;left:18px;top:12px;width:40px;height:40px;background:var(--ink);color:#fff;font:400 18px/40px var(--display);text-align:center}
+.plate .t{position:absolute;left:72px;top:7px;font:400 30px/1 var(--display);color:var(--ink);letter-spacing:.02em}
+.plate .s{position:absolute;left:73px;top:42px;font:500 10px/1 var(--mono);color:var(--ink-3);letter-spacing:.18em}
+.menu{margin-left:auto;display:flex;align-items:center;gap:2px;padding-right:12px;position:relative}
+.tab{width:112px;height:40px;transform:skewX(var(--slant));border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center}
+.tab>span{transform:skewX(12deg);display:flex;flex-direction:column;align-items:center;gap:3px}
+.tab b{font:italic 700 14px/1 var(--body);letter-spacing:.08em}
+.tab i{font:500 9.5px/1 var(--mono);font-style:normal;opacity:.7;letter-spacing:.14em}
+.tab .n{font:500 9px/1 var(--mono);opacity:.6;position:absolute;left:-28px;top:-6px}
+.tab.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.tab.on i{opacity:1}
+.marker{position:absolute;bottom:4px;height:3px;width:112px;background:var(--pink);transform:skewX(var(--slant))}
+.key{height:32px;padding:0 14px;transform:skewX(var(--slant));border:1px solid rgba(255,255,255,.5);display:flex;align-items:center;margin-left:14px}
+.key>span{transform:skewX(12deg);font:italic 700 12px/1 var(--body);letter-spacing:.12em}
+/* bottom strip */
+.strip{position:absolute;left:0;right:0;bottom:0;height:28px;background:var(--ink);color:#C9D2E0;display:flex;align-items:center;gap:22px;padding:0 16px;font:500 10px/1 var(--mono);letter-spacing:.12em}
+.strip a{color:#fff;text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.5);padding-bottom:1px}
+.seg{display:flex;gap:2px}.seg i{width:7px;height:10px;transform:skewX(var(--slant));background:rgba(255,255,255,.22)}.seg i.f{background:#fff}
+.strip .r{margin-left:auto;display:flex;align-items:center;gap:8px}
+/* common */
+.lab{display:flex;align-items:stretch;gap:0;height:22px}
+.lab .k{background:var(--ink);color:#fff;font:400 12px/22px var(--display);padding:0 7px}
+.lab .v{border:1px solid var(--ink);border-left:0;font:italic 700 11px/20px var(--body);letter-spacing:.14em;padding:0 9px;background:var(--paper)}
+.lab .j{font:400 14px/22px var(--display);color:var(--ink-3);letter-spacing:.2em;margin-left:9px}
+.micro{font:500 9.5px/1 var(--mono);letter-spacing:.16em;color:var(--ink-3);text-transform:uppercase}
+.sl{transform:skewX(var(--slant));display:inline-flex;align-items:center;justify-content:center}
+.sl>span{transform:skewX(12deg)}
+.frame{position:absolute;background:var(--paper);border:1.25px solid var(--ink);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
+.frame-cut{position:absolute;width:24px;height:24px}
+
+.crop{position:absolute;width:14px;height:14px;border-color:var(--ink);border-style:solid;border-width:0}
+.crop.tl{border-top-width:1.25px;border-left-width:1.25px}.crop.tr{border-top-width:1.25px;border-right-width:1.25px}
+.crop.bl{border-bottom-width:1.25px;border-left-width:1.25px}.crop.br{border-bottom-width:1.25px;border-right-width:1.25px}
+.seltabs{display:flex;gap:4px}
+.seltabs .sl{height:30px;min-width:58px;padding:0 10px;border:1.25px solid var(--ink);background:var(--paper)}
+.seltabs .sl span{font:700 13px/1 var(--mono);letter-spacing:.04em}
+.seltabs .sl.on{background:var(--ink);color:#fff}
+.chk{display:flex;align-items:center;gap:8px;font:italic 700 12px/1 var(--body);letter-spacing:.1em}
+.chk i{width:14px;height:14px;border:1.25px solid var(--ink);transform:skewX(var(--slant));display:inline-block;position:relative}
+.chk i.on{background:var(--ink)}
+.chk i.on::after{content:'';position:absolute;left:3px;top:1px;width:4px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:skewX(12deg) rotate(40deg)}
+</style>
+</head>
+<body>
+
+<!-- ============================== FEED (RECRUIT) ============================== -->
+<div class="board" id="feed">
+  <div class="grid"></div>
+  <svg class="marks" width="1440" height="808" aria-hidden="true">
+    <defs><g id="reg"><path d="M-5 0H5M0 -5V5" stroke="#9AA6BC" stroke-width="1"/></g>
+      <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V8" stroke="#141C33" stroke-width="2"/></pattern></defs>
+    <g>
+      <use href="#reg" x="96" y="96"/><use href="#reg" x="192" y="96"/><use href="#reg" x="96" y="672"/><use href="#reg" x="576" y="96"/>
+      <use href="#reg" x="1344" y="96"/><use href="#reg" x="1344" y="768"/><use href="#reg" x="576" y="768"/><use href="#reg" x="1056" y="768"/>
+    </g>
+    <!-- slant guide lines of the column -->
+    <path d="M560 0 L392 808" stroke="#C9D2E0" stroke-width="1" stroke-dasharray="2 6"/>
+  </svg>
+
+  <div class="band">
+    <div class="plate"><div class="bg"></div><div class="no">01</div><div class="t">RECRUIT</div><div class="s">FEED · PASTE A LINK</div><div class="jp" style="position:absolute;left:278px;top:16px;font:400 17px/1 var(--display);color:var(--ink-3)">募集</div></div>
+    <div class="menu">
+      <div class="tab on"><span><i>01</i><b>FEED</b></span></div>
+      <div class="tab"><span><i>02</i><b>QUEUE</b></span></div>
+      <div class="tab"><span><i>03</i><b>VAULT</b></span></div>
+      <div class="tab"><span><i>04</i><b>REPORT</b></span></div>
+      <div class="tab"><span><i>05</i><b>SIGNAL</b></span></div>
+      <div class="tab"><span><i>06</i><b>CONFIG</b></span></div>
+      <div class="marker" style="left:0"></div>
+      <div class="key"><span>? GUIDE</span></div>
+    </div>
+  </div>
+
+  <!-- Mellow + halo -->
+  <img src="../../../assets/peace_mellow_vector.svg" alt="" style="position:absolute;left:30px;top:250px;width:520px;opacity:.92"/>
+  <svg style="position:absolute;left:334px;top:96px" width="200" height="200" viewBox="-100 -100 200 200" aria-hidden="true">
+    <circle r="78" fill="none" stroke="#141C33" stroke-width="1.25" stroke-dasharray="54 6 10 6 118 6 10 6" transform="rotate(-80)"/>
+    <circle r="64" fill="none" stroke="#DDE4EE" stroke-width="8"/>
+    <circle r="64" fill="none" stroke="#D41F6B" stroke-width="8" stroke-dasharray="0 402" transform="rotate(-90)"/>
+    <g stroke="#141C33" stroke-width="1.25">
+      <path d="M0 -55V-50" transform="rotate(0)"/><path d="M0 -55V-51" transform="rotate(30)"/><path d="M0 -55V-51" transform="rotate(60)"/>
+      <path d="M0 -55V-50" transform="rotate(90)"/><path d="M0 -55V-51" transform="rotate(120)"/><path d="M0 -55V-51" transform="rotate(150)"/>
+      <path d="M0 -55V-50" transform="rotate(180)"/><path d="M0 -55V-51" transform="rotate(210)"/><path d="M0 -55V-51" transform="rotate(240)"/>
+      <path d="M0 -55V-50" transform="rotate(270)"/><path d="M0 -55V-51" transform="rotate(300)"/><path d="M0 -55V-51" transform="rotate(330)"/>
+    </g>
+    <g fill="#141C33"><path d="M0 -92 L5 -84 L-5 -84Z"/><path d="M0 -92 L5 -84 L-5 -84Z" transform="rotate(120)"/><path d="M0 -92 L5 -84 L-5 -84Z" transform="rotate(240)"/></g>
+    <text y="10" text-anchor="middle" font-family="Dela Gothic One" font-size="22" fill="#141C33">READY</text>
+    <text y="30" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" letter-spacing="2" fill="#4A5675">HALO · 0%</text>
+  </svg>
+  <div style="position:absolute;left:40px;top:96px">
+    <div class="lab"><span class="k">00</span><span class="v">MELLOW</span><span class="j">待機中</span></div>
+    <div class="micro" style="margin-top:10px;line-height:1.6">STANDING BY<br/>1 WORKER · QUEUE EMPTY</div>
+  </div>
+
+  <!-- right column -->
+  <div style="position:absolute;left:620px;top:96px;width:780px">
+    <div class="lab"><span class="k">01</span><span class="v">LINK</span><span class="j">入力</span></div>
+    <div style="display:flex;gap:12px;margin-top:12px;align-items:center">
+      <div class="sl" style="flex:1;height:52px;border:1.25px solid var(--ink);background:var(--paper);justify-content:flex-start;padding:0 18px">
+        <span style="font:500 14px/1 var(--mono);color:var(--ink)">https://www.youtube.com/watch?v=lofi-girl-2026</span>
+      </div>
+      <div class="sl" style="height:52px;width:150px;background:var(--ink);color:#fff"><span style="font:italic 800 16px/1 var(--body);letter-spacing:.14em">ANALYZE ›</span></div>
+    </div>
+  </div>
+
+  <!-- recruit ticket -->
+  <div class="frame" style="left:620px;top:200px;width:780px;height:540px"></div><svg class="frame-cut" style="left:1384px;top:200px" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 0.6L15.4 16" stroke="#141C33" stroke-width="1.25"/></svg>
+  <div class="crop tl" style="left:610px;top:190px"></div><div class="crop bl" style="left:610px;top:736px"></div><div class="crop br" style="left:1396px;top:736px"></div>
+  <div style="position:absolute;left:644px;top:224px;width:736px">
+    <div style="display:flex;gap:24px">
+      <div style="width:336px;height:189px;background:#2B3554;position:relative;flex:none;overflow:hidden">
+        <svg width="336" height="189" aria-hidden="true"><rect width="336" height="189" fill="#2B3554"/><path d="M0 140 L70 96 L130 128 L210 70 L336 132 V189 H0Z" fill="#3A4769"/><path d="M0 160 L90 132 L170 156 L260 118 L336 150 V189 H0Z" fill="#4A5880"/><circle cx="262" cy="52" r="18" fill="#E9ECF3"/></svg>
+        <span style="position:absolute;right:8px;bottom:8px;background:var(--ink);color:#fff;font:500 11px/1 var(--mono);padding:4px 6px">1:02:44</span>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg width="66" height="18" aria-hidden="true"><g fill="#D41F6B"><path d="M9 1l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L9 13.4 4 16.2l1.2-5.6L1 6.8l5.6-.6z"/><path transform="translate(22)" d="M9 1l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L9 13.4 4 16.2l1.2-5.6L1 6.8l5.6-.6z"/></g><path transform="translate(44)" d="M9 1l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L9 13.4 4 16.2l1.2-5.6L1 6.8l5.6-.6z" fill="none" stroke="#141C33" stroke-width="1.25"/></svg>
+          <span class="micro">TIER 1080P · 60 FPS</span>
+        </div>
+        <div style="font:400 25px/1.18 var(--display);margin-top:10px;letter-spacing:.01em">lofi hip hop radio — beats to download things to</div>
+        <div class="micro" style="margin-top:12px">LOFI GIRL · YOUTUBE · 2026-10-02 · 41.2M VIEWS</div>
+        <div style="display:flex;gap:28px;margin-top:20px;align-items:flex-end">
+          <div><div class="micro">FILE ≈</div><div style="font:400 40px/1 var(--display);margin-top:6px">1.42<span style="font-size:16px;margin-left:4px">GB</span></div></div>
+          <div style="flex:1">
+            <div class="micro" style="display:flex;justify-content:space-between"><span>DISK D:\</span><span>212 GB FREE</span></div>
+            <svg width="100%" height="26" viewBox="0 0 220 26" preserveAspectRatio="none" aria-hidden="true" style="margin-top:6px">
+              <path d="M0 14H220" stroke="#141C33" stroke-width="1.25"/>
+              <g stroke="#141C33" stroke-width="1"><path d="M0 8V20M55 10V18M110 8V20M165 10V18M220 8V20"/><path d="M11 12V16M22 12V16M33 12V16M44 12V16M66 12V16M77 12V16M88 12V16M99 12V16M121 12V16M132 12V16M143 12V16M154 12V16M176 12V16M187 12V16M198 12V16M209 12V16"/></g>
+              <rect x="0" y="12" width="142" height="4" fill="#141C33"/><rect x="142" y="12" width="2" height="4" fill="#D41F6B"/>
+              <path d="M143 2 L147 8 L139 8Z" fill="#D41F6B"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <svg width="736" height="20" style="margin:22px 0 8px" aria-hidden="true"><path d="M0 10H736" stroke="#C9D2E0" stroke-dasharray="2 4"/><path d="M0 10H24" stroke="#141C33" stroke-width="2"/></svg>
+    <div style="display:flex;gap:28px;align-items:flex-start">
+      <div>
+        <div class="micro" style="margin-bottom:8px">02 · MODE 形式</div>
+        <div style="display:flex;gap:6px">
+          <div class="sl" style="height:58px;width:150px;background:var(--ink);color:#fff"><span style="display:flex;flex-direction:column;align-items:center;gap:4px"><b style="font:400 18px/1 var(--display)">VIDEO</b></span></div>
+          <div class="sl" style="height:58px;width:150px;border:1.25px solid var(--ink);background:var(--paper)"><span style="display:flex;flex-direction:column;align-items:center;gap:4px"><b style="font:400 18px/1 var(--display)">AUDIO</b></span></div>
+        </div>
+      </div>
+      <div>
+        <div class="micro" style="margin-bottom:8px">03 · QUALITY 画質</div>
+        <div class="seltabs"><div class="sl"><span>2160</span></div><div class="sl"><span>1440</span></div><div class="sl on"><span>1080</span></div><div class="sl"><span>720</span></div><div class="sl"><span>480</span></div></div>
+        <div class="seltabs" style="margin-top:6px"><div class="sl on"><span>MP4</span></div><div class="sl"><span>MKV</span></div><div class="sl"><span>WEBM</span></div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:22px;margin-top:22px">
+      <div class="chk"><i class="on"></i>SUBTITLES</div><div class="chk"><i class="on"></i>COVER ART</div><div class="chk"><i class="on"></i>METADATA</div><div class="chk"><i></i>SPONSORBLOCK</div><div class="chk"><i></i>CHAPTERS</div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:24px;margin-top:26px">
+      <div style="flex:1">
+        <div class="micro">04 · SAVE TO 保存先</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px;border-bottom:1.25px solid var(--ink);padding-bottom:6px">
+          <span style="font:500 13px/1 var(--mono)">D:\Videos\MellowDLP</span><span class="micro" style="margin-left:auto">↑↓ RECENT · BROWSE</span>
+        </div>
+      </div>
+      <div class="sl" style="height:66px;width:300px;background:var(--pink);color:#fff;box-shadow:3px 3px 0 var(--ink)"><span style="display:flex;align-items:center;gap:14px"><span style="display:flex;flex-direction:column;gap:5px"><b style="font:400 22px/1 var(--display);letter-spacing:.03em">DOWNLOAD</b></span><svg width="30" height="16" aria-hidden="true"><path d="M2 2l6 6-6 6M12 2l6 6-6 6M22 2l6 6-6 6" fill="none" stroke="#fff" stroke-width="2"/></svg></span></div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <span>OUT</span><a href="#">…\Downloads\MellowDLP</a>
+    <span style="display:flex;align-items:center;gap:8px">DISK <span class="seg"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span> 212 GB</span>
+    <span class="r"><svg width="10" height="10" aria-hidden="true"><path d="M5 0L10 5L5 10L0 5Z" fill="#C9D2E0"/></svg>READY · ALL TOOLS OK</span>
+  </div>
+</div>
+
+<!-- ============================== VAULT (ARCHIVE CABINET) ============================== -->
+<div class="board" id="vault">
+  <div class="grid"></div>
+  <svg class="marks" width="1440" height="808" aria-hidden="true">
+    <defs><g id="reg2"><path d="M-5 0H5M0 -5V5" stroke="#9AA6BC" stroke-width="1"/></g>
+      <pattern id="hatch2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V7" stroke="#D41F6B" stroke-width="2"/></pattern></defs>
+    <use href="#reg2" x="96" y="768"/><use href="#reg2" x="1344" y="768"/><use href="#reg2" x="528" y="768"/><use href="#reg2" x="1344" y="48"/>
+  </svg>
+  <div class="band">
+    <div class="plate"><div class="bg"></div><div class="no">03</div><div class="t">ARCHIVE</div><div class="s">VAULT · 6 DRAWERS</div><div style="position:absolute;left:282px;top:16px;font:400 17px/1 var(--display);color:var(--ink-3)">保管庫</div></div>
+    <div class="menu">
+      <div class="tab"><span><i>01</i><b>FEED</b></span></div>
+      <div class="tab"><span><i>02</i><b>QUEUE</b></span></div>
+      <div class="tab on"><span><i>03</i><b>VAULT</b></span></div>
+      <div class="tab"><span><i>04</i><b>REPORT</b></span></div>
+      <div class="tab"><span><i>05</i><b>SIGNAL</b></span></div>
+      <div class="tab"><span><i>06</i><b>CONFIG</b></span></div>
+      <div class="marker" style="left:228px"></div>
+      <div class="key"><span>? GUIDE</span></div>
+    </div>
+  </div>
+
+  <!-- cabinet -->
+  <div style="position:absolute;left:40px;top:92px;width:470px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="lab"><span class="k">A</span><span class="v">CABINET</span><span class="j">保管庫</span></div>
+      <span class="micro">48.2 GB · 1,204 FILES</span>
+    </div>
+    <div id="drawers" style="margin-top:14px;display:flex;flex-direction:column;gap:8px"></div>
+    <div style="display:flex;gap:6px;margin-top:14px">
+      <div class="sl" style="height:34px;padding:0 16px;border:1.25px solid var(--ink);background:var(--paper)"><span style="font:italic 700 12px/1 var(--body);letter-spacing:.12em">+ ADD PLAYLIST</span></div>
+      <div class="sl" style="height:34px;padding:0 16px;border:1.25px solid var(--ink);background:var(--paper)"><span style="font:italic 700 12px/1 var(--body);letter-spacing:.12em">⟳ SYNC ALL</span></div>
+      <div class="sl" style="height:34px;padding:0 16px;border:1.25px solid var(--ink);background:var(--paper)"><span style="font:italic 700 12px/1 var(--body);letter-spacing:.12em">⌕ SEARCH</span></div>
+    </div>
+  </div>
+
+  <!-- open drawer -->
+  <div style="position:absolute;left:556px;top:92px;width:844px;height:760px">
+    <div style="display:flex;align-items:flex-end;gap:18px">
+      <div style="font:400 64px/0.9 var(--display);color:var(--pink)">02</div>
+      <div style="flex:1">
+        <div class="micro">OPEN DRAWER · PLAYLIST LINKED · ADD-ONLY</div>
+        <div style="font:400 30px/1.1 var(--display);margin-top:6px">Lo-fi Collection</div>
+      </div>
+      <div class="sl" style="height:44px;width:170px;background:var(--pink);color:#fff;box-shadow:3px 3px 0 var(--ink)"><span style="font:400 15px/1 var(--display);letter-spacing:.04em">⟳ SYNC NOW</span></div>
+    </div>
+    <div style="display:flex;gap:26px;margin-top:14px;padding:10px 0;border-top:1.25px solid var(--ink);border-bottom:1px solid var(--rule)">
+      <div><div class="micro">FILES</div><div style="font:400 22px/1 var(--display);margin-top:5px">128</div></div>
+      <div><div class="micro">SIZE</div><div style="font:400 22px/1 var(--display);margin-top:5px">8.4<span style="font-size:12px"> GB</span></div></div>
+      <div><div class="micro">LAST SYNC</div><div style="font:400 22px/1 var(--display);margin-top:5px">2<span style="font-size:12px"> H AGO</span></div></div>
+      <div><div class="micro">FORMAT</div><div style="font:400 22px/1 var(--display);margin-top:5px">M4A<span style="font-size:12px"> 256K</span></div></div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:4px" class="seltabs"><div class="sl"><span>SM</span></div><div class="sl on"><span>MD</span></div><div class="sl"><span>LG</span></div><div class="sl"><span>☰</span></div></div>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:10px" class="micro">
+      <span style="padding:6px 10px;border:1px solid var(--ink)">▶ PLAY ALL</span><span style="padding:6px 10px;border:1px solid var(--ink)">⤨ RANDOM</span><span style="padding:6px 10px;border:1px solid var(--ink)">☐ SELECT</span><span style="padding:6px 10px;border:1px solid var(--ink)">♪ RE-TAG</span><span style="padding:6px 10px;border:1px solid var(--ink)">⇄ MOVE</span><span style="padding:6px 10px;border:1px solid var(--ink)">⌸ REPORT</span>
+    </div>
+    <div id="sheet" style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px 16px;margin-top:18px"></div>
+  </div>
+
+  <div class="strip">
+    <span>OUT</span><a href="#">…\Downloads\MellowDLP</a>
+    <span style="display:flex;align-items:center;gap:8px">DISK <span class="seg"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span> 212 GB</span>
+    <span class="r"><svg width="10" height="10" aria-hidden="true"><path d="M5 0L10 5L5 10L0 5Z" fill="#C9D2E0"/></svg>READY · ALL TOOLS OK</span>
+  </div>
+</div>
+
+<script>
+const drawers = [
+  ['01','Night Drive','D:\\Music\\Night Drive',342,'SYNCED 1 D AGO',''],
+  ['02','Lo-fi Collection','D:\\Music\\Lo-fi',128,'SYNCED 2 H AGO','open'],
+  ['03','Talks & Lectures','D:\\Videos\\Talks',57,'SYNCING · 12 / 31','sync'],
+  ['04','Game OST','D:\\Music\\OST',416,'2 FAILED · RETRY 4 H','warn'],
+  ['05','Cooking','D:\\Videos\\Cooking',23,'NO PLAYLIST',''],
+  ['06','Inbox','…\\Downloads\\MellowDLP',238,'WATCHED FOLDER',''],
+];
+document.getElementById('drawers').innerHTML = drawers.map(([n,name,path,count,state,k]) => `
+  <div style="position:relative;height:74px;background:var(--paper);border:1.25px solid var(--ink);display:flex;align-items:center;gap:14px;padding:0 16px 0 0;${k==='open'?'transform:translateX(18px);border-left:6px solid var(--pink)':''}">
+    <div style="width:54px;height:100%;display:flex;align-items:center;justify-content:center;font:400 20px/1 var(--display);${k==='open'?'color:var(--pink)':''};border-right:1px solid var(--rule)">${n}</div>
+    <div style="flex:1;min-width:0">
+      <div style="font:700 17px/1.1 var(--body)">${name}</div>
+      <div style="font:500 10px/1 var(--mono);color:var(--ink-3);margin-top:5px;letter-spacing:.04em">${path}</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:7px">
+        ${k==='sync'?'<svg width="46" height="9"><rect width="46" height="9" fill="url(#hatch2)"/></svg>':''}
+        ${k==='warn'?'<svg width="11" height="10"><path d="M5.5 0L11 10H0Z" fill="#B42318"/><path d="M5.5 3.5V6.5" stroke="#fff" stroke-width="1.4"/></svg>':''}
+        <span style="font:500 9.5px/1 var(--mono);letter-spacing:.14em;color:${k==='warn'?'var(--danger)':k==='sync'?'var(--pink)':'var(--ink-3)'}">${state}</span>
+      </div>
+    </div>
+    <div style="text-align:right"><div style="font:400 26px/1 var(--display)">${count}</div><div class="micro" style="margin-top:4px">FILES</div></div>
+    <svg width="18" height="30" aria-hidden="true"><path d="M3 4H15M3 4V26M3 26H15" fill="none" stroke="#141C33" stroke-width="1.25"/><path d="M9 11V19" stroke="#141C33" stroke-width="2"/></svg>
+  </div>`).join('');
+const titles = ['Rainy Window Session','Coffee Shop Morning','Late Night Study','Snowfall Radio','Tokyo Rooftop','Sunday Laundry','Train Ride Home','Desk Plants','Paper Lanterns','Midnight Ramen','Blue Hour','Static Cassette'];
+const tones = ['#2B3554','#3A4769','#4A5880','#56638A','#2F3B5E','#435079'];
+document.getElementById('sheet').innerHTML = titles.map((t,i) => `
+  <div>
+    <div style="position:relative;aspect-ratio:1;background:${tones[i%tones.length]};clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);${i===2?'outline:2.5px solid var(--pink);outline-offset:-2.5px':''}">
+      <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true" style="position:absolute;inset:0"><circle cx="${30+i*7%50}" cy="34" r="9" fill="rgba(255,255,255,.75)"/><path d="M0 78 L28 ${58+i%3*6} L52 70 L78 ${52+i%4*5} L100 66 V100 H0Z" fill="rgba(255,255,255,.12)"/></svg>
+      <span style="position:absolute;left:0;bottom:0;background:var(--ink);color:#fff;font:400 11px/1 var(--display);padding:5px 7px">${String(i+1).padStart(3,'0')}</span>
+      <span style="position:absolute;right:6px;bottom:6px;color:#fff;font:500 10px/1 var(--mono)">M4A · 3:${String(10+i*3).slice(0,2)}</span>
+    </div>
+    <div style="font:700 14px/1.2 var(--body);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div>
+    <div style="font:500 9.5px/1 var(--mono);color:var(--ink-3);letter-spacing:.12em;margin-top:4px">${(4+i%5)}.${i%9} MB · ${i<3?'NEW':'2026-1'+(i%2)+'-0'+(1+i%8)}</div>
+  </div>`).join('');
+</script>
+</body>
+</html>
