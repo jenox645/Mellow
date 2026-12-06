@@ -31,6 +31,15 @@ from mellow import errors, jobs
      'name_too_long', errors.OPEN_CONFIG),
     ('[WinError 206] The filename or extension is too long', 'name_too_long', errors.OPEN_CONFIG),
     ('HTTP Error 429: Too Many Requests', 'rate_limited', errors.OPEN_CONFIG),
+    # The faults of tests/browser/test_faults.py, as yt-dlp words them
+    ("ERROR: unable to open for writing: [Errno 30] Read-only file system: '/media/x/a.mp4.part'",
+     'read_only_drive', errors.OPEN_CONFIG),
+    ("ERROR: Unable to rename file: [Errno 2] No such file or directory: '/media/x/a.mp4.part'",
+     'folder_gone', None),
+    ("ERROR: Unable to rename file: [WinError 3] The system cannot find the path specified: 'E:\\x\\a.mp4.part'",
+     'folder_gone', None),
+    ('ERROR: \r[download] Got error: 200000 bytes read, 936279 more expected. Giving up after 3 retries',
+     'network', errors.OPEN_CONFIG),
     ('ERROR: [generic] late: Unable to download webpage: HTTP Error 404: NOT FOUND', 'not_found', None),
     ("ERROR: [generic] x: Unable to download webpage: <urlopen error Tunnel connection failed: "
      "403 Forbidden> (caused by ProxyError('<urlopen error Tunnel connection failed: 403 Forbidden>'))",
@@ -50,6 +59,13 @@ def test_cookie_error_chains_read_as_one_line():
                                   'for more info — failed to load cookies')
     assert errors.explain(errors.tidy(chain))['code'] == 'cookies_encrypted'
     assert 'Brave' in errors.explain(errors.tidy(chain))['hint']
+
+
+def test_error_events_lose_control_characters():
+    event = errors.annotate({"status": "error", "message": "ERROR: \r[download] Got error: 5 bytes read, 9 more expected"})
+    assert event["message"] == "ERROR: [download] Got error: 5 bytes read, 9 more expected"
+    assert event["code"] == "network"
+    assert errors.printable("a\n\tb\x00c") == "a b c"
 
 
 def test_unknown_error_is_left_alone():
