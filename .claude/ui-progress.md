@@ -3,7 +3,7 @@
 ## Rules now (maestro, 2026-12-06)
 Stop at 40% WEEKLY (owner, relayed by the maestro; replaces 70%): check get_usage before each big step and
 about every 20 minutes. Paid extra usage is OFF, so the 5-hour window is a hard stop: the hourly watch resumes
-after its reset. Before any stop: push, update the PR and this file. Order (resume 2026-12-06): Tactical #175 done, Archive #146 done (needs-fix is the maestro's call), now Studio #148.
+after its reset. Before any stop: push, update the PR and this file. Order: 1) Archive #146 (needs-fix), 2) Tactical #112 (PR #175 open), 3) Studio #148 evidence.
 Detailed line art (sleeping/peace/portrait/flower girl/military Mellow) is never a main UI object: only the
 start/loading screen, a success moment (victory) or an easter egg. Model/effort at the top of each PR.
 
@@ -67,16 +67,11 @@ Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused anim
 Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
 SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
 
-## Studio #148 (evidence done 2026-12-06 07:10 UTC; ready for review, branch `ui/78-studio`, stacked on `ui/71-archive-v2`, merged in at 0d8b73b)
-- [x] Config contents follow to the last section at the bottom; empty states (Feed blank, Library empty) are
-      blank layout sheets (`BlankSheet` in ornaments.jsx, `.st-void*`): line art only in splash + victory (f9c61ee)
-- [x] Feed: ENTER in the same moment as a link edit downloaded the old analysis (shared logic, e5a5344, +browser
-      test in test_analyze.py); theme_shots.py hit it in Studio every time. All 18 Studio screens now render.
-- [x] tests/browser/test_studio.py: Config contents to the end, blank sheets, GUIDE walk (3 pass). Browser run
-      here: page_views/page_state/analyze/tactical all pass, test_ui's 6 known local failures only (no mutagen)
-- [x] gallery https://claude.ai/artifact/ANKe1KnCAHQZjfmASJkozq (every screen, splash + victory strips, checks);
-      victory 60 fps; Classic diff vs main: only the theme picker's Studio card, clock, time-based demo data;
-      PR body has the evidence; marked ready for review. Next: watch #148 CI; the owner's review.
+## Then (in progress 2026-12-06 05:40 UTC)
+- Studio #148 (draft, branch `ui/78-studio`, stacked on `ui/71-archive-v2`): first merge ui/71-archive-v2 in;
+  then gallery, motion strips, slop
+  check, critique, browser tests, Classic diff; its Config scroll-spy bottom fix; its empty states use the
+  sleeping line art (Feed blank, Library empty): replace with typographic/ornament states (art only in moments).
 
 ## How to work (what this session learned)
 - Shots: `python build_setup.py --frontend-only`, then `python scripts/theme_shots.py <theme> <out>`

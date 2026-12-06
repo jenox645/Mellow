@@ -24,7 +24,7 @@ def _count_victories(page) -> None:
     page.evaluate("""() => {
       window.__victories = 0;
       new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
-        if (n.nodeType === 1 && (n.matches('.victory-overlay') || n.querySelector('.victory-overlay'))) window.__victories++;
+        if (n.nodeType === 1 && (n.matches('.victory-overlay, [data-victory]') || n.querySelector('.victory-overlay, [data-victory]'))) window.__victories++;
       }))).observe(document.body, { childList: true, subtree: true });
     }""")
 

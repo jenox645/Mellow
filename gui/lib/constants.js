@@ -110,6 +110,9 @@ export const TACTICAL_DISK_SEGMENTS = 10;      // the telemetry strip's disk gau
 export const TACTICAL_SPEED_TRACE_SAMPLES = 48; // the Intake's transfer trace, one per progress event
 export const TACTICAL_SPLASH_SEGMENTS = 24;    // the boot splash's bar…
 export const TACTICAL_SPLASH_STEP_MS = 40;     // …lights one segment after the other
+export const TACTICAL_VICTORY_FILL_DELAY_MS = 600; // the victory's ring starts filling once the panel is open…
+export const TACTICAL_VICTORY_FILL_MS = 1100;   // …and fills to 100 while the item count rolls up with it
+export const TACTICAL_VICTORY_SEGMENTS = 20;    // its countdown bar: one segment goes out per 1/20 of the wait
 // Theme Archive's window (gui/themes/archive/)
 export const ARCHIVE_SPARK_POINTS = 40;        // the bulletin strip's speed line, newest samples
 export const ARCHIVE_DISK_LOG_RANGE = [9, 12]; // its disk gauge: log10(bytes free), 1 GB → 1 TB

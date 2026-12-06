@@ -39,7 +39,7 @@ export function PageHead({ num, kicker, title, jp, children }) {
 }
 
 // The last samples of the download's speed: the trace the transfer column draws
-function useSpeedTrace(dlState, live) {
+export function useSpeedTrace(dlState, live) {
   const [samples, setSamples] = React.useState([]);
   React.useEffect(() => {
     if (!live) return;

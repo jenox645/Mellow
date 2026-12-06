@@ -1,7 +1,7 @@
 """Screenshots of every screen of one theme, from scripts/screenshots.py's made-up demo data.
 
     python build_setup.py --frontend-only
-    python scripts/theme_shots.py archive [out_dir] [--only feed,vault] [--video]
+    python scripts/theme_shots.py archive [out_dir] [--only feed,vault] [--video] [--height=2200]
 
 Runs the real app in this process with a throw-away home folder (see screenshots.py), picks the theme
 (config `ui_theme` and localStorage `mellow-theme`, as Config → APPEARANCE does) and visits every page:
@@ -9,7 +9,8 @@ the splash, the Feed (empty, a video analyzed, the options, a playlist downloadi
 (folders, a folder in each size and the list, the sync dialog), Analytics, Signal, Config, the GUIDE, a
 toast and the victory overlay. Navigation goes by the page's visible name, so it works for any theme
 whose navigation shows FEED, QUEUE, VAULT, ANALYTICS, SIGNAL and CONFIG. --video also records the
-session (Playwright, .webm) for the motion. For the theme PRs (.claude/skills/mellow-design/SKILL.md).
+session (Playwright, .webm) for the motion; --height makes the window that tall, so a long page fits in
+one picture (the pages scroll inside the window, so a full-page capture can't do it). For the theme PRs (.claude/skills/mellow-design/SKILL.md).
 """
 from __future__ import annotations
 
@@ -43,6 +44,8 @@ def main():
     theme = args[0] if args else "classic"
     out = Path(args[1]) if len(args) > 1 else demo.ROOT / "theme-shots" / theme
     only = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
+    height = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--height=")), None)
+    viewport = {**VIEWPORT, "height": height} if height else VIEWPORT
     out.mkdir(parents=True, exist_ok=True)
 
     demo.build_vault()
@@ -74,9 +77,9 @@ def main():
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=str(demo.CHROMIUM) if demo.CHROMIUM.exists() else None)
-        ctx_opts = {"viewport": VIEWPORT}
+        ctx_opts = {"viewport": viewport}
         if "--video" in sys.argv:
-            ctx_opts.update(record_video_dir=str(out / "video"), record_video_size=VIEWPORT)
+            ctx_opts.update(record_video_dir=str(out / "video"), record_video_size=viewport)
         ctx = browser.new_context(**ctx_opts)
         ctx.add_init_script(f"try {{ localStorage.setItem('mellow-theme', {json.dumps(theme)}); }} catch (e) {{}}")
         page = ctx.new_page()
@@ -96,9 +99,11 @@ def main():
         box.press("Enter")
         page.locator("[data-tour=feed-file-name]").wait_for()
         shoot(page, "02-feed-video", wait=900)
-        page.locator("[data-tour=feed-options-btn]").click()
-        shoot(page, "03-feed-options", wait=600)
-        page.locator("[data-tour=feed-options-btn]").click()
+        opts = page.locator("[data-tour=feed-options-btn]")
+        if opts.count():   # a theme may show its options without a toggle
+            opts.first.click()
+            shoot(page, "03-feed-options", wait=600)
+            opts.first.click()
 
         box.fill("https://www.youtube.com/playlist?list=PLdemoRain")
         box.press("Enter")
@@ -143,6 +148,11 @@ def main():
         shoot(page, "14-analytics", wait=1800)
         go(page, "SIGNAL")
         shoot(page, "15-signal", wait=1200)
+        if want("15b"):
+            # the first quick query, sent: the answer's table (EXECUTE / TRANSMIT / SEND, whatever the theme calls it)
+            page.locator("[data-tour=signal-query] button:visible").filter(
+                has_text=re.compile(r"execute|transmit|send|run", re.I)).first.click()
+            shoot(page, "15b-signal-answer", wait=1200)
         go(page, "CONFIG")
         shoot(page, "16-config", wait=1200)
         appearance = page.locator("[data-tour=config-appearance]")
