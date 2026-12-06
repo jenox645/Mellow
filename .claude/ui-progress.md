@@ -27,12 +27,31 @@ Fix (status in brackets):
 Vault: [x] the ↻ / ⋮ marks sit inside each drawer card.
 Done in commits 196334f and cf2d339 (pushed). Left for #146: a PR comment listing the fixes with screenshots (gallery republish), the full checks, then the maestro removes needs-fix.
 
+## Tactical #112 (branch `ui/112-tactical`, cut from `ui/71-archive-v2` for the Victory slot; PR base it)
+Owner's notes (comment on #112, 2026-11-30) + the issue. Plan, status in brackets:
+A. [ ] The progress line behind the tabs = `.tac-head-scan` (chrome.jsx header + tactical.css ~l.128): remove it;
+       progress stays in the status strip.
+B. [ ] Splash: the military Mellow (`assets/military_mellow_halftone.webp`, 266 KB) shown once (a reveal, then
+       still); the build copies it next to tactical.css (like `sleeping-mellow.svg`). splash.jsx uses a mood-art pool.
+C. [ ] Its own Victory (the slot exists): a mission-complete readout from the kit (RingGauge to 100, LabelBlock
+       count), smooth (transform/opacity/dashoffset only); a moment may use detailed art (peace line art in ink).
+D. [ ] Queue view: a transfer board / manifest with per-job instruments; pending/completed/failed/in-folder tabs;
+       reorder, skip, retry, start-now.
+E. [ ] Analytics view: its own layout (instruments, readouts, history browser, WRAPPED).
+F. [ ] Signal view: its own arrangement. G. [ ] Config view: a dense settings console (CONFIG_SECTIONS), scroll-spy
+       with the bottom fix.
+H. [ ] Buttons from scratch, custom scrollbars/sliders, Gundam/Japanese sci-fi HUD micro-elements.
+I. [ ] Intake (feed.jsx): add clip start/end and chapter controls (hook: startTime/setStartTime/endTime/
+       setEndTime, videoChapters/chapterSel/toggleChapter/chooseAllChapters/chooseNoChapters).
+J. [ ] data-tour targets on every new view (tests/browser/test_tactical.py walks the GUIDE; THEME_STEPS for
+       words), shots of every screen, FPS of the victory, PR "Closes #112" with model/effort at the top.
+Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
+SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
+
 ## Then
-- Tactical #112: the owner's notes are in the comment on issue #112 (progress line behind the tab icons is
-  weird; rework Analytics and Signal; military Mellow `assets/military_mellow_halftone.webp` as the start
-  animation; Queue/Config/victory per the issue; add clip and chapter controls to its Intake).
 - Studio #148 (draft, branch `ui/78-studio`, stacked on `ui/71-archive-v2`): gallery, motion strips, slop
-  check, critique, browser tests, Classic diff. Fix its Config scroll-spy too.
+  check, critique, browser tests, Classic diff; its Config scroll-spy bottom fix; its empty states use the
+  sleeping line art (Feed blank, Library empty): replace with typographic/ornament states (art only in moments).
 
 ## How to work (what this session learned)
 - Shots: `python build_setup.py --frontend-only`, then `python scripts/theme_shots.py <theme> <out>`
