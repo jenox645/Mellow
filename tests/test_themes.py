@@ -38,7 +38,7 @@ def test_the_early_script_knows_the_same_themes():
 def test_every_theme_has_a_name_and_five_swatches():
     js = (GUI / "lib" / "constants.js").read_text(encoding="utf-8")
     block = js[js.index("export const THEMES"):]
-    rows = re.findall(r"\{ id: '[\w-]+', name: '([^']+)', swatches: \[(.*?)\] \}", block[:block.index("];")])
+    rows = re.findall(r"\{ id: '[\w-]+', name: '([^']+)', swatches: \[(.*?)\](?:, hidden: true)? \}", block[:block.index("];")])
     assert len(rows) == len(constants.UI_THEMES)
     for name, swatches in rows:
         assert name

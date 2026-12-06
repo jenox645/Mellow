@@ -250,6 +250,7 @@ export function applyTheme(id) {
 export function themeCards(current) {
   const cards = [];
   for (const t of THEMES) {
+    if (t.hidden && t.id !== current) continue;
     const pair = THEME_PAIRS.find(p => p.dark === t.id || p.light === t.id) || null;
     if (pair && t.id !== pair.dark) continue;
     const shown = pair && current === pair.light ? THEMES.find(x => x.id === pair.light) : t;
