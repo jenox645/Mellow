@@ -23,10 +23,15 @@ export function useSplash(onReady, minMs = LOADING_MIN_MS) {
   const [signedOut, setSignedOut] = React.useState(null);
   const serverReadyRef = React.useRef(false);
   const minElapsedRef = React.useRef(false);
+  // The App hands over a new onReady at each of its renders, and it renders while the splash is up (its
+  // config, stats and event stream arrive): kept in a ref, so the floor and the server check start once,
+  // at mount, not again at each of those renders (which kept the splash up past its floor)
+  const onReadyRef = React.useRef(onReady);
+  React.useLayoutEffect(() => { onReadyRef.current = onReady; });
 
   const tryReady = React.useCallback(() => {
-    if (serverReadyRef.current && minElapsedRef.current) onReady();
-  }, [onReady]);
+    if (serverReadyRef.current && minElapsedRef.current) onReadyRef.current();
+  }, []);
 
   // Minimum display duration — ensures animation completes
   React.useEffect(() => {

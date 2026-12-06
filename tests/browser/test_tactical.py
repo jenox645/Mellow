@@ -241,7 +241,9 @@ def test_tactical_index_dialogs_work_beside_an_open_bay(page, downloads, isolate
 def test_tactical_start_screen_reads_the_real_boot_then_opens(page, downloads):
     """The start screen (gui/themes/tactical/splash.jsx) on Playwright's clock: its log is the server's
     own answer (this version, ffmpeg, yt-dlp, the database), every row ticks in, the console ends on
-    LAUNCH READY, and once its floor has passed the app opens by itself: no click, nothing held."""
+    LAUNCH READY, and once its floor has passed the app opens by itself: no click, nothing held. The App
+    renders while the splash is up (its config, stats and event stream arrive, a key is pressed); none of
+    that starts the floor again (useSplash used to, which kept every splash up past its floor)."""
     import re
 
     from mellow import config
@@ -265,6 +267,10 @@ def test_tactical_start_screen_reads_the_real_boot_then_opens(page, downloads):
     expect(rows.nth(3)).to_contain_text(re.compile(r"\d"))
     expect(rows.nth(5)).to_contain_text("OPEN")
     expect(page.locator(".tsp.ready .tsp-count b")).to_have_text("06")
-    page.clock.run_for(400)                      # past its 1.3 s floor
-    page.locator(".tac-tab.on").wait_for()
+    page.keyboard.press("?")                     # the App's shortcut help, on and off: two App renders
+    page.keyboard.press("?")
+    # React commits from a MessageChannel task (not on the fake clock): let it run before the clock moves
+    page.evaluate("new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); })")
+    page.clock.run_for(400)                      # past its 1.3 s floor, counted from the start
+    page.locator(".tac-tab.on").wait_for(timeout=10000)
     expect(page.locator(".tsp")).to_have_count(0)
