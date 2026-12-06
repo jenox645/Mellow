@@ -12,13 +12,14 @@ from __future__ import annotations
 import glob
 import os
 import shutil
+import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
 
 from .config import load_config
-from .constants import FFMPEG_RECHECK_SECS
+from .constants import FFMPEG_PROBE_TIMEOUT_SECS, FFMPEG_RECHECK_SECS
 
 _EXE = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
 # Where GET FFMPEG puts ffmpeg and ffprobe (ffmpeg_install.py)
@@ -103,3 +104,32 @@ def find_ffmpeg(refresh: bool = False) -> str | None:
         if _cached:
             _put_on_path(_cached)
         return _cached
+
+
+_encoders_cache: dict[tuple[str, float], frozenset[str] | None] = {}
+
+
+def encoders(ffmpeg: str) -> frozenset[str] | None:
+    """The encoders this ffmpeg build has (`ffmpeg -encoders`), or None when it
+    couldn't be asked. Kept per file and version (GET FFMPEG swaps the file).
+    Distributions build without some: Fedora's ffmpeg-free has no libx264."""
+    try:
+        key = (ffmpeg, os.path.getmtime(ffmpeg))
+    except OSError:
+        return None
+    if key not in _encoders_cache:
+        try:
+            out = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True,
+                                 timeout=FFMPEG_PROBE_TIMEOUT_SECS, **_no_window()).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+        # " V....D libx264    libx264 H.264 / AVC …": flags, then the name
+        names = {parts[1] for parts in (line.split() for line in out.splitlines())
+                 if len(parts) >= 2 and len(parts[0]) == 6 and parts[0][0] in "VAS" and parts[1] != "="}
+        _encoders_cache[key] = frozenset(names) or None
+    return _encoders_cache[key]
+
+
+def _no_window() -> dict:
+    """No console window flashing up for the probe on Windows."""
+    return {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
