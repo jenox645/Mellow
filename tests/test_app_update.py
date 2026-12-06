@@ -14,7 +14,12 @@ from urllib.error import HTTPError
 import pytest
 
 from mellow import app_update
-from mellow.constants import APP_ASSET_NAMES, APP_ASSET_SUMS, APP_DOWNLOADS_PREFIX
+from mellow.constants import (
+    APP_ASSET_NAMES,
+    APP_ASSET_SUMS,
+    APP_DOWNLOADS_PREFIX,
+    TAURI_ASSET_NAMES,
+)
 from mellow.version import APP_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -146,14 +151,22 @@ def test_from_source_the_release_page_is_the_way():
 def test_release_workflow_publishes_the_names_the_app_looks_for():
     workflow = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
     published = set(re.findall(r'"release/(MellowDLP-\$VERSION-[^"]+)"', workflow))
-    assert published == {name.format(version='$VERSION') for name in APP_ASSET_NAMES.values()}
+    every = {**APP_ASSET_NAMES, **TAURI_ASSET_NAMES}
+    assert published == {name.format(version='$VERSION') for name in every.values()}
     assert APP_ASSET_SUMS in workflow
+
+
+def test_the_tauri_bundles_never_take_a_name_installed_copies_update_from():
+    # An installed copy looks its update up by name: an NSIS installer under the Inno
+    # installer's name would open a wizard and install a second copy (docs/TAURI_SWITCH.md)
+    assert not set(TAURI_ASSET_NAMES.values()) & set(APP_ASSET_NAMES.values())
+    assert not set(TAURI_ASSET_NAMES) & set(APP_ASSET_NAMES)
 
 
 def test_release_notes_list_every_download():
     guide = (ROOT / '.github' / 'release-download.md').read_text(encoding='utf-8')
     linked = set(re.findall(r'/releases/download/\{tag\}/([^)]+)\)', guide))
-    assert linked == {name for name in APP_ASSET_NAMES.values()}
+    assert linked == {*APP_ASSET_NAMES.values(), *TAURI_ASSET_NAMES.values()}
     assert '.github/release-download.md' in (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
 
 

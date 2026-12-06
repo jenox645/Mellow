@@ -165,6 +165,16 @@ APP_ASSET_NAMES: dict = {
     "appimage": "MellowDLP-{version}-x86_64.AppImage",
 }
 APP_ASSET_SUMS: str = "SHA256SUMS.txt"
+# The Tauri app's bundles (docs/TAURI_SWITCH.md), published next to the files above under names of
+# their own: installed copies of today's app update only from APP_ASSET_NAMES (an NSIS installer under
+# the Inno installer's name would open a wizard and install a second copy), so these are installed by
+# hand until the Tauri app updates itself. release.yml publishes exactly these (tests/test_app_update.py)
+TAURI_ASSET_NAMES: dict = {
+    "windows-app-setup": "MellowDLP-{version}-windows-app-setup.exe",
+    "app-appimage": "MellowDLP-{version}-app-x86_64.AppImage",
+    "deb": "MellowDLP-{version}-linux-amd64.deb",
+    "rpm": "MellowDLP-{version}-linux-x86_64.rpm",
+}
 DOWNLOAD_READ_TIMEOUT_SECS: int = 60    # per read while downloading an update or ffmpeg
 DOWNLOAD_CHUNK_BYTES: int = 256 * 1024
 APP_UPDATE_EXIT_DELAY_SECS: float = 1.0  # lets the "restarting" event reach the page

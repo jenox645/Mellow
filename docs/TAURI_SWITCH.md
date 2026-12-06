@@ -44,9 +44,14 @@ release** of today's app:
 | New asset (Tauri) | For |
 |---|---|
 | `MellowDLP-{v}-windows-app-setup.exe` | Windows (NSIS, per user) |
-| `MellowDLP-{v}-x86_64.AppImage` (same name) | Linux AppImage (the old updater's swap works) |
-| `mellowdlp_{v}_amd64.deb` | Debian/Ubuntu (installed by hand, as today's `.deb`) |
-| `latest.json` + one `.sig` per bundle | the Tauri updater (below) |
+| `MellowDLP-{v}-app-x86_64.AppImage` | Linux AppImage (the bridge may later publish it under the old name: the old updater's swap works) |
+| `MellowDLP-{v}-linux-amd64.deb` | Debian/Ubuntu (installed by hand) |
+| `MellowDLP-{v}-linux-x86_64.rpm` | Fedora (installed by hand) |
+| `latest.json` + one `.sig` per bundle | the Tauri updater (below; not yet) |
+
+**Done (step 2 of section 8):** `release.yml` builds and publishes the first four next to today's files
+(`constants.TAURI_ASSET_NAMES`; `tests/test_app_update.py` checks the workflow publishes exactly the old
+and the new names, and that they never overlap). Installed copies still update from the old names only.
 
 **Decide:** keep publishing the FlaskWebGUI portable exe and Linux binary for a while (they keep
 updating themselves), or retire them with a last release that tells their users to install the app.
@@ -74,10 +79,23 @@ AppImage users need nothing special. deb users install the new `.deb` (it replac
 The bundle is one install (shell + backend), so it must update as one: the backend's own updater
 is already off in the bundle (#99: `MELLOW_SHELL=tauri` → release page).
 
-- **Owner:** make the updater's key pair (`npx tauri signer generate -w mellowdlp-updater.key`),
-  keep the private key and its password as repository secrets (`TAURI_SIGNING_PRIVATE_KEY`,
-  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). The public key goes into `tauri.bundle.conf.json`
-  (`plugins.updater.pubkey`). This key signs update files only; it is not code signing.
+- **Owner:** make the updater's key pair, once, on your own machine (in the repository folder, after
+  `npm ci`):
+
+  ```
+  npx tauri signer generate -w "$HOME/.tauri/mellowdlp-updater.key"
+  ```
+
+  It asks for a password; it writes the private key there and the public key next to it
+  (`mellowdlp-updater.key.pub`). Keep both files and the password somewhere safe: a lost key means
+  installed copies can never update again. Then add two repository secrets (GitHub → Settings →
+  Secrets and variables → Actions → New repository secret):
+  - `TAURI_SIGNING_PRIVATE_KEY`: the private key file's whole content;
+  - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password.
+
+  Give the **public** key's content to the maestro (it isn't secret): it goes into
+  `tauri.bundle.conf.json` (`plugins.updater.pubkey`). This key signs update files only; it is not
+  code signing.
 - Build: `bundle.createUpdaterArtifacts: true` makes a `.sig` per bundle; a release step writes
   `latest.json` (version, notes = the CHANGELOG section, per-platform URL + signature) and uploads
   it with the bundles; the endpoint is `https://github.com/jenox645/Mellow/releases/latest/download/latest.json`.
@@ -88,7 +106,10 @@ is already off in the bundle (#99: `MELLOW_SHELL=tauri` → release page).
   AppImage (Linux). Running downloads: the same "saved and offered again" rule as today.
 - yt-dlp's own update (the overlay zip in the home folder) doesn't change.
 
-## 4. `release.yml` (proposed jobs, not changed)
+## 4. `release.yml`
+
+**Done:** `windows-tauri` and `linux-tauri` (below, without the `.sig` and `latest.json`, which need
+the updater key) and the new files in `publish`. Still to come: `update-windows-tauri` (the bridge).
 
 Next to today's jobs, until the switch, then instead of them:
 

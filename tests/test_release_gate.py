@@ -410,14 +410,15 @@ def test_release_builds_and_publishes_only_after_validating_that_commit():
     same = 'needs.validate.outputs.sha == needs.version.outputs.sha'
     assert 'uses: ./.github/workflows/validate.yml' in jobs['validate']
     assert 'sha: ${{ needs.version.outputs.sha }}' in jobs['validate']
-    for name in ('windows', 'linux'):
+    builds = ('windows', 'linux', 'windows-tauri', 'linux-tauri')
+    for name in builds:
         assert 'needs: [version, validate]' in jobs[name]
         assert tested in jobs[name] and same in jobs[name]
         assert 'ref: ${{ needs.version.outputs.sha }}' in jobs[name]   # builds the validated commit
     publish = jobs['publish']
-    assert 'needs: [version, validate, windows, linux]' in publish
-    for condition in (tested, same, "needs.windows.result == 'success'", "needs.linux.result == 'success'",
-                      "needs.version.outputs.publish == 'true'"):
+    assert 'needs: [version, validate, windows, linux, windows-tauri, linux-tauri]' in publish
+    for condition in (tested, same, "needs.version.outputs.publish == 'true'",
+                      *(f"needs.{name}.result == 'success'" for name in builds)):
         assert condition in publish
 
 
