@@ -114,3 +114,22 @@ def test_stop_lets_go_of_a_slow_analysis(page, downloads, theme):
     _wait_for(page, lambda: len(held) == 2, "ENTER didn't analyze again")
     held[1].fulfill(status=200, content_type="application/json", body=_info(LINK_A, "Alpha Uploader"))
     expect(page.get_by_text("Alpha Uploader").first).to_be_visible()
+
+
+def test_enter_in_the_same_moment_as_the_edit_analyzes_the_new_link(page, downloads):
+    """The edit and ENTER in one task: the effect that lets go of A's analysis hasn't
+    run yet, and ENTER was ignored as "still analyzing" (CI's Chromium sometimes
+    delivers a fill and the next key that close: the test above failed there)."""
+    held = _hold_info(page)
+    box = page.locator(".url-input")
+    box.fill(LINK_A)
+    box.press("Enter")
+    _wait_for(page, lambda: len(held) == 1, "ENTER sent nothing")
+    page.evaluate("""(link) => {
+        const box = document.querySelector('.url-input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, link);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }""", LINK_B)
+    _wait_for(page, lambda: len(held) == 2, "ENTER right after the edit was ignored")
+    assert held[1].request.post_data_json == {"url": LINK_B}
