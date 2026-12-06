@@ -3,7 +3,7 @@
 ## Rules now (maestro, 2026-12-06)
 Stop at 40% WEEKLY (owner, relayed by the maestro; replaces 70%): check get_usage before each big step and
 about every 20 minutes. Paid extra usage is OFF, so the 5-hour window is a hard stop: the hourly watch resumes
-after its reset. Before any stop: push, update the PR and this file. Order: 1) Archive #146 (needs-fix), 2) Tactical #112 (PR #175 open), 3) Studio #148 evidence.
+after its reset. Before any stop: push, update the PR and this file. Now: the Tactical start screen (below).
 Detailed line art (sleeping/peace/portrait/flower girl/military Mellow) is never a main UI object: only the
 start/loading screen, a success moment (victory) or an easter egg. Model/effort at the top of each PR.
 
@@ -67,11 +67,21 @@ Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused anim
 Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
 SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
 
-## Then (in progress 2026-12-06 05:40 UTC)
-- Studio #148 (draft, branch `ui/78-studio`, stacked on `ui/71-archive-v2`): first merge ui/71-archive-v2 in;
-  then gallery, motion strips, slop
-  check, critique, browser tests, Classic diff; its Config scroll-spy bottom fix; its empty states use the
-  sleeping line art (Feed blank, Library empty): replace with typographic/ornament states (art only in moments).
+## Done: Archive #146, Tactical #175, Studio #148 merged; 2.15.0 published (Archive and Studio `hidden: true`)
+
+## Tactical start screen (maestro 2026-12-06: "for Tactical we can do better for the animation splash screen")
+Branch `ui/tactical-splash` from origin/main 894ecac; commit 06da70e. LoadingScreen slot = splash.jsx + the
+"Splash: the boot sequence" block (`.tsp-*`) at the end of tactical.css; mockup `gui/themes/tactical/mockup-splash.html`
+(the build skips `mockup*.html`). Sequence: power line, bands part, frame closes in (one scale on `.tsp-corners`),
+the military Mellow prints in (stages s1-s4 = art mask ∩ dot holes, s5 = proof; ink under a scan window), lock-on,
+leader, tag; console rows from /api/system tick (TACTICAL_SPLASH_FIRST_ROW_MS/ROW_MS), ring arc + count + segments
+follow; floor TACTICAL_SPLASH_MIN_MS 1300 (useSplash(onReady, minMs) now also returns `system`).
+Learned: a relative url() in an inline custom property resolves against the stylesheet using it; animating
+children of a masked element re-applies the mask every frame (52 fps) -> masks on static layers inside moving
+wrappers (58 fps after the first frame, p95 16.8 ms; 4x CPU 54.5); a theme CSS may not declare its own custom
+properties (test_themes): no per-element --sx/--sy. Scratch tools: tsp_frames.py (fake-clock frames + webp + fps
++ sizes + reduced), tsp_fps*.py, tsp_trace*.py, same_shots.py (Classic/Archive/Studio main vs branch: identical),
+gallery_tsp.py. Left: PR with the gallery, CI.
 
 ## How to work (what this session learned)
 - Shots: `python build_setup.py --frontend-only`, then `python scripts/theme_shots.py <theme> <out>`
