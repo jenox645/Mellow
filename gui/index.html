@@ -13,7 +13,7 @@
     // applyTheme). This runs before the bundle, so the ids are repeated here: the same list as THEMES in
     // lib/constants.js and UI_THEMES in mellow/constants.py (tests/test_themes.py compares them).
     (function(){
-      var THEME_IDS = ['classic', 'classic-light', 'archive', 'tactical'];
+      var THEME_IDS = ['classic', 'classic-light', 'archive', 'tactical', 'studio'];
       var RENAMED = { whitetech: 'classic-light' };   // mellow/constants.py UI_THEME_RENAMED
       var theme = null;
       try { theme = localStorage.getItem('mellow-theme'); } catch (e) { /* storage blocked: Classic */ }
@@ -915,6 +915,7 @@
   <link rel="stylesheet" href="themes/classic-light.css"/>
   <link rel="stylesheet" href="themes/archive.css"/>
   <link rel="stylesheet" href="themes/tactical.css"/>
+  <link rel="stylesheet" href="themes/studio.css"/>
 </head>
 <body>
 <svg style="display:none" aria-hidden="true">
