@@ -18,7 +18,7 @@ const PEACE_ART = 'art/peace_mellow_vector.svg';
 // victory's first frames don't wait for it (TacticalPageFrame calls this)
 export function usePreloadedVictoryArt() {
   React.useEffect(() => {
-    const img = new Image();
+    const img = new window.Image();
     img.src = PEACE_ART;
     if (img.decode) img.decode().catch(() => {});
   }, []);
