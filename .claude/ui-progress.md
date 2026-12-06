@@ -33,8 +33,11 @@ A. [x] The progress line behind the tabs = `.tac-head-scan` (chrome.jsx header +
        progress stays in the status strip.
 B. [x] Splash: the military Mellow (`assets/military_mellow_halftone.webp`, 266 KB) shown once (a reveal, then
        still); the build copies it next to tactical.css (like `sleeping-mellow.svg`). splash.jsx uses a mood-art pool.
-C. [ ] Its own Victory (the slot exists): a mission-complete readout from the kit (RingGauge to 100, LabelBlock
-       count), smooth (transform/opacity/dashoffset only); a moment may use detailed art (peace line art in ink).
+C. [x] Its own Victory (gui/themes/tactical/victory.jsx, `.tav-*` CSS at the end of tactical.css): MISSION
+       COMPLETE debrief, peace line art scanned in once, ring to 100 + rolling count, 5 s countdown bar.
+       FPS (scratchpad/tac_victory.py, rAF intervals over 2.2 s in headless Chromium): 60.0 fps at 1440x900,
+       1280x800, 1024x700, worst frame 16.8 ms; CPU 4x slower: 57.3-57.7 fps, only the mounting frame long
+       (Classic 58.6 with 2 long, Archive 57.3 with 1). The art is preloaded by TacticalPageFrame.
 D. [x] Queue view: a transfer board / manifest with per-job instruments; pending/completed/failed/in-folder tabs;
        reorder, skip, retry, start-now.
 E. [x] Analytics view: its own layout (instruments, readouts, history browser, WRAPPED).
@@ -50,10 +53,11 @@ lock-on, leader to her tag; bigger console; owner asked "the svg is too small, m
 Queue TRANSFER BOARD; 8e3e632 Analytics INTEL (ring + 8 readouts, LED day columns, hour dial, payload arcs,
 sources, trends, sortie log, latest, archive log, WRAPPED = annual debrief); 26f2fc1 Signal COMMS (channels,
 transmit/receive terminal, link log, relays/codebook/protocol drawers); 0ad2c0a Config SYSTEMS (status strip,
-sticky subsystem index with COMMIT, modules of control cells). Next: C victory, H buttons/scrollbars/sliders,
+sticky subsystem index with COMMIT, modules of control cells); 61efa90+be3c0c0 Victory. Next: H buttons/scrollbars/sliders,
 J (GUIDE walks for queue/analytics/signal/config in tests/browser/test_tactical.py, THEME_STEPS words where a
 part is named differently, shots of every screen incl. `theme_shots.py --height=2200`, victory FPS, PR).
-Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused animations).
+Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused animations), scratchpad/tac_victory.py
+<repo> <theme> <out> [w h cpu] (victory FPS + frame strip).
 Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
 SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
 
