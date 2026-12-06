@@ -197,14 +197,16 @@ def test_tactical_guide_lights_its_own_parts(page, downloads):
 
 def test_tactical_guide_walks_its_other_pages(page, downloads):
     """GUIDE (G) on Tactical's own TRANSFER BOARD, INTEL, COMMS and SYSTEMS: every step lights Tactical's
-    part; with nothing queued only the manifest and the sync plan fall back to their note."""
+    part. Only the queue's manifest (jobs waiting) and sync plan (a sync reading its playlists) come and go
+    with the queue: those two may fall back to their note, everything else must be on screen."""
     _tactical(page)
     page.set_viewport_size({"width": 1440, "height": 900})
-    for key, tour, absent in (("2", "queue", {"queue-jobs", "sync-plan"}), ("4", "analytics", set()),
-                              ("5", "signal", set()), ("6", "config", set())):
+    for key, tour, optional in (("2", "queue", ("queue-jobs", "sync-plan")), ("4", "analytics", ()),
+                                ("5", "signal", ()), ("6", "config", ())):
         page.keyboard.press(key)
-        page.locator(f".tour-root, [data-tour='{_tour_steps(tour, 'tactical')[0]['target']}']").first.wait_for()
+        page.locator(f"[data-tour='{_tour_steps(tour, 'tactical')[0]['target']}']").first.wait_for()
         page.wait_for_timeout(400)
+        absent = {t for t in optional if page.locator(f"[data-tour='{t}']").count() == 0}
         _walk_guide(page, tour, absent)
 
 
