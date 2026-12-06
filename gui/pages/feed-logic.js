@@ -68,10 +68,15 @@ export function useFeedPage(props) {
   }, []);
 
   const prevUrl = React.useRef(url);
+  // The analysis the effect below let go of: React draws it gone a moment later (the
+  // effect's update isn't urgent), and an ENTER in between must not take it for the
+  // new link's (handleUrlKeyDown)
+  const droppedInfo = React.useRef(null);
   React.useEffect(() => {
     if (prevUrl.current !== url) {
       prevUrl.current = url;
       if (url.trim() !== analyzeRun.current.target) stopAnalyze();
+      droppedInfo.current = info;
       setInfo(null);
       setPlaylistItems && setPlaylistItems(null);
       setImportedUrls(null);
@@ -402,15 +407,17 @@ export function useFeedPage(props) {
   const handleUrlKeyDown = React.useCallback((e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    // Busy only with an analysis of the link in the box: Enter right after the link was
-    // edited (before the effect above let go of the old analysis) analyzes the new one
+    // Busy only with an analysis of the link in the box, and the analysis shown is the
+    // box's: Enter in the same moment as an edit of the link (the old analysis not yet
+    // let go of, or not yet drawn gone) analyzes the new one, never downloads it
     const analyzingThis = analyzing && analyzeRun.current.target === url.trim();
+    const shown = info !== droppedInfo.current ? info : null;
     if (!url.trim()) {
       API.get('/api/clipboard').then(d => { if (d.text) setUrl(d.text); }).catch(() => {});
-    } else if (!info && !analyzingThis) {
+    } else if (!shown && !analyzingThis) {
       handleAnalyze();
-    } else if (info && !isDownloading) {
-      if (info.is_imported && importedUrls) {
+    } else if (shown && !isDownloading) {
+      if (shown.is_imported && importedUrls) {
         startImportDownloadRef.current && startImportDownloadRef.current();
       } else {
         handleDownload();
