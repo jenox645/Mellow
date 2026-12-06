@@ -86,9 +86,61 @@ def _ranges(ydl_opts, duration=100):
 
 
 def test_trim_range_is_usable_by_ytdlp(tmp_dir):
-    ydl_opts, _, _ = _opts_for(tmp_dir, {'start_time': '0:05', 'end_time': '1:10'})
+    with patch('mellow.ffmpeg_locate.encoders', return_value=frozenset({'libx264'})):
+        ydl_opts, _, _ = _opts_for(tmp_dir, {'start_time': '0:05', 'end_time': '1:10'})
     assert _ranges(ydl_opts) == [{'start_time': 5.0, 'end_time': 70.0}]
     assert ydl_opts['force_keyframes_at_cuts'] is True
+
+
+X264_BUILD = frozenset({'libx264', 'aac', 'libvpx-vp9', 'mpeg4'})
+FFMPEG_FREE = frozenset({'aac', 'libvpx-vp9', 'mpeg4', 'libopenh264'})   # Fedora's: no libx264
+
+
+@pytest.mark.parametrize('opts, found, exact, warned', [
+    ({'container': 'mp4'}, X264_BUILD, True, False),
+    ({'container': 'mkv'}, X264_BUILD, True, False),
+    ({'container': 'mp4'}, None, True, False),              # couldn't ask: as before
+    # Re-encoding there gave MPEG-4 Part 2 at 200 kb/s, or took an hour (libvpx-vp9)
+    ({'container': 'mp4'}, FFMPEG_FREE, False, True),
+    ({'container': 'webm'}, X264_BUILD, False, True),
+    # Audio frames are milliseconds: exact without re-encoding (the conversion encodes once)
+    ({'mode': 'audio', 'audio_format': 'mp3'}, X264_BUILD, False, False),
+    ({'mode': 'audio', 'audio_format': 'opus'}, FFMPEG_FREE, False, False),
+])
+def test_a_clip_is_re_encoded_at_its_cuts_only_with_libx264(tmp_dir, opts, found, exact, warned):
+    with patch('mellow.ffmpeg_locate.encoders', return_value=found):
+        ydl_opts, _, events = _opts_for(tmp_dir, {**opts, 'start_time': '0:05', 'end_time': '1:10'})
+    assert ydl_opts.get('force_keyframes_at_cuts', False) is exact
+    assert _ranges(ydl_opts) == [{'start_time': 5.0, 'end_time': 70.0}]
+    notes = [e for e in events if e.get('code') == 'clip_keyframes']
+    assert len(notes) == (1 if warned else 0)
+    if warned:
+        assert 'keyframes' in notes[0]['message']
+
+
+def test_no_clip_no_keyframe_question(tmp_dir):
+    with patch('mellow.ffmpeg_locate.encoders') as asked:
+        ydl_opts, _, events = _opts_for(tmp_dir, {'container': 'webm'})
+    asked.assert_not_called()
+    assert 'download_ranges' not in ydl_opts and not [e for e in events if e.get('code') == 'clip_keyframes']
+
+
+def test_the_encoders_an_ffmpeg_build_has(tmp_path):
+    exe = tmp_path / 'ffmpeg'
+    exe.write_bytes(b'')
+    listing = ("Encoders:\n V..... = Video\n A..... = Audio\n ------\n"
+               " V....D libx264              libx264 H.264 / AVC\n"
+               " V....D libvpx-vp9           libvpx VP9 (codec vp9)\n"
+               " A....D aac                  AAC (Advanced Audio Coding)\n")
+    with patch('mellow.ffmpeg_locate.subprocess.run') as run:
+        run.return_value.stdout = listing
+        assert ffmpeg_locate.encoders(str(exe)) == {'libx264', 'libvpx-vp9', 'aac'}
+        assert ffmpeg_locate.encoders(str(exe)) == {'libx264', 'libvpx-vp9', 'aac'}
+        assert run.call_count == 1                                  # asked once per build
+    with patch('mellow.ffmpeg_locate.subprocess.run', side_effect=OSError):
+        os.utime(exe, (1, 1))                                        # another build (GET FFMPEG)
+        assert ffmpeg_locate.encoders(str(exe)) is None
+    assert ffmpeg_locate.encoders(str(tmp_path / 'gone')) is None
 
 
 def test_trim_with_only_one_end_given(tmp_dir):
@@ -314,7 +366,7 @@ def test_chosen_chapters_become_one_named_file_each(tmp_dir):
     sections = list(ydl_opts['download_ranges']({}, None))
     assert sections == [{'start_time': 30.0, 'end_time': 90.0, 'title': 'Verse', 'index': 2},
                         {'start_time': 200.0, 'end_time': 240.0, 'title': 'Outro', 'index': 5}]
-    assert ydl_opts['force_keyframes_at_cuts'] is True
+    assert 'force_keyframes_at_cuts' not in ydl_opts   # audio: an exact cut without re-encoding
     # a name per chapter, or each section would overwrite the last
     assert _outtmpl(ydl_opts).endswith('%(title)s - %(section_number)02d %(section_title)s.%(ext)s')
 

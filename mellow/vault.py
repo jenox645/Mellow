@@ -775,14 +775,17 @@ def _history_ids_in(folder: Path) -> dict[str, str]:
 
 # ── Re-tag ────────────────────────────────────────────────────────────────────
 
-def retag(path: str, vp: list[str], request_opts: dict | None = None) -> dict:
+def retag(path: str, vp: list[str], request_opts: dict | None = None,
+          in_use: Callable[[], bool] | None = None) -> dict:
     """Tag a folder's audio files as one album, numbered in the linked
     playlist's current order (music_tags.retag_folder).
 
     The album is the playlist's name (the folder's name without a playlist,
     or with several). Files are matched to playlist items by the URL they
     were downloaded from, or the [id] in their name. Nothing is written when
-    a linked playlist can't be read: its numbers would be wrong.
+    a linked playlist can't be read: its numbers would be wrong, nor when
+    `in_use()` says a download has started writing into the folder since
+    ({"in_use": True}).
     """
     from . import music_tags
     folder = Path(path)
@@ -790,6 +793,8 @@ def retag(path: str, vp: list[str], request_opts: dict | None = None) -> dict:
     if fetch_errors:
         return {"error": "The linked playlist couldn't be read: nothing was changed. "
                          "Check the connection (and cookies for a private playlist), then try again."}
+    if in_use and in_use():
+        return {"in_use": True}
     album = lists[0]["title"] if len(lists) == 1 and lists[0]["title"] else folder.name
 
     history = _history_in(folder)
