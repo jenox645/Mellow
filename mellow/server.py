@@ -216,8 +216,9 @@ def _enqueue_vault_sync(path: str, data: dict | None = None,
     if any(k in data for k in _vault.SYNC_FORMAT_KEYS):
         update_config(lambda c: _vault.remember_sync_format(c, path, data))
     label = f"Sync — {Path(path).name} ({len(playlist_urls)} playlist(s))"
-    return _enqueue_job(playlist_urls[0] if len(playlist_urls) == 1 else path,
-                        path, opts, library_id, job_type="sync", label=label,
+    # Its url is its first link (multi_urls holds them all), never the folder's path: the url goes
+    # to /api/v1/queue and to a crashed job's error, whose RETRY downloads it
+    return _enqueue_job(playlist_urls[0], path, opts, library_id, job_type="sync", label=label,
                         multi_urls=playlist_urls, sync_path=path)
 
 
@@ -1678,8 +1679,12 @@ def api_v1_queue() -> Response:
     """The queue: what each job is and how it's doing, never where it saves."""
     st = jobs.manager.status()
     keep = ("id", "type", "label", "url", "status", "queue_position", "not_before", "counts")
-    return jsonify({"jobs": [{k: j[k] for k in keep if k in j} for j in st["jobs"]],
-                    "queued": st["queued"], "active": st["active"]})
+    listed = [{k: j[k] for k in keep if k in j} for j in st["jobs"]]
+    for j in listed:
+        # A sync saved by MellowDLP <= 2.14 had its folder's path as url
+        if urlparse(str(j.get("url") or "")).scheme not in ("http", "https"):
+            j["url"] = None
+    return jsonify({"jobs": listed, "queued": st["queued"], "active": st["active"]})
 
 
 @app.route("/api/v1/events")
