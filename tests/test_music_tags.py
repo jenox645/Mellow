@@ -161,3 +161,50 @@ def test_a_page_url_shared_by_several_files_matches_none_of_them(tmp_path):
     with patch.object(vault, "_read_playlists", return_value=(entries, [])):
         result = vault.retag(str(tmp_path), [page])
     assert result["numbered"] == 0 and result["tagged"] == 2     # album yes, a made-up order no
+
+
+def test_retag_is_refused_while_a_download_writes_into_the_folder(client, tmp_path):
+    """RE-TAG during a sync of the same folder rewrote the mp3 ffmpeg was still
+    converting (mutagen saves in place): the file came out damaged, a cut
+    short 39.9 s of 40 with undecodable frames. Refused like MOVE."""
+    import time
+    from unittest.mock import patch
+
+    from mellow import jobs
+    a = _audio(tmp_path / "Song A.mp3")
+    job = jobs.manager.enqueue("https://youtube.com/playlist?list=PL1", str(tmp_path), {}, job_type="sync",
+                               sync_path=str(tmp_path), not_before=time.time() + 3600)
+    try:
+        r = client.post("/api/vault/retag", json={"path": str(tmp_path)})
+        assert r.status_code == 409 and "download" in r.get_json()["error"]
+        assert "album" not in _read(a)
+    finally:
+        jobs.manager.cancel(job["id"])
+    with patch("mellow.vault._read_playlists", return_value=([], [])):
+        assert client.post("/api/vault/retag", json={"path": str(tmp_path)}).status_code == 200
+    assert _read(a)["album"] == tmp_path.name
+
+
+def test_retag_writes_nothing_when_a_sync_starts_while_the_playlist_is_read(client, tmp_path):
+    """Auto-sync can start in the seconds the linked playlist takes to read."""
+    import time
+    from unittest.mock import patch
+
+    from mellow import config, jobs
+    a = _audio(tmp_path / "Song A.mp3")
+    url = "https://youtube.com/playlist?list=PL1"
+    config.update_config(lambda c: c.update(vault_playlists={str(tmp_path): [url]}))
+    queued = []
+
+    def read_while_a_sync_starts(vp, opts):
+        queued.append(jobs.manager.enqueue(url, str(tmp_path), {}, job_type="sync", sync_path=str(tmp_path),
+                                           not_before=time.time() + 3600))
+        return _playlist("aaaaaaaaaa1"), []
+    try:
+        with patch("mellow.vault._read_playlists", side_effect=read_while_a_sync_starts):
+            r = client.post("/api/vault/retag", json={"path": str(tmp_path)})
+    finally:
+        for job in queued:
+            jobs.manager.cancel(job["id"])
+    assert r.status_code == 409
+    assert "album" not in _read(a)
