@@ -14,6 +14,7 @@ import yt_dlp
 from . import analytics, errors, ffmpeg_locate, ffmpeg_watch, js_runtime, music_tags, throttle
 from .constants import (
     AUDIO_FORMATS,
+    EMPTY_CLIP_MAX_BYTES,
     FILENAME_MAX,
     LOUDNORM_FILTER,
     MAX_CHOSEN_CHAPTERS,
@@ -701,23 +702,18 @@ def parse_url_file(content: str) -> tuple[list[str], str]:
     return urls, fmt
 
 
+_CLOCK_RE = re.compile(r"^(?:(\d+):)?(?:(\d+):)?(\d+(?:\.\d+)?)$", re.ASCII)
+
+
 def _parse_time(s: str) -> float | None:
-    s = s.strip()
-    if not s:
+    """Seconds from "90", "1:30", "01:01:30" or "5.5"; None for anything else
+    (a sign, nan, inf, 1e9: "-5" was a negative start, "nan" passed every check)."""
+    m = _CLOCK_RE.match(s.strip())
+    if not m:
         return None
-    if ":" in s:
-        parts = s.split(":")
-        try:
-            if len(parts) == 3:
-                return int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
-            if len(parts) == 2:
-                return int(parts[0]) * 60 + float(parts[1])
-        except ValueError:
-            return None
-    try:
-        return float(s)
-    except ValueError:
-        return None
+    first, second, secs = m.groups()
+    hours, minutes = (first, second) if second is not None else (None, first)
+    return int(hours or 0) * 3600 + int(minutes or 0) * 60 + float(secs)
 
 
 def _file_ext(path: str | None, fallback: str) -> str:
@@ -802,6 +798,26 @@ def _chapter_ranges(chapters: list[dict]) -> Callable:
         for c in chapters:
             yield {"start_time": c["start"], "end_time": c["end"], "title": c["title"], "index": c["index"]}
     return ranges
+
+
+def _within_video(ranges: Callable) -> Callable:
+    """Refuses a section that starts after the video ends: ffmpeg wrote an
+    empty 262-byte file and the download said it was complete."""
+    def checked(info_dict: dict, ydl: Any):
+        duration = info_dict.get("duration")
+        for section in ranges(info_dict, ydl):
+            start = section.get("start_time") or 0
+            if isinstance(duration, (int, float)) and duration > 0 and start >= duration:
+                raise yt_dlp.utils.DownloadError(
+                    f"The clip starts at {_clock(start)}, after the video ends ({_clock(duration)}).")
+            yield section
+    return checked
+
+
+def _clock(secs: float) -> str:
+    secs = int(secs)
+    h, m, s = secs // 3600, secs // 60 % 60, secs % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
 def _rate_limit(value: Any) -> float | None:
@@ -1075,10 +1091,10 @@ def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_tim
                   exact_cuts: bool = True) -> None:
     """Download only the chosen chapters, or the clip between start and end."""
     if chapters:
-        ydl_opts["download_ranges"] = _chapter_ranges(chapters)
+        ydl_opts["download_ranges"] = _within_video(_chapter_ranges(chapters))
     elif start_time or end_time:
-        ydl_opts["download_ranges"] = yt_dlp.utils.download_range_func(
-            None, [_clip_range(start_time, end_time)])
+        ydl_opts["download_ranges"] = _within_video(yt_dlp.utils.download_range_func(
+            None, [_clip_range(start_time, end_time)]))
     else:
         return
     if exact_cuts:
@@ -1449,6 +1465,13 @@ def _download_video(
                             record_item=_record_item, current_item=current_item,
                             own_since=own_files_since(opts))
         saved = _saved_file(info)
+        if "download_ranges" in ydl_opts and saved["path"] and Path(saved["path"]).is_file() \
+                and saved["size"] < EMPTY_CLIP_MAX_BYTES:
+            # Only a container header: the clip starts after the video ends (a
+            # site that doesn't give the length, so _within_video couldn't tell)
+            Path(saved["path"]).unlink(missing_ok=True)
+            raise yt_dlp.utils.DownloadError(
+                "The clip came out empty: does it start after the end of the video?")
         if cancel_event.is_set():
             if not _is_playlist_like(opts, url):
                 _drop_parts(speed_tracker)

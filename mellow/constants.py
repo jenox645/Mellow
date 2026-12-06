@@ -102,6 +102,9 @@ HISTORY_MAX_AGE_DAYS: int = 36500     # DELETE /api/history older_than_days: at 
 # moves with the clock)
 STATS_CACHE_SECS: float = 60
 PAUSE_POLL_SECS: float = 0.2         # progress-hook pause loop cadence
+# A clip smaller than this holds no media, only a container's header (262 bytes
+# for an mp4 cut after the video's end)
+EMPTY_CLIP_MAX_BYTES: int = 1024
 # The ffmpeg (and aria2c…) processes yt-dlp runs for a download (ffmpeg_watch.py):
 # how often a cancel is looked for, and a clip's progress reported
 FFMPEG_WATCH_POLL_SECS: float = 0.25
