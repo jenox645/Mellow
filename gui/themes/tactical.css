@@ -1394,3 +1394,85 @@
   :root[data-theme="tactical"] .tc-stat:nth-child(-n+3){border-bottom:1px solid var(--border)}
   :root[data-theme="tactical"] .tc-body{grid-template-columns:180px minmax(0,1fr)}
 }
+
+/* ---- Victory: MISSION COMPLETE (gui/themes/tactical/victory.jsx). Two hairlines cross the screen, the
+   panel opens like a display powering on (a line, then the height), its brackets lock on, Mellow is
+   scanned in once and stays still, the ring fills while the count rolls up, the bar counts the seconds.
+   Transform, opacity and stroke-dashoffset only; the timings the count shares come from constants.js. ---- */
+:root[data-theme="tactical"] .tav{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:48px 56px;overflow:hidden;background:var(--scrim-victory);cursor:pointer;animation:tac-fade var(--dur-slow) linear both;transition:opacity var(--dur-dismiss) var(--ease-out)}
+:root[data-theme="tactical"] .tav.dismissing{opacity:0}
+:root[data-theme="tactical"] .tav-panel{position:relative;width:min(1120px,100%)}
+:root[data-theme="tactical"] .tav-panel::before{content:'';position:absolute;inset:0;border:1px solid var(--border2);background:var(--bg1);animation:tav-open 560ms cubic-bezier(.2,.9,.25,1) 40ms both}
+:root[data-theme="tactical"] .tav-panel::after{content:'';position:absolute;left:50%;top:-18px;bottom:-18px;width:200vw;margin-left:-100vw;border-top:1px solid var(--border);border-bottom:1px solid var(--border);pointer-events:none;animation:tac-rule 700ms cubic-bezier(.2,.9,.25,1) both}
+:root[data-theme="tactical"] .tav-lock{position:absolute;z-index:1;width:22px;height:22px;border:0 solid var(--accent);animation:tac-lock-tl 380ms cubic-bezier(.2,.9,.25,1) 400ms backwards}
+:root[data-theme="tactical"] .tav-lock.tl{left:-7px;top:-7px;border-top-width:2px;border-left-width:2px}
+:root[data-theme="tactical"] .tav-lock.tr{right:-7px;top:-7px;border-top-width:2px;border-right-width:2px;animation-name:tac-lock-tr}
+:root[data-theme="tactical"] .tav-lock.bl{left:-7px;bottom:-7px;border-bottom-width:2px;border-left-width:2px;animation-name:tac-lock-bl}
+:root[data-theme="tactical"] .tav-lock.br{right:-7px;bottom:-7px;border-bottom-width:2px;border-right-width:2px;animation-name:tac-lock-br}
+:root[data-theme="tactical"] .tav-head{position:relative;display:flex;align-items:center;gap:12px;height:36px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--bg2);animation:tac-fade var(--dur-base) linear 380ms both}
+:root[data-theme="tactical"] .tav-code{padding:4px 7px;background:var(--accent);font:700 10px/1 var(--font-mono);letter-spacing:.12em;color:var(--on-accent)}
+:root[data-theme="tactical"] .tav-head .tx-micro{color:var(--t2)}
+:root[data-theme="tactical"] .tav-jp-sm{font:500 11px/1 var(--font-body);letter-spacing:.2em;color:var(--t4)}
+:root[data-theme="tactical"] .tav-head .tav-stamp{margin-left:auto;color:var(--t3)}
+:root[data-theme="tactical"] .tav-body{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:44px;padding:28px 44px 30px 32px}
+:root[data-theme="tactical"] .tav-art{position:relative;height:min(50vh,430px);aspect-ratio:583.9 / 543.9;margin:0;color:var(--t1)}
+:root[data-theme="tactical"] .tav-art-win{position:absolute;inset:0;overflow:hidden;animation:tac-scan-win 900ms cubic-bezier(.4,0,.2,1) 420ms both}
+:root[data-theme="tactical"] .tav-art-hold{position:absolute;inset:0;animation:tac-scan-hold 900ms cubic-bezier(.4,0,.2,1) 420ms both}
+:root[data-theme="tactical"] .tav-art-win::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);box-shadow:0 0 16px 3px rgba(var(--accent-rgb),.65);opacity:0;animation:tac-scan-edge 900ms linear 420ms forwards}
+:root[data-theme="tactical"] .tav-art-ink{position:absolute;inset:0;background:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
+:root[data-theme="tactical"] .tav-art-tick{position:absolute;width:16px;height:16px;border:0 solid var(--t4);animation:tac-fade var(--dur-base) linear 420ms both}
+:root[data-theme="tactical"] .tav-art-tick.t{left:-12px;top:-12px;border-top-width:1px;border-left-width:1px}
+:root[data-theme="tactical"] .tav-art-tick.b{right:-12px;bottom:-12px;border-right-width:1px;border-bottom-width:1px}
+:root[data-theme="tactical"] .tav-read{display:flex;flex-direction:column;gap:12px;min-width:0}
+:root[data-theme="tactical"] .tav-kicker{display:flex;align-items:center;gap:9px;font:600 11px/1 var(--font-mono);letter-spacing:.22em;color:var(--accent);animation:tac-fade var(--dur-base) linear 460ms both}
+:root[data-theme="tactical"] .tav-title{display:flex;flex-direction:column;margin:0;font:700 76px/.94 var(--font-display);letter-spacing:.03em;color:var(--t1)}
+:root[data-theme="tactical"] .tav-title > span{display:block;overflow:hidden}
+:root[data-theme="tactical"] .tav-title > span > span{display:block;animation:tav-up 520ms cubic-bezier(.2,.9,.25,1) 480ms both}
+:root[data-theme="tactical"] .tav-title .tav-done{animation:tav-up 520ms cubic-bezier(.2,.9,.25,1) 560ms both,tav-flick 330ms steps(1,end) 1120ms 1}
+:root[data-theme="tactical"] .tav-jp{font:500 16px/1 var(--font-body);letter-spacing:.42em;color:var(--t3);animation:tac-fade var(--dur-slow) linear 640ms both}
+:root[data-theme="tactical"] .tav-name{display:flex;align-items:baseline;gap:14px;min-width:0;margin-top:4px;padding:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);animation:tac-flip var(--dur-slow) var(--ease-out) 680ms both}
+:root[data-theme="tactical"] .tav-name .tx-micro{flex:none;color:var(--t3)}
+:root[data-theme="tactical"] .tav-name b{min-width:0;overflow:hidden;font:600 19px/1.2 var(--font-body);white-space:nowrap;text-overflow:ellipsis;color:var(--t1)}
+:root[data-theme="tactical"] .tav-gauge{display:flex;align-items:center;gap:28px;margin-top:4px}
+:root[data-theme="tactical"] .tav .tx-ring{animation:tac-fade var(--dur-slow) linear 560ms both}
+:root[data-theme="tactical"] .tav .tx-ring-val{stroke:var(--accent);animation:tav-fill var(--tav-fill) var(--ease-out) var(--tav-fill-delay) both}
+:root[data-theme="tactical"] .tav .tx-ring-head{animation:tav-turn var(--tav-fill) var(--ease-out) var(--tav-fill-delay) both}
+:root[data-theme="tactical"] .tav .tx-ring-head path{stroke:var(--accent)}
+:root[data-theme="tactical"] .tav-pct{font:700 40px/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--t1)}
+:root[data-theme="tactical"] .tav .tx-ring-mid .tx-micro{margin-top:5px;color:var(--t3)}
+:root[data-theme="tactical"] .tav-lines{display:flex;flex:1;flex-direction:column;min-width:0;margin:0}
+:root[data-theme="tactical"] .tav-line{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px dashed var(--border2);animation:tac-flip var(--dur-slow) var(--ease-out) 760ms both}
+:root[data-theme="tactical"] .tav-line:nth-child(2){animation-delay:840ms}
+:root[data-theme="tactical"] .tav-line:nth-child(3){animation-delay:920ms}
+:root[data-theme="tactical"] .tav-line dt{font:600 10px/1.2 var(--font-mono);letter-spacing:.16em;color:var(--t3)}
+:root[data-theme="tactical"] .tav-line dd{margin:0;font:600 18px/1 var(--font-display);letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--t1)}
+:root[data-theme="tactical"] .tav-line dd.big{font-size:40px;color:var(--accent)}
+:root[data-theme="tactical"] .tav-line dd.ok{color:var(--success)}
+:root[data-theme="tactical"] .tav-foot{position:relative;display:flex;align-items:center;gap:14px;padding:10px 16px;border-top:1px solid var(--border);background:var(--bg2);animation:tac-fade var(--dur-base) linear 380ms both}
+:root[data-theme="tactical"] .tav-count{display:flex;flex:none;gap:3px}
+:root[data-theme="tactical"] .tav-count i{width:9px;height:7px;background:var(--accent);animation:tav-off var(--dur-fast) linear calc(var(--n) * var(--tav-step)) forwards}
+:root[data-theme="tactical"] .tav-foot .tx-micro{margin-left:auto;color:var(--t3)}
+@keyframes tav-open{0%{opacity:0;transform:scale(.3,.012)}40%{opacity:1;transform:scale(1,.012)}100%{transform:none}}
+@keyframes tav-up{from{transform:translateY(105%)}}
+@keyframes tav-flick{0%{opacity:.25}33%{opacity:1}66%{opacity:.25}100%{opacity:1}}
+@keyframes tav-fill{from{stroke-dashoffset:1}}
+@keyframes tav-turn{from{transform:rotate(0deg)}}
+@keyframes tav-off{to{opacity:.18}}
+@media (max-width:1180px){
+  :root[data-theme="tactical"] .tav{padding:40px 36px}
+  :root[data-theme="tactical"] .tav-body{gap:30px;padding:22px 28px 24px 24px}
+  :root[data-theme="tactical"] .tav-art{height:min(42vh,330px)}
+  :root[data-theme="tactical"] .tav-title{font-size:60px}
+}
+@media (max-height:760px){
+  :root[data-theme="tactical"] .tav-art{height:min(44vh,300px)}
+  :root[data-theme="tactical"] .tav-title{font-size:58px}
+  :root[data-theme="tactical"] .tav-body{padding-top:18px;padding-bottom:18px}
+}
+@media (max-width:900px){
+  :root[data-theme="tactical"] .tav-art{display:none}
+  :root[data-theme="tactical"] .tav-body{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion: reduce){
+  :root[data-theme="tactical"] .tav-count{display:none}
+}
