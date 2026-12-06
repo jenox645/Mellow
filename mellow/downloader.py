@@ -1355,7 +1355,7 @@ def _download_video(
     try:
         # yt-dlp's ffmpeg (a clip, a merge, a conversion) stops on CANCEL too
         with ffmpeg_watch.watching(cancel_event, _make_ffmpeg_progress(
-                progress_cb, library_id, speed_tracker, current_item)):
+                progress_cb, library_id, speed_tracker, current_item), pause_event):
             info = _run_ydl(url, ydl_opts, normalize_audio=normalize_audio, embed_thumb=embed_thumb,
                             speed_tracker=speed_tracker, logger=logger, tag_music=tag_music,
                             record_item=_record_item, current_item=current_item)
