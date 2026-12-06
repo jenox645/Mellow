@@ -8,6 +8,16 @@ Each release is a `## X.Y.Z` heading followed by `- **Title**: what it does`
 lines. A pull request that raises `APP_VERSION` adds its section here: CI
 fails without one.
 
+## 2.15.1
+- **A new start screen for Tactical**: the console powers on, Mellow's operator file prints in, and its lines tick through the real start-up (backend, ffmpeg, yt-dlp, JavaScript runtime, library). Every theme's start screen now ends after its minimum time instead of restarting when the app redraws.
+- **Thumbnails show up faster**: the Vault keeps small cached copies of covers and frames, and ffmpeg makes the missing ones in the background (what's on screen first) instead of making the page wait.
+- **Clips and chapters tell the truth**: a clip that comes out shorter than asked (a connection dropped while ffmpeg was cutting) is an error, not a "complete"; nonsense start and end times are refused, and a clip that starts after the video's end is an error.
+- **STOP on a slow analysis** also stops the work behind it: yt-dlp kept reading the link after the page gave up.
+- **Less memory over time**: each playlist or sync no longer stays in memory for as long as the app runs.
+- **Safer folder moves**: nothing can be queued into a Vault folder while it is being moved (files were lost).
+- **A killed app finishes cleanly**: kill MellowDLP during a conversion or merge and the resumed download ends as one whole file.
+- **JavaScript runtimes from version managers**: Node, Deno or Bun installed with nvm, Volta, fnm, their own installers or Homebrew are found when MellowDLP starts from the desktop, so YouTube works.
+
 ## 2.15.0
 - **A new look to pick: Tactical, and Classic Light**: Config → APPEARANCE has new looks. Classic stays the default, and its card has a DARK / LIGHT switch (LIGHT is Classic Light). Tactical is a dark operator console of its own, not a recolour: its own Feed ("Intake"), Vault ("Storage"), Queue, Analytics, Signal API and Config pages, a telemetry strip along the bottom and its own finish screen.
 - **A calmer bottom bar**: when nothing downloads, the status bar is one quiet line: the link, a few system marks, free disk space and the folder downloads go to (click it to open it). While downloading it becomes a live strip with item n of N, the percentage, the speed as a moving trace, the time left and a progress line along the bottom edge. The folder shown follows where each download really goes, and updates at once when you pick another in Config.
