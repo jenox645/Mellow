@@ -12,6 +12,7 @@ Playwright's Chromium:
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -106,7 +107,8 @@ def media_site(tmp_path_factory):
     /playlist-dash (two videos with separate audio, see DASH_AUDIO_REFUSED),
     /playlist-crash (three quick clips, then the long one crawling) and
     /titled/<name> (a page whose one video is named LONG_TITLE),
-    /drop/<name>.mp4 (every answer cut short: a dropped connection) and
+    /drop/<name>.mp4 (every answer cut short: a dropped connection),
+    /claims/<secs>/<name> (a page that says its video lasts `secs`) and
     /playlist-big/<count> (that many items, each the quick clip at its own link)."""
     folder = tmp_path_factory.mktemp("media")
     _make_clips(folder)
@@ -163,6 +165,16 @@ def media_site(tmp_path_factory):
             headers["Content-Range"] = f"bytes {start}-{len(data) - 1}/{len(data)}"
         return Response(iter([data[start:start + DROP_AFTER]]), status=206 if m else 200,
                         mimetype="video/mp4", headers=headers)
+
+    @site.route("/claims/<int:secs>/<name>")
+    def claims(secs, name):
+        """A page that says (JSON-LD, as a video site does) its video lasts `secs`
+        seconds, whatever /<name>.mp4 really lasts: a clip of it comes out as
+        short as when ffmpeg's input ended early for good."""
+        meta = {"@context": "https://schema.org", "@type": "VideoObject", "name": f"Claims {secs}s",
+                "contentUrl": f"{request.host_url}{name}.mp4", "duration": f"PT{secs}S", "uploadDate": "2026-01-01"}
+        return (f"<html><head><title>Claims {secs}s</title>"
+                f'<script type="application/ld+json">{json.dumps(meta)}</script></head><body></body></html>')
 
     @site.route("/playlist-crash")
     def playlist_crash():

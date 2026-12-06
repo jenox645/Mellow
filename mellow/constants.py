@@ -108,6 +108,10 @@ EMPTY_CLIP_MAX_BYTES: int = 1024
 # The ffmpeg (and aria2c…) processes yt-dlp runs for a download (ffmpeg_watch.py):
 # how often a cancel is looked for, and a clip's progress reported
 FFMPEG_WATCH_POLL_SECS: float = 0.25
+# A clip or chapter shorter than asked by more than this (seconds, or this share of
+# its length if more) didn't come out whole (downloader._ClipLengthPP)
+CLIP_SHORT_TOLERANCE_SECS: float = 2.0
+CLIP_SHORT_TOLERANCE_FRAC: float = 0.05
 # Rate Limit is the whole app's: all downloads together may run this far
 # ahead of it (in seconds of the limit) before their threads wait
 RATE_LIMIT_BURST_SECS: float = 0.5

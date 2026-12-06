@@ -109,3 +109,24 @@ def test_a_connection_dropped_while_ffmpeg_cuts_gives_the_whole_clip(app_url, me
     assert done["status"] == "complete", done
     (clip,) = [p for p in downloads.iterdir() if p.suffix == ".mp4"]
     assert abs(_duration(clip) - 30) < 1.5, f"{_duration(clip):.1f} s of 30"
+
+
+def test_a_clip_that_comes_out_short_is_an_error_not_a_complete(app_url, media_site, downloads, events):
+    """When every reconnect fails (the network gone for minutes, a link that expired during a
+    long PAUSE) ffmpeg still exits 0 with what it had. The page says the video lasts 40 s and
+    the clip asked is 0:00–0:30, but the file has 3 s: the download is an error that says so,
+    and the short file isn't left as if it were the clip."""
+    job_id = _call(app_url, "/api/download", {"url": f"{media_site}/claims/40/second", "mode": "video",
+                                              "quality": "best", "container": "mp4",
+                                              "start_time": "0:00", "end_time": "0:30"})["job_id"]
+    done = events.until(job_id, lambda e: e.get("status") in ("complete", "error", "cancelled"))
+    assert done["status"] == "error", done
+    assert done.get("code") == "clip_short", done
+    assert "3.0 s of 30.0 s" in done["message"], done["message"]
+    assert not [p.name for p in downloads.iterdir() if p.suffix in (".mp4", ".part")]
+
+    # Asked within what the video has: a whole clip, no error
+    ok = _call(app_url, "/api/download", {"url": f"{media_site}/claims/3/second", "mode": "video",
+                                          "quality": "best", "container": "mp4",
+                                          "start_time": "0:00", "end_time": "0:30"})["job_id"]
+    assert events.until(ok, lambda e: e.get("status") in ("complete", "error", "cancelled"))["status"] == "complete"
