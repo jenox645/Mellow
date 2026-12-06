@@ -117,6 +117,11 @@ MAX_CHOSEN_CHAPTERS: int = 200       # chapters one download may pick
 SEARCH_RESULTS: int = 15             # videos a Feed search lists
 RECENT_OUTPUT_DIRS_KEEP: int = 10    # folders the Feed's SAVE TO remembers (↑/↓)
 SEARCH_QUERY_MAX_LEN: int = 200
+# STOP on an analysis (/api/analyze/cancel): the page names each analysis with
+# at most this many characters, and a cancel that arrives before its analysis is
+# remembered among the last ANALYSIS_CANCELLED_KEEP
+ANALYSIS_ID_MAX_LEN: int = 64
+ANALYSIS_CANCELLED_KEEP: int = 64
 # Segment types the "SponsorBlock" option cuts out of a download
 # (https://wiki.sponsor.ajay.app/w/Types)
 SPONSORBLOCK_REMOVE_CATEGORIES: tuple[str, ...] = ("sponsor", "intro", "outro", "selfpromo")
