@@ -248,6 +248,62 @@ def test_a_pause_outside_this_download_leaves_its_process_running(tmp_path):
     assert code == 0 and _count(count) == 40
 
 
+HTTP_HELP_4_4 = """http AVOptions:
+  -seekable          <boolean>    .D......... control seekability of connection (default auto)
+  -reconnect         <boolean>    .D......... auto reconnect after disconnect before EOF (default false)
+  -reconnect_at_eof  <boolean>    .D......... auto reconnect at EOF (default false)
+  -reconnect_on_network_error <boolean>    .D......... auto reconnect in case of tcp/tls error during connect (default false)
+  -reconnect_streamed <boolean>    .D......... auto reconnect streamed / non seekable streams (default false)
+"""
+
+
+@pytest.fixture
+def http_help(monkeypatch):
+    """What `ffmpeg -h protocol=http` prints, made up per test"""
+    ffmpeg_watch.reconnect_args.cache_clear()
+    answer = {"out": HTTP_HELP_4_4}
+
+    def run(args, **kwargs):
+        if isinstance(answer["out"], Exception):
+            raise answer["out"]
+        return answer["out"], "", 0
+    monkeypatch.setattr(yt_dlp.utils.Popen, "run", staticmethod(run))
+    yield answer
+    ffmpeg_watch.reconnect_args.cache_clear()
+
+
+def test_ffmpeg_reconnects_on_each_web_input_and_never_on_a_file(http_help):
+    """A dropped connection ended a clip early: ffmpeg exited 0 with 2.5 s of 30."""
+    args = ["/usr/bin/ffmpeg", "-y", "-ss", "5", "-t", "30", "-i", "https://cdn.example/v.mp4",
+            "-headers", "X: y\r\n", "-i", "http://cdn.example/a.m4a", "-i", "/tmp/cover.jpg",
+            "-c", "copy", "file:/tmp/out.mp4.part"]
+    out = ffmpeg_watch.with_reconnect(args)
+    reconnect = ["-reconnect", "1", "-reconnect_on_network_error", "1"]
+    assert out == ["/usr/bin/ffmpeg", "-y", "-ss", "5", "-t", "30", *reconnect, "-i", "https://cdn.example/v.mp4",
+                   "-headers", "X: y\r\n", *reconnect, "-i", "http://cdn.example/a.m4a", "-i", "/tmp/cover.jpg",
+                   "-c", "copy", "file:/tmp/out.mp4.part"]
+    # Not ffmpeg (aria2c), or no web input: untouched
+    assert ffmpeg_watch.with_reconnect(["aria2c", "-i", "https://x"]) == ["aria2c", "-i", "https://x"]
+    assert ffmpeg_watch.with_reconnect(["ffmpeg", "-i", "/a.mp4", "/b.mp3"]) == ["ffmpeg", "-i", "/a.mp4", "/b.mp3"]
+
+
+def test_only_the_reconnect_options_this_ffmpeg_has_are_passed(http_help):
+    """An option a build doesn't have fails the whole download ("Option not found")."""
+    http_help["out"] = "http AVOptions:\n  -reconnect         <boolean>    .D...... auto reconnect\n"   # before 4.4
+    assert ffmpeg_watch.reconnect_args("ffmpeg-old") == ("-reconnect", "1")
+    http_help["out"] = "Unknown protocol 'http'.\n"                                                 # no network build
+    assert ffmpeg_watch.reconnect_args("ffmpeg-nonet") == ()
+    assert ffmpeg_watch.with_reconnect(["ffmpeg-nonet", "-i", "https://x", "o"]) == ["ffmpeg-nonet", "-i", "https://x", "o"]
+    http_help["out"] = OSError("gone")
+    assert ffmpeg_watch.reconnect_args("ffmpeg-gone") == ()
+
+
+@needs_ffmpeg
+def test_the_real_ffmpeg_names_its_reconnect_options():
+    ffmpeg_watch.reconnect_args.cache_clear()
+    assert ffmpeg_watch.reconnect_args(FFMPEG)[:2] == ("-reconnect", "1")
+
+
 @pytest.fixture
 def quitting():
     yield

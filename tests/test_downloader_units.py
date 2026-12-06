@@ -1,4 +1,5 @@
-from unittest.mock import MagicMock
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -41,6 +42,39 @@ def test_parse_time_hh_mm_ss():
 
 def test_parse_time_none():
     assert downloader._parse_time('') is None
+
+
+@pytest.mark.parametrize('text', ['-5', '-0:05', '1:-5', 'nan', 'inf', '1e9', '+5', '5:00:00:00', '1:', ':30',
+                                  '0x10', '５', '   ', '1 30', '1.2.3'])
+def test_clip_times_that_mean_nothing_are_refused(text):
+    """"-5" was a negative start, "nan" passed every check, "1:-5" read as 55 s."""
+    assert downloader._parse_time(text) is None
+    with pytest.raises(ValueError, match="Can't read the clip time"):
+        downloader._clip_range(text, '')
+
+
+def test_clip_times_people_type():
+    assert downloader._parse_time(' 0:05.25 ') == 5.25
+    assert downloader._parse_time('00:00:05.5') == 5.5
+    assert downloader._parse_time('90:00') == 5400.0      # 90 minutes
+    assert downloader._clip_range('', '30') == (0.0, 30.0)
+
+
+def _sections(ranges, duration):
+    return list(downloader._within_video(ranges)({'duration': duration}, None))
+
+
+def test_a_clip_or_chapter_that_starts_after_the_video_ends_is_an_error():
+    """It saved a 262-byte file with no media and said the download was complete."""
+    clip = downloader.yt_dlp.utils.download_range_func(None, [(600.0, 630.0)])
+    with pytest.raises(downloader.yt_dlp.utils.DownloadError, match=r"starts at 10:00, after the video ends \(5:00\)"):
+        _sections(clip, 300)
+    late = downloader._chapter_ranges([{'index': 9, 'title': 'Late', 'start': 400.0, 'end': 420.0}])
+    with pytest.raises(downloader.yt_dlp.utils.DownloadError, match='6:40'):
+        _sections(late, 300)
+    # Past the end is fine (it stops at the end), and so is an unknown length
+    assert _sections(downloader.yt_dlp.utils.download_range_func(None, [(290.0, 1200.0)]), 300)
+    assert _sections(clip, None)
 
 
 def test_quality_map_has_all_tiers():
@@ -332,6 +366,66 @@ def test_a_name_is_taken_only_by_another_video_s_file(tmp_path):
     assert not downloader._name_taken_by_another(tmp_path / "Outro.mp4", {"id": "ccccccccccc"})
 
 
+def test_a_resumed_job_knows_the_files_it_made_before_the_app_stopped(tmp_path):
+    """The video an audio conversion hadn't finished when the app was killed: the resumed
+    job's own (made after its first start, unknown to the history), not another video's."""
+    import time
+
+    from mellow import analytics
+    planned = tmp_path / "Intro.webm"
+    info = {"id": "bbbbbbbbbbb"}
+    started = time.time()
+    (tmp_path / "Intro.mp4").write_bytes(b"x")
+    assert downloader._name_taken_by_another(planned, info)                       # a fresh job: not ours
+    assert not downloader._name_taken_by_another(planned, info, own_since=started)  # resumed: its own
+    # Older than the job's first start: someone else's
+    assert downloader._name_taken_by_another(planned, info, own_since=started + 60)
+    # Recorded as another video's: never its own
+    analytics.record_download({"url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "title": "Intro",
+                               "status": "success", "file_path": str(tmp_path / "Intro.mp4"),
+                               "video_id": "aaaaaaaaaaa"})
+    assert downloader._name_taken_by_another(planned, info, own_since=started)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_audio_conversion_writes_its_file_whole_or_not_at_all(tmp_path, fails):
+    """ffmpeg writes "<name>.temp.<ext>", renamed when it ends: stopped halfway, the final
+    name never holds a cut-short file."""
+    import yt_dlp
+    seen = []
+
+    def fake_ffmpeg(self, path, out_path, codec, more_opts):
+        seen.append(out_path)
+        Path(out_path).write_bytes(b"half")
+        if fails:
+            raise yt_dlp.utils.PostProcessingError("ffmpeg died")
+        Path(out_path).write_bytes(b"whole")
+
+    pp = downloader._ExtractAudioWhole(None, preferredcodec="mp3")
+    tmp_path = tmp_path / "music"
+    tmp_path.mkdir()
+    target = tmp_path / "Song.mp3"
+    with patch.object(yt_dlp.postprocessor.FFmpegExtractAudioPP, "run_ffmpeg", fake_ffmpeg):
+        if fails:
+            with pytest.raises(yt_dlp.utils.PostProcessingError):
+                pp.run_ffmpeg(str(tmp_path / "Song.webm"), str(target), "libmp3lame", [])
+        else:
+            pp.run_ffmpeg(str(tmp_path / "Song.webm"), str(target), "libmp3lame", [])
+    assert seen == [str(tmp_path / "Song.temp.mp3")]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ([] if fails else ["Song.mp3"])
+    if not fails:
+        assert target.read_bytes() == b"whole"
+
+
+def test_every_audio_download_converts_whole(tmp_path):
+    """Normalize Volume or not, the extraction step is a whole-file one."""
+    import yt_dlp
+    for normalize, kind in ((False, downloader._ExtractAudioWhole), (True, downloader._ExtractAudioNormalized)):
+        ydl = yt_dlp.YoutubeDL({"quiet": True, "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3"}]})
+        assert (downloader._ExtractAudioNormalized if normalize else downloader._ExtractAudioWhole).replacing(ydl)
+        assert [type(pp) for pp in ydl._pps["post_process"]] == [kind]
+
+
 def test_the_step_names_a_second_video_with_its_id(tmp_path):
     (tmp_path / "Intro.mp3").write_bytes(b"x")
     ydl = MagicMock()
@@ -343,6 +437,20 @@ def test_the_step_names_a_second_video_with_its_id(tmp_path):
     assert pp.run(info)[1]["mellow_dup"] == info["mellow_dup"]
     _, fresh = pp.run({"id": "y"} | {"mellow_dup": None})
     assert fresh["mellow_dup"] == " [y]"
+
+
+def test_a_download_forgets_the_logger_yt_dlp_cached():
+    """yt-dlp caches every stream it prints to (functools.cache), a logger too: each
+    playlist's logger and its job stayed alive for as long as the app ran (#147's soak)."""
+    import yt_dlp
+
+    class Logger:
+        pass
+
+    yt_dlp.utils.supports_terminal_sequences(Logger())
+    assert yt_dlp.utils.supports_terminal_sequences.cache_info().currsize >= 1
+    downloader._forget_streams()
+    assert yt_dlp.utils.supports_terminal_sequences.cache_info().currsize == 0
 
 
 def test_size_estimates_say_the_height_each_quality_really_gets():

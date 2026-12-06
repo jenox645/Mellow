@@ -36,6 +36,7 @@ from . import (
 )
 from . import backup as _backup
 from . import library as _library
+from . import thumbs as _thumbs
 from . import vault as _vault
 from .config import (
     download_root,
@@ -222,8 +223,20 @@ def _enqueue_vault_sync(path: str, data: dict | None = None,
                         multi_urls=playlist_urls, sync_path=path)
 
 
+def _try_vault_sync(path: str) -> dict | None:
+    """_enqueue_vault_sync, or None while the folder is being moved (its turn comes again)."""
+    try:
+        return _enqueue_vault_sync(path)
+    except jobs.FolderBusyError:
+        return None
+
+
+def _auto_sync(path: str) -> bool:
+    return _try_vault_sync(path) is not None
+
+
 scheduler.start(
-    sync_fn=lambda path: _enqueue_vault_sync(path) is not None,
+    sync_fn=_auto_sync,
     is_syncing_fn=jobs.manager.has_sync_for,
 )
 
@@ -680,8 +693,11 @@ def api_info() -> Response:
         return jsonify({"error": "No URL"}), 400
     try:
         cfg = load_config()
-        info = downloader.get_video_info(url, cookie_opts=request_settings(cfg),
-                                         filename_template=cfg.get("filename_template", ""))
+        with downloader.analyses.run(data.get("analysis_id")) as stop:
+            info = downloader.get_video_info(url, cookie_opts=request_settings(cfg),
+                                             filename_template=cfg.get("filename_template", ""), stop=stop)
+    except downloader.AnalysisStoppedError:
+        return _analysis_stopped()
     except Exception as exc:
         return jsonify({"error": str(exc), **(errors.explain(str(exc)) or {})}), 500
     if info and not info.get("is_playlist"):
@@ -694,14 +710,33 @@ def api_info() -> Response:
     return jsonify(info)
 
 
+def _analysis_stopped() -> tuple[Response, int]:
+    """The answer of an analysis the page stopped (nobody reads it)."""
+    return jsonify({"error": "Analysis stopped", "stopped": True}), 409
+
+
+@app.route("/api/analyze/cancel", methods=["POST"])
+def api_analyze_cancel() -> Response:
+    """STOP, an edited link or a newer analysis: the named analysis stops at its next request."""
+    analysis_id = (request.get_json(force=True) or {}).get("analysis_id")
+    if not downloader.analyses.valid(analysis_id):
+        return jsonify({"error": "No analysis named"}), 400
+    downloader.analyses.cancel(analysis_id)
+    return jsonify({"ok": True})
+
+
 @app.route("/api/search", methods=["POST"])
 def api_search() -> Response:
     """Words typed into the Feed instead of a link: a YouTube search."""
-    query = str((request.get_json(force=True) or {}).get("query", "")).strip()
+    data = request.get_json(force=True) or {}
+    query = str(data.get("query", "")).strip()
     if not query:
         return jsonify({"error": "Nothing to search for"}), 400
     try:
-        items = downloader.search(query, cookie_opts=request_settings(load_config()))
+        with downloader.analyses.run(data.get("analysis_id")) as stop:
+            items = downloader.search(query, cookie_opts=request_settings(load_config()), stop=stop)
+    except downloader.AnalysisStoppedError:
+        return _analysis_stopped()
     except Exception as exc:
         return jsonify({"error": str(exc), **(errors.explain(str(exc)) or {})}), 500
     return jsonify({"query": query, "items": items})
@@ -1086,16 +1121,29 @@ def api_vault_folder() -> Response:
     return jsonify({"files": files, "path": path, "folder_name": Path(path).name})
 
 
+# A transparent 1x1 GIF: "being made, ask again" (components/thumb-img.jsx asks again when an
+# image comes back this small)
+_THUMB_PENDING_GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
+
+
 @app.route("/api/vault/thumb")
 def api_vault_thumb() -> Response:
+    """A thumbnail, at once (thumbs.serve): what needs ffmpeg is made in the background meanwhile
+    (202 and a 1-pixel placeholder). Kept by the window for THUMB_CACHE_SECS, then checked with
+    its ETag; a picture whose small copy is still being made is checked every time."""
     path = request.args.get("path", "")
     if not path:
         return Response("", 404)
-    result = _vault.get_thumb_bytes(path)
+    result = _thumbs.serve(path)
     if result is None:
         return Response("", 404)
-    content, mime = result
-    return Response(content, mimetype=mime, headers={"Cache-Control": f"max-age={THUMB_CACHE_SECS}"})
+    if result == _thumbs.PENDING:
+        return Response(_THUMB_PENDING_GIF, status=202, mimetype="image/gif", headers={"Cache-Control": "no-store"})
+    headers = {"ETag": result.etag,
+               "Cache-Control": f"private, max-age={THUMB_CACHE_SECS}" if result.final else "private, no-cache"}
+    if result.etag in request.headers.get("If-None-Match", ""):
+        return Response(status=304, headers=headers)
+    return Response(result.data, mimetype=result.mime, headers=headers)
 
 
 @app.route("/api/playlist-items", methods=["POST"])
@@ -1105,8 +1153,11 @@ def api_playlist_items() -> Response:
     if not url:
         return jsonify({"error": "No URL"}), 400
     try:
-        items = downloader.get_playlist_items(url, cookie_opts=request_settings(load_config()))
+        with downloader.analyses.run(data.get("analysis_id")) as stop:
+            items = downloader.get_playlist_items(url, cookie_opts=request_settings(load_config()), stop=stop)
         return jsonify({"items": items})
+    except downloader.AnalysisStoppedError:
+        return _analysis_stopped()
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500
 
@@ -1219,14 +1270,18 @@ def api_vault_move() -> Response:
     path, into = _text(data, "path").strip(), _text(data, "into").strip()
     if not path or not into:
         return jsonify({"error": "path and into required"}), 400
-    if jobs.manager.uses_folder(path):
-        return jsonify({"error": "A download into this folder is queued or running. "
-                                 "Move it once that is done."}), 409
     try:
-        new_path = folder_move.move_folder(path, into)
+        with jobs.manager.moving(path):    # 409 (FolderBusyError) while a job uses it
+            new_path = folder_move.move_folder(path, into)
     except folder_move.MoveError as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify({"ok": True, "path": new_path})
+
+
+@app.errorhandler(jobs.FolderBusyError)
+def _folder_busy(exc: jobs.FolderBusyError) -> Response:
+    """A job for a folder being moved, or a move of a folder a job uses (every route that queues)."""
+    return jsonify({"error": str(exc)}), 409
 
 
 @app.route("/api/vault/remove", methods=["POST"])
@@ -1317,7 +1372,7 @@ def api_vault_sync_all() -> Response:
     ]
     if not folders_to_sync:
         return jsonify({"error": "No linked folders to sync"}), 400
-    queued = [path for path in folders_to_sync if _enqueue_vault_sync(path) is not None]
+    queued = [path for path in folders_to_sync if _try_vault_sync(path) is not None]
     return jsonify({"ok": True, "queued": queued, "count": len(queued)})
 
 

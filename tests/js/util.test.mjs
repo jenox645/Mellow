@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import {
   applyTheme, themeCards, estimateDownloadBytes, fmtAmount, fmtBytes, fmtTotal, savedQuality, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
-  logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, videoInPlaylist,
+  logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, thumbRetryDelay, thumbRetryUrl, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
 
@@ -172,6 +172,17 @@ test('status bar: the folder shortened to its last names, the disk on a log scal
   assert.equal(logScale(1, GB / 10, 1000 * GB), 0);
   assert.equal(logScale(0, GB / 10, 1000 * GB), 0);
   assert.equal(logScale(null, GB / 10, 1000 * GB), 0);
+});
+
+test('a thumbnail being made is asked for again under a new URL, a little later each time', () => {
+  const src = '/api/vault/thumb?path=%2Fm%2Fclip.mkv&v=17';
+  assert.equal(thumbRetryUrl(src, 0), src);
+  assert.equal(thumbRetryUrl(src, 3), src + '&retry=3');
+  assert.equal(thumbRetryUrl('/x.jpg', 1), '/x.jpg?retry=1');
+  const delays = [0, 1, 2, 3, 10, 30].map(thumbRetryDelay);
+  assert.deepEqual(delays.slice(0, 4), [150, 240, 384, 614]);
+  assert.equal(delays[4], 3000);                       // capped
+  assert.equal(delays[5], 3000);
 });
 
 test('the Feed says the quality a video really gets, not one it promised', () => {
