@@ -9,7 +9,7 @@ import { FileActions, FolderInput, FormatToggles, Pipeline, SyncBanner } from '.
 import { PendingList } from '../../components/pending-list.jsx';
 import { VaultLinkPromptModal } from '../../components/vault-modals.jsx';
 import { AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, LOSSLESS_AUDIO, QUALITIES } from '../../lib/constants.js';
-import { Dot, Fig, LevelMeter, LineArt, Readout, Rule, SectionHead, Timeline } from './ornaments.jsx';
+import { BlankSheet, Dot, Fig, LevelMeter, Readout, Rule, SectionHead, Timeline } from './ornaments.jsx';
 
 const QLABEL = { best: 'Best', '4k': '4K' };
 
@@ -146,7 +146,7 @@ export function StudioFeedView({
         </section>
       ) : !searchResults && (
         <section className="st-blank" data-tour="feed-info">
-          <LineArt name="sleeping" height={260} className="st-blank-art" />
+          <BlankSheet fig="00:00" />
           <div>
             <div className="st-blank-title">Nothing on the sheet yet.</div>
             <p className="st-blank-text">Paste a link above, or type words to search YouTube. The video is laid out here before anything downloads.</p>

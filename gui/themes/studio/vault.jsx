@@ -8,7 +8,7 @@ import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
 import { MediaMark } from '../../components/media-mark.jsx';
 import { isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
-import { Dot, LineArt, Readout, Rule, SectionHead } from './ornaments.jsx';
+import { BlankSheet, Dot, Readout, Rule, SectionHead } from './ornaments.jsx';
 
 const stem = name => name.replace(/\.[^.]+$/, '');
 
@@ -69,7 +69,7 @@ export function StudioVaultView(props) {
         </div>
         {vaultFolders.length === 0 ? (
           <section className="st-blank" data-tour="vault-folders">
-            <LineArt name="sleeping" height={240} />
+            <BlankSheet fig="00" />
             <div>
               <div className="st-blank-title">The library is empty.</div>
               <p className="st-blank-text">Add a playlist to keep in sync, or watch a folder you already have.</p>

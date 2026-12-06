@@ -120,6 +120,17 @@ export function Trace({ points = [], width = 140, height = 22, className = '' })
   );
 }
 
+// An empty layout sheet for a state with nothing in it yet: the page's twelve columns faint inside a dashed
+// frame, crop marks at its corners, and one big figure for what will stand there (a length, a count)
+export function BlankSheet({ fig = '00', className = '' }) {
+  return (
+    <div className={'st-void ' + className} aria-hidden="true">
+      <i className="st-void-crop tl" /><i className="st-void-crop tr" /><i className="st-void-crop bl" /><i className="st-void-crop br" />
+      <span className="st-void-fig">{fig}</span>
+    </div>
+  );
+}
+
 // "FIG. 3 —" caption under a picture
 export function Fig({ n, children }) {
   return <span className="st-fig">FIG. {n} — {children}</span>;
