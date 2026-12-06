@@ -536,25 +536,7 @@
 :root[data-theme="tactical"] .tac-boot-top,:root[data-theme="tactical"] .tac-boot-foot{display:flex;justify-content:space-between;gap:12px;padding:9px 18px;background:var(--bg2);font-size:10px;letter-spacing:0.18em;color:var(--t3)}
 :root[data-theme="tactical"] .tac-boot-top{border-bottom:1px solid var(--border)}
 :root[data-theme="tactical"] .tac-boot-foot{border-top:1px solid var(--border);color:var(--t4)}
-:root[data-theme="tactical"] .tac-boot-main{display:flex;align-items:center;gap:18px;padding:30px 24px 22px}
-:root[data-theme="tactical"] .tac-boot-id{display:flex;align-items:center;gap:16px;min-width:0}
-:root[data-theme="tactical"] .tac-boot-reticle{width:70px;height:70px;flex-shrink:0;color:var(--t3)}
-:root[data-theme="tactical"] .tac-boot-reticle-ring{transform-origin:32px 32px;animation:tac-spin var(--dur-loop-float) var(--ease-linear) infinite}
-:root[data-theme="tactical"] .tac-boot-reticle-hot{stroke:var(--accent);animation:tac-blink var(--dur-loop-pulse) steps(1,end) infinite}
 :root[data-theme="tactical"] .tac-boot-title{font-family:var(--font-display);font-size:46px;font-weight:700;line-height:1;letter-spacing:0.14em;color:var(--t1)}
-:root[data-theme="tactical"] .tac-boot-title span{margin-left:3px;color:var(--accent)}
-:root[data-theme="tactical"] .tac-boot-sub{margin-top:11px;font-size:11px;letter-spacing:0.24em;color:var(--t3)}
-:root[data-theme="tactical"] .tac-boot-log{padding:0 24px 18px}
-:root[data-theme="tactical"] .tac-boot-line{display:flex;align-items:center;gap:12px;padding:5px 0;font-size:12px;letter-spacing:0.12em;animation:tac-rise var(--dur-slow) var(--ease-out) backwards}
-:root[data-theme="tactical"] .tac-boot-line:nth-child(2){animation-delay:120ms}
-:root[data-theme="tactical"] .tac-boot-line:nth-child(3){animation-delay:240ms}
-:root[data-theme="tactical"] .tac-boot-line span:first-child{color:var(--t4)}
-:root[data-theme="tactical"] .tac-boot-line i{flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--border2) 0 2px,transparent 2px 6px)}
-:root[data-theme="tactical"] .tac-boot-line b{font-weight:500;color:var(--success)}
-:root[data-theme="tactical"] .tac-boot-line.wait b{color:var(--warn);animation:tac-blink var(--dur-loop-pulse) steps(1,end) infinite}
-:root[data-theme="tactical"] .tac-boot-bar{display:flex;gap:3px;padding:0 24px 22px}
-:root[data-theme="tactical"] .tac-boot-bar i{flex:1;height:11px;background:var(--bg3);position:relative}
-:root[data-theme="tactical"] .tac-boot-bar i::after{content:'';position:absolute;inset:0;background:var(--accent);opacity:0;animation:tac-chase var(--dur-loop-loading) steps(1,end) infinite;animation-delay:inherit}
 :root[data-theme="tactical"] .tac-boot-denied .tac-boot-box{border-top-color:var(--danger)}
 :root[data-theme="tactical"] .tac-boot-denied .tac-boot-title{padding:22px 18px 6px;font-size:24px}
 :root[data-theme="tactical"] .tac-boot-msg{padding:6px 18px;font-family:var(--font-body);font-size:13px;line-height:1.6;color:var(--t2)}
@@ -1004,7 +986,6 @@
 @media (prefers-reduced-motion: reduce){
   :root[data-theme="tactical"] *,:root[data-theme="tactical"] *::before,:root[data-theme="tactical"] *::after{animation-duration:0.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
   :root[data-theme="tactical"] .tx-scan,:root[data-theme="tactical"] .tac-frame-sweep,:root[data-theme="tactical"] .tac-head-scan,:root[data-theme="tactical"] .dl-card::after,:root[data-theme="tactical"] .btn::after{display:none}
-  :root[data-theme="tactical"] .tac-boot-bar i::after{opacity:1}
 }
 
 /* ---- Queue: the TRANSFER BOARD ---- */
@@ -1062,46 +1043,10 @@
 :root[data-theme="tactical"] .tq-more{padding:12px 0;font:600 10.5px/1 var(--font-mono);letter-spacing:.12em;color:var(--t3)}
 :root[data-theme="tactical"] .tx-btn.sm{height:24px;padding:0 9px}
 
-/* ---- Splash: the military Mellow, the start animation. She stands at the left, cut by the bottom edge,
-   and is scanned in once: a dim proof first, then the print under a moving scan edge (a window sliding
-   down while she stays put: transforms only). A lock-on closes on her face, a leader runs to her tag.
-   Then everything holds still (she never breathes or floats). Under 1100px she steps behind the console. */
-:root[data-theme="tactical"] .tac-boot-figure{position:absolute;left:max(16px,3vw);bottom:0;height:min(94vh,960px,calc(122.8vw - 1.335 * clamp(560px,46vw,640px) - 32px));aspect-ratio:900/961;margin:0;pointer-events:none}
-:root[data-theme="tactical"] .tac-scan{position:absolute;inset:0;overflow:hidden;animation:tac-scan-win 620ms cubic-bezier(.4,0,.2,1) both}
-:root[data-theme="tactical"] .tac-scan img{display:block;width:100%;height:100%;animation:tac-scan-hold 620ms cubic-bezier(.4,0,.2,1) both}
-:root[data-theme="tactical"] .tac-scan.dim{opacity:.26}
-:root[data-theme="tactical"] .tac-scan.full,:root[data-theme="tactical"] .tac-scan.full img{animation-duration:760ms;animation-delay:160ms}
-:root[data-theme="tactical"] .tac-scan.full::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);box-shadow:0 0 16px 3px rgba(var(--accent-rgb),.65);animation:tac-scan-edge 760ms linear 160ms both}
-:root[data-theme="tactical"] .tac-boot-lock{position:absolute;left:48.9%;top:12.5%;width:31.1%;height:32.3%}
-:root[data-theme="tactical"] .tac-boot-lock i{position:absolute;width:18px;height:18px;border:0 solid var(--accent);animation:tac-lock-tl 380ms cubic-bezier(.2,.9,.25,1) 600ms backwards}
-:root[data-theme="tactical"] .tac-boot-lock .tl{left:0;top:0;border-top-width:2px;border-left-width:2px}
-:root[data-theme="tactical"] .tac-boot-lock .tr{right:0;top:0;border-top-width:2px;border-right-width:2px;animation-name:tac-lock-tr}
-:root[data-theme="tactical"] .tac-boot-lock .bl{left:0;bottom:0;border-bottom-width:2px;border-left-width:2px;animation-name:tac-lock-bl}
-:root[data-theme="tactical"] .tac-boot-lock .br{right:0;bottom:0;border-bottom-width:2px;border-right-width:2px;animation-name:tac-lock-br}
-:root[data-theme="tactical"] .tac-boot-lock b{position:absolute;right:0;top:calc(100% + 7px);padding:3px 6px;background:var(--accent);font:700 9px/1 var(--font-mono);letter-spacing:.2em;color:var(--on-accent);animation:tac-stamp 220ms var(--ease-out) 940ms backwards}
-:root[data-theme="tactical"] .tac-boot-leader{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-:root[data-theme="tactical"] .tac-boot-leader path{fill:none;stroke:var(--t2);stroke-width:1.5;stroke-dasharray:1;animation:tac-draw 300ms var(--ease-out) 760ms backwards}
-:root[data-theme="tactical"] .tac-boot-leader rect{fill:var(--accent);animation:tac-fade 140ms var(--ease-linear) 1040ms backwards}
-:root[data-theme="tactical"] .tac-boot-tag{position:absolute;left:7.1%;top:calc(5.8% + 10px);display:flex;flex-direction:column;gap:7px;padding:9px 14px 10px 12px;border-left:2px solid var(--accent);background:var(--bg);font:500 11px/1 var(--font-mono);letter-spacing:.2em;color:var(--t3);animation:tac-rise 300ms var(--ease-out) 900ms backwards}
-:root[data-theme="tactical"] .tac-boot-tag div{display:flex;gap:12px}
-:root[data-theme="tactical"] .tac-boot-tag span{min-width:86px}
-:root[data-theme="tactical"] .tac-boot-tag b{font-weight:600;color:var(--t1)}
-:root[data-theme="tactical"] .tac-boot-tag b.ok{color:var(--success)}
-:root[data-theme="tactical"] .tac-boot-tag b.wait{color:var(--warn)}
-:root[data-theme="tactical"] .tac-boot-tag .tac-boot-tag-jp{margin-bottom:5px;font:700 19px/1 var(--font-display);letter-spacing:.3em;color:var(--t2)}
 @keyframes tac-scan-win{from{transform:translateY(-100%)}}
 @keyframes tac-scan-hold{from{transform:translateY(100%)}}
 @keyframes tac-scan-edge{0%,88%{opacity:1}100%{opacity:0}}
-@keyframes tac-lock-tl{from{opacity:0;transform:translate(-28px,-28px)}}
-@keyframes tac-lock-tr{from{opacity:0;transform:translate(28px,-28px)}}
-@keyframes tac-lock-bl{from{opacity:0;transform:translate(-28px,28px)}}
-@keyframes tac-lock-br{from{opacity:0;transform:translate(28px,28px)}}
 @keyframes tac-draw{from{stroke-dashoffset:1}}
-@media (max-width:1100px){
-  :root[data-theme="tactical"] .tac-boot{justify-content:center;padding-right:0}
-  :root[data-theme="tactical"] .tac-boot-figure{opacity:.32}
-  :root[data-theme="tactical"] .tac-boot-tag,:root[data-theme="tactical"] .tac-boot-leader,:root[data-theme="tactical"] .tac-boot-lock{display:none}
-}
 
 /* ---- Analytics: INTEL, the after-action report ---- */
 :root[data-theme="tactical"] .ta .tx-head-side{gap:10px}
@@ -1502,4 +1447,149 @@
 }
 @media (prefers-reduced-motion: reduce){
   :root[data-theme="tactical"] .tav-count{display:none}
+}
+
+/* ---- Splash: the boot sequence (splash.jsx). A monitor powering on: a line across the dark, the bands
+   part to the edges, the corners snap, the grid comes up; the military Mellow prints in as a halftone
+   (a dot screen over her thins out in five steps), a scan pass inks her, a lock-on closes on her face.
+   The console ticks through the real boot (the server, ffmpeg, yt-dlp, the JS runtime, the library database) and
+   its ring, count and segments follow it; STANDBY turns LAUNCH READY. She never moves after that. Only
+   transform, opacity and stroke-dashoffset animate; reduced motion shows the settled frame. ---- */
+:root[data-theme="tactical"] .tsp{position:fixed;inset:0;z-index:10000;overflow:hidden;background:var(--bg);cursor:pointer;font-family:var(--font-mono);color:var(--t2)}
+:root[data-theme="tactical"] .tsp em{font-style:normal;color:var(--t4)}
+:root[data-theme="tactical"] .tsp-power{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--t1);transform:scaleX(0);animation:tsp-power 300ms var(--ease-out) forwards}
+:root[data-theme="tactical"] .tsp-grid{position:absolute;inset:0;width:100%;height:100%;animation:tac-fade 420ms var(--ease-linear) 160ms backwards}
+:root[data-theme="tactical"] .tsp-grid circle{fill:rgba(var(--t1-rgb),0.09)}
+:root[data-theme="tactical"] .tsp-grid path{fill:none;stroke:rgba(var(--t1-rgb),0.2);stroke-width:1}
+:root[data-theme="tactical"] .tsp-band{position:absolute;left:0;right:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:20px;height:34px;padding:0 22px;background:var(--bg1);font-size:10px;letter-spacing:0.2em;color:var(--t3);white-space:nowrap}
+:root[data-theme="tactical"] .tsp-band.top{top:0;border-bottom:1px solid var(--border2);animation:tsp-band-top 420ms var(--ease-out) 90ms backwards}
+:root[data-theme="tactical"] .tsp-band.bottom{bottom:0;border-top:1px solid var(--border2);animation:tsp-band-bottom 420ms var(--ease-out) 90ms backwards}
+:root[data-theme="tactical"] .tsp-band-jp{font-family:var(--font-body);font-weight:600;letter-spacing:0.3em;color:var(--t2)}
+:root[data-theme="tactical"] .tsp-clock b{font-weight:600;color:var(--t1)}
+:root[data-theme="tactical"] .tsp-ruler{position:relative;flex:1;max-width:420px;height:14px}
+:root[data-theme="tactical"] .tsp-ruler svg{display:block;width:100%;height:100%;overflow:visible}
+:root[data-theme="tactical"] .tsp-ruler line{stroke:var(--t4);stroke-width:1}
+:root[data-theme="tactical"] .tsp-ruler-run{position:absolute;left:0;top:0;width:98.75%;height:5px;animation:tsp-ruler 2000ms linear forwards}
+:root[data-theme="tactical"] .tsp-ruler-run i{position:absolute;left:0;top:0;width:6px;height:5px;background:var(--accent);clip-path:polygon(0 0,100% 0,50% 100%)}
+:root[data-theme="tactical"] .tsp-corners{position:absolute;inset:0;z-index:2;pointer-events:none;animation:tsp-close 260ms var(--ease-out) 300ms backwards}
+:root[data-theme="tactical"] .tsp-corner{position:absolute;width:22px;height:22px;border:0 solid var(--t3)}
+:root[data-theme="tactical"] .tsp-corner.tl{left:14px;top:48px;border-top-width:2px;border-left-width:2px}
+:root[data-theme="tactical"] .tsp-corner.tr{right:14px;top:48px;border-top-width:2px;border-right-width:2px}
+:root[data-theme="tactical"] .tsp-corner.bl{left:14px;bottom:46px;border-bottom-width:2px;border-left-width:2px}
+:root[data-theme="tactical"] .tsp-corner.br{right:14px;bottom:46px;border-bottom-width:2px;border-right-width:2px}
+/* Mellow: printed in as a halftone (four dot screens, each finer than the last, then the full proof in
+   dim ink), then inked under a scan pass. Each printed layer is cut to her shape by its own mask (the
+   art's alpha; for a screen, its dots too) and only the wrappers around them fade or move: a mask on
+   something that moves is applied again every frame, a mask inside a moving layer only once */
+:root[data-theme="tactical"] .tsp-op{position:absolute;left:max(16px,3vw);bottom:0;height:min(94vh,960px);aspect-ratio:900 / 961;margin:0}
+:root[data-theme="tactical"] .tsp-art{position:absolute;inset:0}
+:root[data-theme="tactical"] .tsp-art span,:root[data-theme="tactical"] .tsp-art i{position:absolute;inset:0}
+:root[data-theme="tactical"] .tsp-art i{-webkit-mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat;mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat}
+:root[data-theme="tactical"] .tsp-stage{animation:tac-fade 60ms var(--ease-linear) backwards}
+:root[data-theme="tactical"] .tsp-stage i{background:var(--t3)}
+:root[data-theme="tactical"] .tsp-stage.s1{animation-delay:160ms}
+:root[data-theme="tactical"] .tsp-stage.s2{animation-delay:232ms}
+:root[data-theme="tactical"] .tsp-stage.s3{animation-delay:304ms}
+:root[data-theme="tactical"] .tsp-stage.s4{animation-delay:376ms}
+:root[data-theme="tactical"] .tsp-stage.s5{animation-delay:448ms}
+:root[data-theme="tactical"] .tsp-stage.s1 i{-webkit-mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 4.9px,var(--bg) 5.5px) 0 0 / 8px 8px;-webkit-mask-composite:source-in;mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 4.9px,var(--bg) 5.5px) 0 0 / 8px 8px;mask-composite:intersect}
+:root[data-theme="tactical"] .tsp-stage.s2 i{-webkit-mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 3.6px,var(--bg) 4.2px) 0 0 / 8px 8px;-webkit-mask-composite:source-in;mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 3.6px,var(--bg) 4.2px) 0 0 / 8px 8px;mask-composite:intersect}
+:root[data-theme="tactical"] .tsp-stage.s3 i{-webkit-mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 2.5px,var(--bg) 3.1px) 0 0 / 8px 8px;-webkit-mask-composite:source-in;mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 2.5px,var(--bg) 3.1px) 0 0 / 8px 8px;mask-composite:intersect}
+:root[data-theme="tactical"] .tsp-stage.s4 i{-webkit-mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 1.4px,var(--bg) 2.0px) 0 0 / 8px 8px;-webkit-mask-composite:source-in;mask:url(tactical/military-mellow.webp) center / 100% 100% no-repeat,radial-gradient(circle,transparent 1.4px,var(--bg) 2.0px) 0 0 / 8px 8px;mask-composite:intersect}
+:root[data-theme="tactical"] .tsp-win{overflow:hidden;animation:tac-scan-win 360ms cubic-bezier(.4,0,.2,1) 460ms both}
+:root[data-theme="tactical"] .tsp-hold{animation:tac-scan-hold 360ms cubic-bezier(.4,0,.2,1) 460ms both}
+:root[data-theme="tactical"] .tsp-ink{background:var(--t1)}
+:root[data-theme="tactical"] .tsp-scan{position:absolute;inset:0;pointer-events:none;animation:tac-scan-win 360ms cubic-bezier(.4,0,.2,1) 460ms both}
+:root[data-theme="tactical"] .tsp-scan::after{content:'';position:absolute;left:-2%;right:-2%;bottom:0;height:2px;background:var(--accent);opacity:0;animation:tsp-edge 400ms var(--ease-linear) 460ms forwards}
+/* the ring behind her head: drawn on, its labels pop round, its arc is the boot's real progress */
+:root[data-theme="tactical"] .tsp-ring{position:absolute;left:31.5%;top:-2.3%;width:66%;aspect-ratio:1}
+:root[data-theme="tactical"] .tsp-ring-l{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+:root[data-theme="tactical"] .tsp-ring-ticks{animation:tsp-turn-in 560ms var(--ease-out) 240ms backwards}
+:root[data-theme="tactical"] .tsp-ring-in{animation:tsp-ring-turn 900ms var(--ease-out) 320ms backwards}
+:root[data-theme="tactical"] .tsp-ring-out,:root[data-theme="tactical"] .tsp-ring-arc{will-change:transform}
+:root[data-theme="tactical"] .tsp-ring-arc{animation:tac-fade 240ms var(--ease-linear) 300ms backwards}
+:root[data-theme="tactical"] .tsp-ring-marks{animation:tac-fade 260ms var(--ease-linear) 360ms backwards}
+:root[data-theme="tactical"] .tsp-ring circle{fill:none}
+:root[data-theme="tactical"] .tsp-r-out{stroke:var(--border2);stroke-width:1;stroke-dasharray:1;animation:tac-draw 520ms var(--ease-out) 200ms backwards}
+:root[data-theme="tactical"] .tsp-r-minor{stroke:var(--t4);stroke-width:6;stroke-dasharray:1.1 21.75}
+:root[data-theme="tactical"] .tsp-r-major{stroke:var(--t2);stroke-width:12;stroke-dasharray:1.6 136.1;stroke-dashoffset:0.8}
+:root[data-theme="tactical"] .tsp-r-in{stroke:var(--border2);stroke-width:1;stroke-dasharray:2 9}
+:root[data-theme="tactical"] .tsp-r-track{stroke:var(--bg3);stroke-width:3}
+:root[data-theme="tactical"] .tsp-r-arc{stroke:var(--accent);stroke-width:3;stroke-dasharray:1;transform:rotate(-90deg);transition:stroke-dashoffset 320ms var(--ease-out);transition-property:stroke-dashoffset!important}
+:root[data-theme="tactical"] .tsp-ring text{fill:var(--t4);font:500 13px var(--font-mono);letter-spacing:0.08em;text-anchor:middle;dominant-baseline:central}
+:root[data-theme="tactical"] .tsp-r-tri{fill:var(--t2)}
+:root[data-theme="tactical"] .tsp-lock{position:absolute;left:48.9%;top:12.5%;width:31.1%;height:32.3%;animation:tsp-lock-in 240ms var(--ease-out) 600ms backwards}
+:root[data-theme="tactical"] .tsp-lock i{position:absolute;width:18px;height:18px;border:0 solid var(--accent)}
+:root[data-theme="tactical"] .tsp-lock .tl{left:0;top:0;border-top-width:2px;border-left-width:2px}
+:root[data-theme="tactical"] .tsp-lock .tr{right:0;top:0;border-top-width:2px;border-right-width:2px}
+:root[data-theme="tactical"] .tsp-lock .bl{left:0;bottom:0;border-bottom-width:2px;border-left-width:2px}
+:root[data-theme="tactical"] .tsp-lock .br{right:0;bottom:0;border-bottom-width:2px;border-right-width:2px}
+:root[data-theme="tactical"] .tsp-lock b{position:absolute;right:0;top:calc(100% + 7px);padding:3px 6px;background:var(--accent);font:600 10px/1 var(--font-mono);letter-spacing:0.18em;color:var(--on-accent);animation:tac-stamp 160ms var(--ease-out) 760ms backwards}
+:root[data-theme="tactical"] .tsp-leader{position:absolute;left:5.778%;top:4.579%;width:44%;height:8.741%;overflow:visible}
+:root[data-theme="tactical"] .tsp-leader path{fill:none;stroke:var(--t2);stroke-width:1.5;stroke-dasharray:1;animation:tac-draw 260ms var(--ease-out) 660ms backwards}
+:root[data-theme="tactical"] .tsp-leader rect{fill:var(--accent);animation:tac-fade 120ms var(--ease-linear) 900ms backwards}
+:root[data-theme="tactical"] .tsp-tag{position:absolute;left:7.1%;top:calc(5.8% + 6px);display:flex;flex-direction:column;gap:7px;padding:4px 14px 8px 4px;background:var(--bg);font-size:11px;letter-spacing:0.16em;color:var(--t3);animation:tac-slide-left 220ms var(--ease-out) 820ms backwards}
+:root[data-theme="tactical"] .tsp-tag div{display:flex;gap:12px}
+:root[data-theme="tactical"] .tsp-tag span{min-width:86px}
+:root[data-theme="tactical"] .tsp-tag b{font-weight:600;color:var(--t1)}
+:root[data-theme="tactical"] .tsp-tag b.ok{color:var(--success)}
+:root[data-theme="tactical"] .tsp-tag b.wait{color:var(--warn)}
+:root[data-theme="tactical"] .tsp-tag .tsp-tag-jp{margin-bottom:5px;font:700 19px/1 var(--font-display);letter-spacing:0.3em;color:var(--t1)}
+/* the console: a column of plates on the right, no box around it */
+:root[data-theme="tactical"] .tsp-console{position:absolute;z-index:1;right:max(28px,4vw);top:50%;width:clamp(460px,38vw,640px);display:flex;flex-direction:column;gap:14px;transform:translateY(-50%)}
+:root[data-theme="tactical"] .tsp-kicker{display:flex;align-items:center;gap:12px;font-size:10px;letter-spacing:0.22em;color:var(--t4);animation:tac-fade 160ms var(--ease-linear) 260ms backwards}
+:root[data-theme="tactical"] .tsp-kicker i{flex:1;height:1px;background:var(--border2);transform-origin:left;animation:tac-rule 360ms var(--ease-out) 280ms backwards}
+:root[data-theme="tactical"] .tsp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;min-width:0}
+:root[data-theme="tactical"] .tsp-title{font:700 clamp(56px,3.4vw,66px)/0.9 var(--font-display);letter-spacing:0.07em;white-space:nowrap;color:var(--t1);animation:tac-rise 300ms var(--ease-out) 320ms backwards}
+:root[data-theme="tactical"] .tsp-title span{margin-left:4px;color:var(--accent)}
+:root[data-theme="tactical"] .tsp-sub{margin-top:12px;font-family:var(--font-body);font-size:12px;font-weight:600;letter-spacing:0.28em;color:var(--t3);animation:tac-rise 300ms var(--ease-out) 380ms backwards}
+:root[data-theme="tactical"] .tsp-count{display:flex;flex:none;align-items:center;gap:10px;padding:8px 12px 8px 10px;background:var(--t1);color:var(--bg);animation:tac-stamp 200ms var(--ease-out) 420ms backwards}
+:root[data-theme="tactical"] .tsp-count b{font:700 42px/0.9 var(--font-display);letter-spacing:0.02em;font-variant-numeric:tabular-nums}
+:root[data-theme="tactical"] .tsp-count span{font:600 9px/1.35 var(--font-mono);letter-spacing:0.18em}
+:root[data-theme="tactical"] .tsp-hazard{position:relative;height:30px;overflow:hidden;background:repeating-linear-gradient(-45deg,rgba(var(--warn-rgb),0.75) 0 7px,transparent 7px 14px);transform-origin:left;animation:tac-rule 320ms var(--ease-out) 360ms backwards}
+:root[data-theme="tactical"] .tsp.ready .tsp-hazard{background:repeating-linear-gradient(-45deg,rgba(var(--accent-rgb),0.85) 0 7px,transparent 7px 14px)}
+:root[data-theme="tactical"] .tsp-hz{position:absolute;left:14px;top:5px;padding:4px 10px;background:var(--bg);font-size:11px;font-weight:600;letter-spacing:0.24em;transition:opacity var(--dur-mid),transform var(--dur-mid) var(--ease-out)}
+:root[data-theme="tactical"] .tsp-hz em{margin-left:8px;font-family:var(--font-body);letter-spacing:0.2em}
+:root[data-theme="tactical"] .tsp-hz.wait{color:var(--warn)}
+:root[data-theme="tactical"] .tsp-hz.wait em{color:var(--warn)}
+:root[data-theme="tactical"] .tsp-hz.go{color:var(--accent);opacity:0;transform:translateY(100%)}
+:root[data-theme="tactical"] .tsp-hz.go em{color:var(--t1)}
+:root[data-theme="tactical"] .tsp.ready .tsp-hz.wait{opacity:0;transform:translateY(-100%)}
+:root[data-theme="tactical"] .tsp.ready .tsp-hz.go{opacity:1;transform:none}
+:root[data-theme="tactical"] .tsp-log{margin:0;padding:0;list-style:none}
+:root[data-theme="tactical"] .tsp-log::before{content:'';display:block;height:1px;background:var(--border);transform-origin:left;animation:tac-rule 320ms var(--ease-out) 380ms backwards}
+:root[data-theme="tactical"] .tsp-log li{display:grid;grid-template-columns:28px auto minmax(24px,1fr) auto 10px;align-items:center;gap:10px;height:31px;border-bottom:1px solid var(--border);font-size:12px;letter-spacing:0.14em;animation:tac-rise 240ms var(--ease-out) backwards;animation-delay:calc(400ms + var(--i) * 40ms)}
+:root[data-theme="tactical"] .tsp-log li > span:first-child{color:var(--t4)}
+:root[data-theme="tactical"] .tsp-log li i{height:1px;background:repeating-linear-gradient(90deg,var(--border2) 0 2px,transparent 2px 6px)}
+:root[data-theme="tactical"] .tsp-log b{font-weight:600;color:var(--t4)}
+:root[data-theme="tactical"] .tsp-log u{width:8px;height:8px;border:1px solid var(--border2)}
+:root[data-theme="tactical"] .tsp-log li.wait b{color:var(--warn);animation:tac-blink var(--dur-loop-pulse) steps(1,end) infinite}
+:root[data-theme="tactical"] .tsp-log li.wait u{border-color:var(--warn);animation:tac-blink var(--dur-loop-pulse) steps(1,end) infinite}
+:root[data-theme="tactical"] .tsp-log li.ok b,:root[data-theme="tactical"] .tsp-log li.warn b{color:var(--t1);animation:tsp-type 220ms var(--ease-out) backwards}
+:root[data-theme="tactical"] .tsp-log li.warn b{color:var(--warn)}
+:root[data-theme="tactical"] .tsp-log li.ok u{border-color:var(--success);background:var(--success);animation:tac-stamp 160ms var(--ease-out) backwards}
+:root[data-theme="tactical"] .tsp-log li.warn u{border-color:var(--warn);background:var(--warn);animation:tac-stamp 160ms var(--ease-out) backwards}
+:root[data-theme="tactical"] .tsp-seg{display:flex;gap:3px;animation:tac-fade 160ms var(--ease-linear) 640ms backwards}
+:root[data-theme="tactical"] .tsp-seg i{flex:1;height:10px;background:var(--bg3);position:relative}
+:root[data-theme="tactical"] .tsp-seg i::after{content:'';position:absolute;inset:0;background:var(--accent);opacity:0;transition:opacity 90ms var(--ease-linear);transition-delay:calc(var(--n) * 30ms)}
+:root[data-theme="tactical"] .tsp-seg i.on::after{opacity:1}
+:root[data-theme="tactical"] .tsp-foot{display:flex;justify-content:space-between;gap:12px;font-size:10px;letter-spacing:0.2em;color:var(--t4);animation:tac-fade 160ms var(--ease-linear) 700ms backwards}
+@keyframes tsp-power{0%{transform:scaleX(0);opacity:1}55%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes tsp-band-top{0%{transform:translateY(calc(50vh - 17px)) scaleX(0)}40%{transform:translateY(calc(50vh - 17px)) scaleX(1)}}
+@keyframes tsp-band-bottom{0%{transform:translateY(calc(17px - 50vh)) scaleX(0)}40%{transform:translateY(calc(17px - 50vh)) scaleX(1)}}
+@keyframes tsp-close{from{opacity:0;transform:scale(1.035)}}
+@keyframes tsp-lock-in{from{opacity:0;transform:scale(1.45)}}
+
+@keyframes tsp-edge{0%{opacity:1}90%{opacity:1}100%{opacity:0}}
+@keyframes tsp-turn-in{from{opacity:0;transform:rotate(-24deg)}}
+@keyframes tsp-ring-turn{from{opacity:0;transform:rotate(-90deg)}}
+@keyframes tsp-ruler{from{transform:translateX(0)}to{transform:translateX(100%)}}
+@keyframes tsp-type{from{opacity:0;transform:translateX(-8px)}}
+@media (max-width:1100px),(max-height:620px){
+  :root[data-theme="tactical"] .tsp-op{opacity:0.3}
+  :root[data-theme="tactical"] .tsp-tag,:root[data-theme="tactical"] .tsp-leader,:root[data-theme="tactical"] .tsp-lock{display:none}
+  :root[data-theme="tactical"] .tsp-console{right:50%;transform:translate(50%,-50%)}
+}
+@media (prefers-reduced-motion: reduce){
+  :root[data-theme="tactical"] .tsp-ruler-run,:root[data-theme="tactical"] .tsp-power{display:none}
 }
