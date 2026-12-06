@@ -91,12 +91,13 @@ export const AUDIO_QUALITIES = [['best', 'BEST'], ['320', '320K'], ['256', '256K
 
 // Themes (Config → APPEARANCE). The ids are mellow/constants.py UI_THEMES and the list in index.html's
 // early script (tests/test_themes.py compares the three); `swatches` = canvas, panel, text, accent, accent-2
+// `hidden`: finished but not offered in Config → APPEARANCE yet (themeCards still shows it while it is the one in use)
 export const THEMES = [
   { id: 'classic', name: 'Classic', swatches: ['#07090F', '#0C1118', '#D8ECF5', '#00D8FF', '#F9A900'] },
   { id: 'classic-light', name: 'Classic Light', swatches: ['#ECEEF1', '#FFFFFF', '#14171C', '#185FCF', '#995500'] },
-  { id: 'archive', name: 'Archive', swatches: ['#F6F8FB', '#FFFFFF', '#141C33', '#D41F6B', '#4A5675'] },
+  { id: 'archive', name: 'Archive', swatches: ['#F6F8FB', '#FFFFFF', '#141C33', '#D41F6B', '#4A5675'], hidden: true },
   { id: 'tactical', name: 'Tactical', swatches: ['#0D0E10', '#141619', '#E9E7E1', '#FF5A1F', '#D2C7A8'] },
-  { id: 'studio', name: 'Studio', swatches: ['#F4F4F1', '#FFFFFF', '#111111', '#1F3FD6', '#8C8C86'] },
+  { id: 'studio', name: 'Studio', swatches: ['#F4F4F1', '#FFFFFF', '#111111', '#1F3FD6', '#8C8C86'], hidden: true },
 ];
 // Two versions of one theme: Config → APPEARANCE shows them as one card with a Dark / Light switch
 export const THEME_PAIRS = [{ dark: 'classic', light: 'classic-light' }];

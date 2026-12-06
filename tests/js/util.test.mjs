@@ -139,10 +139,11 @@ test('applyTheme switches the page and remembers the theme; an unknown id is Cla
 
 test('themeCards: Classic and Classic Light are one card showing the version in use', () => {
   const ids = cards => cards.map(c => c.id);
-  assert.deepEqual(ids(themeCards('classic')), ['classic', 'archive', 'tactical', 'studio']);
-  assert.deepEqual(ids(themeCards('archive')), ['classic', 'archive', 'tactical', 'studio']);   // the dark one by default
+  assert.deepEqual(ids(themeCards('classic')), ['classic', 'tactical']);                         // Archive and Studio are hidden
+  assert.deepEqual(ids(themeCards('archive')), ['classic', 'archive', 'tactical']);              // …unless one is in use
+  assert.deepEqual(ids(themeCards('studio')), ['classic', 'tactical', 'studio']);
   const light = themeCards('classic-light');
-  assert.deepEqual(ids(light), ['classic-light', 'archive', 'tactical', 'studio']);
+  assert.deepEqual(ids(light), ['classic-light', 'tactical']);
   assert.equal(light[0].name, 'Classic');
   assert.deepEqual(light[0].pair, { dark: 'classic', light: 'classic-light' });
   assert.equal(light[0].swatches[0], '#ECEEF1');                                      // the light version's colours

@@ -11,7 +11,7 @@ import pytest
 pytestmark = pytest.mark.browser
 expect = pytest.importorskip("playwright.sync_api").expect
 
-THEME_CARDS = ["Tactical", "Archive", "Classic"]
+THEME_CARDS = ["Tactical", "Classic"]   # Archive and Studio are hidden from the picker
 
 
 def _files(folder):
