@@ -578,3 +578,6 @@
 :root[data-theme="studio"] .st-rec-keys{display:flex;align-items:baseline;gap:12px}
 :root[data-theme="studio"] .st-history{margin-top:34px}
 @keyframes st-grow-y{from{transform:scaleY(0)}}
+
+/* The desktop app's title bar (titlebar.jsx): this theme's own surface */
+:root[data-theme="studio"]{--titlebar-bg:var(--bg2);}
