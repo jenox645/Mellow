@@ -3,7 +3,7 @@
 ## Rules now (maestro, 2026-12-06)
 Stop at 40% WEEKLY (owner, relayed by the maestro; replaces 70%): check get_usage before each big step and
 about every 20 minutes. Paid extra usage is OFF, so the 5-hour window is a hard stop: the hourly watch resumes
-after its reset. Before any stop: push, update the PR and this file. Now: the Tactical start screen (below).
+after its reset. Before any stop: push, update the PR and this file. Now: the Tactical start screen, PR #178 (below).
 Detailed line art (sleeping/peace/portrait/flower girl/military Mellow) is never a main UI object: only the
 start/loading screen, a success moment (victory) or an easter egg. Model/effort at the top of each PR.
 
@@ -78,10 +78,16 @@ leader, tag; console rows from /api/system tick (TACTICAL_SPLASH_FIRST_ROW_MS/RO
 follow; floor TACTICAL_SPLASH_MIN_MS 1300 (useSplash(onReady, minMs) now also returns `system`).
 Learned: a relative url() in an inline custom property resolves against the stylesheet using it; animating
 children of a masked element re-applies the mask every frame (52 fps) -> masks on static layers inside moving
-wrappers (58 fps after the first frame, p95 16.8 ms; 4x CPU 54.5); a theme CSS may not declare its own custom
-properties (test_themes): no per-element --sx/--sy. Scratch tools: tsp_frames.py (fake-clock frames + webp + fps
-+ sizes + reduced), tsp_fps*.py, tsp_trace*.py, same_shots.py (Classic/Archive/Studio main vs branch: identical),
-gallery_tsp.py. Left: PR with the gallery, CI.
+wrappers (57.4 fps after the first frame, p95 16.8 ms; 4x CPU 53.8); a theme CSS may not declare its own custom
+properties (test_themes): no per-element --sx/--sy. useSplash restarted its floor at every App render (the App's
+inline onReady), so every splash outlasted its floor: onReady now in a ref (1a230f0); Tactical 1413 ms, Classic
+1029 ms on screen (median); the splash test presses `?` twice mid-splash and fails with the old hook. Playwright's
+paused clock: React commits from a MessageChannel task (not faked), so a MessageChannel round trip in
+page.evaluate lets one land before the clock moves. Two captures of one build can differ by raster-tile noise
+(Archive's big SVG): capture each side twice before calling a diff. Scratch tools: tsp_frames.py (fake-clock
+frames + webp + fps + sizes + reduced; arg `fps` = frame rate only), splash_floor.py (real on-screen time, floor
+timers), same_shots.py + same_cmp.py, gallery_tsp.py. PR #178; gallery
+https://claude.ai/artifact/FpNaJZgTYFZrfF2uhPWg5k. Left: CI, the owner's review.
 
 ## How to work (what this session learned)
 - Shots: `python build_setup.py --frontend-only`, then `python scripts/theme_shots.py <theme> <out>`
@@ -92,4 +98,7 @@ gallery_tsp.py. Left: PR with the gallery, CI.
 - Shell heredocs with quotes break here: write patch scripts to files (scratchpad) and run them.
 - Shared for themes: `CONFIG_SECTIONS`/`CfgDangerModal`, `VaultRootDialogs`/`VaultFolderDialogs`,
   `WrappedModal`, `SyncReport`, the `Victory` slot.
-- Local test failures that also fail on main here: 14 browser tests and ~27 pytest (no `mutagen`).
+- Local test failures that also fail on main here (2026-12-06): 23 browser tests (POSIX-only `os.geteuid`,
+  Windows file locks, no `mutagen`, Windows paths; the DASH ones because conftest's `_make_dash` gives ffmpeg a
+  backslash path and its segments land in the cwd: delete the stray `*.m4s` after a run) and 29 pytest (no
+  `mutagen`, no `yt_dlp_ejs`).
