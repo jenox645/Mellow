@@ -68,7 +68,6 @@ export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, 
   return (
     <>
       <header className={'tac-head' + (lit ? ' live' : '')}>
-        <div className="tac-head-scan" aria-hidden="true" />
         <div className="tac-brand">
           <img src="assets/mellow.ico" className="tac-brand-img" alt="" onError={(e) => { e.target.style.display = 'none'; }} />
           <div className="tac-brand-text">

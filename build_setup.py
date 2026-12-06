@@ -318,6 +318,8 @@ shutil.copytree(GUI / "themes", STATIC / "themes", dirs_exist_ok=True,
 # Mellow asleep (the owner's line art, currentColor): Tactical draws her large on its idle Feed and
 # empty folders as a CSS mask, so it sits next to tactical.css rather than in the bundle
 shutil.copy2(HERE / "assets" / "sleeping_mellow_vector.svg", STATIC / "themes" / "tactical" / "sleeping-mellow.svg")
+# Tactical's splash: the military Mellow, a pre-rendered halftone (the 3 MB SVG is too heavy to draw live)
+shutil.copy2(HERE / "assets" / "military_mellow_halftone.webp", STATIC / "themes" / "tactical" / "military-mellow.webp")
 # The owner's line art for Archive (its splash, idle Feed and victory), drawn the same way
 (STATIC / "art").mkdir(exist_ok=True)
 for art in ("sleeping_mellow_vector.svg", "peace_mellow_vector.svg", "flower_girl_vector.svg"):
