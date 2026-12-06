@@ -4,7 +4,7 @@
 'use strict';
 
 import { API, cancelShownDownload } from '../lib/api.js';
-import { estimateDownloadBytes, idxRanges, isLinkLike, videoInPlaylist } from '../lib/util.js';
+import { estimateDownloadBytes, idxRanges, isLinkLike, savedQuality, videoInPlaylist } from '../lib/util.js';
 import { defaultToggles, togglesFrom } from '../lib/formats.js';
 import { hasSession, useSessionState } from '../lib/hooks.js';
 import { ANALYZE_SLOW_MS } from '../lib/constants.js';
@@ -74,10 +74,15 @@ export function useFeedPage(props) {
   }, []);
 
   const prevUrl = React.useRef(url);
+  // The analysis the effect below let go of: React draws it gone a moment later (the
+  // effect's update isn't urgent), and an ENTER in between must not take it for the
+  // new link's (handleUrlKeyDown)
+  const droppedInfo = React.useRef(null);
   React.useEffect(() => {
     if (prevUrl.current !== url) {
       prevUrl.current = url;
       if (url.trim() !== analyzeRun.current.target) stopAnalyze();
+      droppedInfo.current = info;
       setInfo(null);
       setPlaylistItems && setPlaylistItems(null);
       setImportedUrls(null);
@@ -397,6 +402,8 @@ export function useFeedPage(props) {
   const estimatedBytes = info && !info.is_playlist
     ? estimateDownloadBytes(info, { mode, quality, audioFmt, audioQuality, startTime, endTime, chapters: chosenChapters })
     : null;
+  // What the file will be, not only what was picked (a video's best may be lower)
+  const { label: qualityLabel, note: qualityNote } = savedQuality(info, quality);
   const playlistTotalSecs = info && info.is_playlist && playlistItems
     ? playlistItems.reduce((s, i) => s + (i.duration || 0), 0) : 0;
   const diskFree = sysInfo && sysInfo.disk_free_bytes;
@@ -414,12 +421,17 @@ export function useFeedPage(props) {
   const handleUrlKeyDown = React.useCallback((e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
+    // Busy only with an analysis of the link in the box, and the analysis shown is the
+    // box's: Enter in the same moment as an edit of the link (the old analysis not yet
+    // let go of, or not yet drawn gone) analyzes the new one, never downloads it
+    const analyzingThis = analyzing && analyzeRun.current.target === url.trim();
+    const shown = info !== droppedInfo.current ? info : null;
     if (!url.trim()) {
       API.get('/api/clipboard').then(d => { if (d.text) setUrl(d.text); }).catch(() => {});
-    } else if (!info && !analyzing) {
+    } else if (!shown && !analyzingThis) {
       handleAnalyze();
-    } else if (info && !isDownloading) {
-      if (info.is_imported && importedUrls) {
+    } else if (shown && !isDownloading) {
+      if (shown.is_imported && importedUrls) {
         startImportDownloadRef.current && startImportDownloadRef.current();
       } else {
         handleDownload();
@@ -495,6 +507,7 @@ export function useFeedPage(props) {
     chooseNoChapters,
     // the analyzed link
     info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit, diskFree, playlistTotalSecs,
+    qualityLabel, qualityNote,
     openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
     // DOWNLOAD / ⏾ LATER / progress
     handleDownload, submitting, isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel,

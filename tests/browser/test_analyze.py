@@ -186,3 +186,48 @@ def test_stop_stops_the_servers_reading_of_the_link(page, downloads):
     finally:
         site.shutdown()
         site.server_close()
+
+
+def test_enter_in_the_same_moment_as_the_edit_analyzes_the_new_link(page, downloads):
+    """The edit and ENTER in one task: the effect that lets go of A's analysis hasn't
+    run yet, and ENTER was ignored as "still analyzing" (CI's Chromium sometimes
+    delivers a fill and the next key that close: the test above failed there)."""
+    held = _hold_info(page)
+    box = page.locator(".url-input")
+    box.fill(LINK_A)
+    box.press("Enter")
+    _wait_for(page, lambda: len(held) == 1, "ENTER sent nothing")
+    page.evaluate("""(link) => {
+        const box = document.querySelector('.url-input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, link);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }""", LINK_B)
+    _wait_for(page, lambda: len(held) == 2, "ENTER right after the edit was ignored")
+    assert held[1].request.post_data_json["url"] == LINK_B
+
+
+def test_enter_in_the_same_moment_as_the_edit_never_downloads_the_old_analysis(page, downloads):
+    """A's analysis is shown; the edit to B and ENTER in one task: ENTER analyzes B. It used to
+    download B with A's analysis (title, file name, chapters), the effect that lets go of A's
+    not having run yet: theme_shots.py's fill + press hit it in Studio."""
+    expect = pytest.importorskip("playwright.sync_api").expect
+    held = _hold_info(page)
+    sent = []
+    page.route("**/api/download", lambda r: (sent.append(r.request.post_data_json), r.fulfill(
+        status=200, content_type="application/json", body=json.dumps({"status": "started", "job_id": "j1"})))[1])
+    box = page.locator(".url-input")
+    box.fill(LINK_A)
+    box.press("Enter")
+    _wait_for(page, lambda: len(held) == 1, "ENTER sent nothing")
+    held[0].fulfill(status=200, content_type="application/json", body=_info(LINK_A, "Alpha Uploader"))
+    expect(page.get_by_text("Alpha Uploader").first).to_be_visible()
+    page.evaluate("""(link) => {
+        const box = document.querySelector('.url-input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, link);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }""", LINK_B)
+    _wait_for(page, lambda: len(held) == 2 or sent, "ENTER right after the edit did nothing")
+    assert not sent, f"ENTER downloaded {sent[0]['url']} with the old analysis"
+    assert held[1].request.post_data_json["url"] == LINK_B
