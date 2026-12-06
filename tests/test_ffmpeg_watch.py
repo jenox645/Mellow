@@ -18,12 +18,16 @@ from unittest.mock import patch
 import pytest
 import yt_dlp
 
-from mellow import downloader, ffmpeg_watch  # noqa: F401  (downloader installs the watch)
+from mellow import downloader, ffmpeg_locate, ffmpeg_watch  # noqa: F401  (downloader installs the watch)
 
-SLEEPER = [sys.executable, "-c", "import time; time.sleep(30)"]
+# The processes are the interpreter itself: a venv's python.exe on Windows is a launcher
+# that runs the real one as a child, and stopping the launcher stops nothing
+PYTHON = getattr(sys, "_base_executable", None) or sys.executable
+SLEEPER = [PYTHON, "-c", "import time; time.sleep(30)"]
 CANCEL_AFTER_SECS = 0.4
 STOPPED_WITHIN_SECS = 3
-FFMPEG = shutil.which("ffmpeg")
+# What the app runs: a package manager's shim swapped for its ffmpeg (ffmpeg_locate)
+FFMPEG = shutil.which("ffmpeg") and ffmpeg_locate._real_executable(shutil.which("ffmpeg"))
 needs_ffmpeg = pytest.mark.skipif(not FFMPEG, reason="needs ffmpeg on PATH")
 
 
@@ -40,7 +44,7 @@ def test_yt_dlp_starts_its_download_and_postprocessing_processes_through_the_wat
 
 
 def test_outside_a_download_a_process_is_waited_for_as_usual():
-    with ffmpeg_watch.WatchedPopen([sys.executable, "-c", "print('hi')"], stdout=subprocess.PIPE) as proc:
+    with ffmpeg_watch.WatchedPopen([PYTHON, "-c", "print('hi')"], stdout=subprocess.PIPE) as proc:
         out, _ = proc.communicate()
     assert out.strip() == b"hi" and proc.returncode == 0
 
@@ -75,7 +79,7 @@ def test_a_process_that_ends_before_any_cancel_gives_its_output():
     cancel = threading.Event()
     with ffmpeg_watch.watching(cancel):
         out, _, code = ffmpeg_watch.WatchedPopen.run(
-            [sys.executable, "-c", "import time; time.sleep(0.6); print('done')"],
+            [PYTHON, "-c", "import time; time.sleep(0.6); print('done')"],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     assert out.strip() == "done" and code == 0
 
@@ -88,7 +92,7 @@ def test_each_thread_has_its_own_download():
     def other():
         with ffmpeg_watch.watching(theirs):
             result["out"] = ffmpeg_watch.WatchedPopen.run(
-                [sys.executable, "-c", "import time; time.sleep(1.2); print('ok')"],
+                [PYTHON, "-c", "import time; time.sleep(1.2); print('ok')"],
                 text=True, stdout=subprocess.PIPE)[0]
 
     t = threading.Thread(target=other)
@@ -180,7 +184,7 @@ def test_a_postprocessor_conversion_stops_on_cancel_and_drops_its_output(tmp_pat
 
 
 # Counts to 40 in a file, a step every 50 ms (about 2 s when it isn't stopped)
-COUNTER = [sys.executable, "-c",
+COUNTER = [PYTHON, "-c",
            "import sys, time\nfor n in range(1, 41):\n"
            "    open(sys.argv[1], 'w').write(str(n))\n    time.sleep(0.05)\nprint('done')"]
 

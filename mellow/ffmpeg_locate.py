@@ -6,11 +6,17 @@ well-known install folders. The folders matter because a process
 keeps the PATH it was launched with: an ffmpeg installed while MellowDLP is
 running (winget, chocolatey, scoop, Homebrew) would otherwise stay invisible
 until a restart, and macOS GUI apps never see the shell's PATH at all.
+
+On Windows a package manager's shim (Chocolatey's, Scoop's) is swapped for the
+ffmpeg it starts (`_real_executable`): the shim runs it as a child process, so
+CANCEL's kill and PAUSE's suspend (ffmpeg_watch.py) reached only the shim, and
+ffmpeg went on cutting the clip.
 """
 from __future__ import annotations
 
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -72,6 +78,38 @@ def _search() -> str | None:
     return None
 
 
+def _real_executable(path: str) -> str:
+    r"""The ffmpeg a package manager's shim starts, when `path` is such a shim (Windows).
+
+    Scoop puts `<name>.shim` next to its shim, with a line `path = "C:\...\ffmpeg.exe"`;
+    Chocolatey's shims (shimgen, in <ChocolateyInstall>\bin) name their target when
+    asked with `--shimgen-help`. Anything else, or a target that isn't there, is
+    returned as it is.
+    """
+    if os.name != "nt":
+        return path
+    shim = Path(path)
+    spec = shim.with_suffix(".shim")
+    if spec.is_file():
+        try:
+            m = re.search(r'^\s*path\s*=\s*"?([^"\r\n]+?)"?\s*$',
+                          spec.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
+        except OSError:
+            m = None
+        if m and Path(m.group(1)).is_file():
+            return m.group(1)
+    if shim.parent.name.lower() == "bin" and "chocolatey" in shim.parent.parent.name.lower():
+        try:
+            out = subprocess.run([path, "--shimgen-help"], capture_output=True, text=True,
+                                 timeout=FFMPEG_PROBE_TIMEOUT_SECS, **_no_window()).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        m = re.search(r"Target:\s*'([^']+)'", out or "")
+        if m and Path(m.group(1)).is_file():
+            return m.group(1)
+    return path
+
+
 def _put_on_path(ffmpeg: str) -> None:
     """Make an ffmpeg found off-PATH visible to everything in this process.
 
@@ -99,7 +137,8 @@ def find_ffmpeg(refresh: bool = False) -> str | None:
                 return _cached
             if _last_miss and time.monotonic() - _last_miss < FFMPEG_RECHECK_SECS:
                 return None
-        _cached = _search()
+        found = _search()
+        _cached = _real_executable(found) if found else None
         _last_miss = 0.0 if _cached else time.monotonic()
         if _cached:
             _put_on_path(_cached)
