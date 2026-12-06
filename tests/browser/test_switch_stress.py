@@ -23,8 +23,22 @@ def _count_victories(page) -> None:
     switch key may dismiss one before the test looks)."""
     page.evaluate("""() => {
       window.__victories = 0;
+      // A theme draws its own victory (.victory-overlay for Classic, [data-victory] for the others), so
+      // switching the theme while one is up puts the new theme's element on the page: that is the same
+      // victory. A second element under the same theme is a second victory.
+      const seen = new WeakSet(), sel = '.victory-overlay, [data-victory]';
+      let last = null;
+      const note = el => {
+        if (seen.has(el)) return;
+        seen.add(el);
+        const theme = document.documentElement.dataset.theme;
+        if (last === null || theme === last) window.__victories++;
+        last = theme;
+      };
       new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
-        if (n.nodeType === 1 && (n.matches('.victory-overlay, [data-victory]') || n.querySelector('.victory-overlay, [data-victory]'))) window.__victories++;
+        if (n.nodeType !== 1) return;
+        if (n.matches(sel)) note(n);
+        n.querySelectorAll(sel).forEach(note);
       }))).observe(document.body, { childList: true, subtree: true });
     }""")
 
