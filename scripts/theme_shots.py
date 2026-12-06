@@ -148,6 +148,11 @@ def main():
         shoot(page, "14-analytics", wait=1800)
         go(page, "SIGNAL")
         shoot(page, "15-signal", wait=1200)
+        if want("15b"):
+            # the first quick query, sent: the answer's table (EXECUTE / TRANSMIT / SEND, whatever the theme calls it)
+            page.locator("[data-tour=signal-query] button:visible").filter(
+                has_text=re.compile(r"execute|transmit|send|run", re.I)).first.click()
+            shoot(page, "15b-signal-answer", wait=1200)
         go(page, "CONFIG")
         shoot(page, "16-config", wait=1200)
         appearance = page.locator("[data-tour=config-appearance]")
