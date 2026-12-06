@@ -29,22 +29,31 @@ Done in commits 196334f and cf2d339 (pushed). Left for #146: a PR comment listin
 
 ## Tactical #112 (branch `ui/112-tactical`, cut from `ui/71-archive-v2` for the Victory slot; PR base it)
 Owner's notes (comment on #112, 2026-11-30) + the issue. Plan, status in brackets:
-A. [ ] The progress line behind the tabs = `.tac-head-scan` (chrome.jsx header + tactical.css ~l.128): remove it;
+A. [x] The progress line behind the tabs = `.tac-head-scan` (chrome.jsx header + tactical.css ~l.128): remove it;
        progress stays in the status strip.
-B. [ ] Splash: the military Mellow (`assets/military_mellow_halftone.webp`, 266 KB) shown once (a reveal, then
+B. [x] Splash: the military Mellow (`assets/military_mellow_halftone.webp`, 266 KB) shown once (a reveal, then
        still); the build copies it next to tactical.css (like `sleeping-mellow.svg`). splash.jsx uses a mood-art pool.
 C. [ ] Its own Victory (the slot exists): a mission-complete readout from the kit (RingGauge to 100, LabelBlock
        count), smooth (transform/opacity/dashoffset only); a moment may use detailed art (peace line art in ink).
-D. [ ] Queue view: a transfer board / manifest with per-job instruments; pending/completed/failed/in-folder tabs;
+D. [x] Queue view: a transfer board / manifest with per-job instruments; pending/completed/failed/in-folder tabs;
        reorder, skip, retry, start-now.
-E. [ ] Analytics view: its own layout (instruments, readouts, history browser, WRAPPED).
-F. [ ] Signal view: its own arrangement. G. [ ] Config view: a dense settings console (CONFIG_SECTIONS), scroll-spy
+E. [x] Analytics view: its own layout (instruments, readouts, history browser, WRAPPED).
+F. [x] Signal view: its own arrangement. G. [x] Config view: a dense settings console (CONFIG_SECTIONS), scroll-spy
        with the bottom fix.
 H. [ ] Buttons from scratch, custom scrollbars/sliders, Gundam/Japanese sci-fi HUD micro-elements.
-I. [ ] Intake (feed.jsx): add clip start/end and chapter controls (hook: startTime/setStartTime/endTime/
+I. [x] Intake (feed.jsx) (main already had them): add clip start/end and chapter controls (hook: startTime/setStartTime/endTime/
        setEndTime, videoChapters/chapterSel/toggleChapter/chooseAllChapters/chooseNoChapters).
 J. [ ] data-tour targets on every new view (tests/browser/test_tactical.py walks the GUIDE; THEME_STEPS for
        words), shots of every screen, FPS of the victory, PR "Closes #112" with model/effort at the top.
+Done (pushed to ui/112-tactical): 6c834d0 splash (big military Mellow scanned in once: two passes, scan edge,
+lock-on, leader to her tag; bigger console; owner asked "the svg is too small, make a bigger splash screen"),
+Queue TRANSFER BOARD; 8e3e632 Analytics INTEL (ring + 8 readouts, LED day columns, hour dial, payload arcs,
+sources, trends, sortie log, latest, archive log, WRAPPED = annual debrief); 26f2fc1 Signal COMMS (channels,
+transmit/receive terminal, link log, relays/codebook/protocol drawers); 0ad2c0a Config SYSTEMS (status strip,
+sticky subsystem index with COMMIT, modules of control cells). Next: C victory, H buttons/scrollbars/sliders,
+J (GUIDE walks for queue/analytics/signal/config in tests/browser/test_tactical.py, THEME_STEPS words where a
+part is named differently, shots of every screen incl. `theme_shots.py --height=2200`, victory FPS, PR).
+Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused animations).
 Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
 SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
 
