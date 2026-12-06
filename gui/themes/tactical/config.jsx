@@ -6,21 +6,27 @@
 'use strict';
 
 import { ApiAccessPanel } from '../../components/api-access.jsx';
+import { DesktopAppPanel } from '../../components/desktop-app.jsx';
 import { CONFIG_SECTIONS, CfgDangerModal } from '../../pages/config.jsx';
 import { fmtBytes } from '../../lib/util.js';
 import { Node, Reg } from './ornaments.jsx';
 import { PageHead } from './feed.jsx';
 
 const pad = n => String(n).padStart(2, '0');
-// Config's sections plus API ACCESS (its own component), in the order they are read
-const SECTIONS = [...CONFIG_SECTIONS.slice(0, 8), ['api', 'API ACCESS', null], CONFIG_SECTIONS[8]];
+// Config's sections plus IN THE BACKGROUND and API ACCESS (components of their own), in the order they are read
+const Background = ({ local, set, sysInfo }) => <DesktopAppPanel local={local} set={set} sysInfo={sysInfo} />;
+const Api = ({ local, set, showNotif }) => <ApiAccessPanel local={local} set={set} showNotif={showNotif} />;
+const SECTIONS = [
+  ...CONFIG_SECTIONS.slice(0, 8), ['background', 'IN THE BACKGROUND', Background], ['api', 'API ACCESS', Api],
+  CONFIG_SECTIONS[8],
+];
 const JP = {
   storage: '保存', defaults: '既定', auth: '認証', network: '通信網', behavior: '動作', database: '資料庫',
-  appearance: '外観', interface: '画面', api: '外部接続', danger: '危険区域',
+  appearance: '外観', interface: '画面', background: '常駐', api: '外部接続', danger: '危険区域',
 };
 
 export function TacticalConfigView(props) {
-  const { local, set, showNotif, handleSave, handleReset, sysInfo } = props;
+  const { handleSave, handleReset, sysInfo } = props;
   const mods = React.useRef(null);
   const [current, setCurrent] = React.useState(SECTIONS[0][0]);
   const si = sysInfo || {};
@@ -103,7 +109,7 @@ export function TacticalConfigView(props) {
                   </svg>
                   <Node kind={id === 'danger' ? 'triangle' : 'diamond'} size={8} filled={current === id} className={id === 'danger' ? 'bad' : current === id ? 'hot' : ''} />
                 </div>
-                {Section ? <Section {...props} /> : <ApiAccessPanel local={local} set={set} showNotif={showNotif} />}
+                <Section {...props} />
               </section>
             ))}
           </div>

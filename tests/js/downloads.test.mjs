@@ -355,3 +355,11 @@ test('a download that has only started already names its job: CANCEL stops that 
   const single = run([{ status: 'starting' }]);
   assert.equal(single.dlState.job_id, undefined);
 });
+
+test('a mellowdlp:// link asks the Feed to analyze it and changes nothing else', () => {
+  const before = initialDownloads();
+  const after = applyEvent(before, { status: 'open_link', url: 'https://example.com/watch?v=1' });
+  assert.deepEqual(after.effects, [{ type: 'open_link', url: 'https://example.com/watch?v=1' }]);
+  assert.equal(after.dlState, before.dlState);
+  assert.equal(after.appState, before.appState);
+});

@@ -1,6 +1,7 @@
 """Desktop integration: file manager, default apps, clipboard, native dialogs."""
 from __future__ import annotations
 
+import importlib.util
 import logging
 import os
 import platform
@@ -16,21 +17,22 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-try:
-    import tkinter
-    import tkinter.filedialog
-    tkinter_available = True
-except ModuleNotFoundError:
-    tkinter = None  # type: ignore[assignment]
-    tkinter_available = False
-
+from . import shell
 from .constants import (
     DIALOG_TIMEOUT_SECS,
     EXPLORER_FIND_SECS,
     EXPLORER_POLL_SECS,
     PORTAL_REPLY_SECS,
+    SHELL_CLIPBOARD_TIMEOUT_SECS,
     WINDOW_PROBE_SECS,
 )
+
+# Tk (the clipboard on Windows, the dialogs) is imported on its first use, and
+# never under the desktop shell, whose window has its own: the shell's backend
+# build leaves Tk out (packaging/MellowDLP.spec); loading it cost ~45 ms and
+# ~6 MB at every start on Windows (#107). Looking for the module doesn't load it.
+tkinter_available = (os.environ.get(shell.SHELL_ENV) != shell.SHELL_TAURI
+                     and ("tkinter" in sys.modules or importlib.util.find_spec("tkinter") is not None))
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +42,13 @@ _INPUT_MOUSE = 0
 
 # Tk isn't thread-safe: every Tk use (clipboard, dialogs) goes through this lock
 _tk_lock = threading.Lock()
+
+
+def _tk():
+    """The tkinter module, imported now (tkinter_available says it's there)."""
+    import tkinter
+    import tkinter.filedialog
+    return tkinter
 
 
 def explorer_command(target: str, select: bool) -> str:
@@ -177,9 +186,17 @@ def open_url(url: str) -> None:
 
 def clipboard_text() -> str:
     system = platform.system()
+    if shell.active():
+        # The shell's window reads it (no Tk in its backend)
+        answer = shell.ask("clipboard", SHELL_CLIPBOARD_TIMEOUT_SECS)
+        if answer is not None:
+            return str(answer.get("text") or "").strip()
+        if system == "Windows":
+            return ""
     try:
         if system == "Windows" and tkinter_available:
             # Tk's clipboard: no shell window, no PowerShell spawned
+            tkinter = _tk()
             with _tk_lock:
                 root = tkinter.Tk()
                 root.withdraw()
@@ -202,10 +219,13 @@ def clipboard_text() -> str:
         return ""
 
 
-def _tk_dialog(dialog_fn: Any, **kwargs: Any) -> str:
+def _tk_dialog(dialog: str, **kwargs: Any) -> str:
+    """A Tk file dialog (`dialog`: tkinter.filedialog's function name)."""
     result: list[str] = []
 
     def _run() -> None:
+        tkinter = _tk()
+        dialog_fn = getattr(tkinter.filedialog, dialog)
         with _tk_lock:
             root = tkinter.Tk()
             root.withdraw()
@@ -225,9 +245,9 @@ def _tk_dialog(dialog_fn: Any, **kwargs: Any) -> str:
 
 
 def dialogs_available() -> bool:
-    """A file or folder dialog can be shown: Tk's, or on Linux the desktop's
-    own (the portal, zenity, kdialog)."""
-    if tkinter_available:
+    """A file or folder dialog can be shown: the desktop shell's (owned by its
+    window), Tk's, or on Linux the desktop's own (the portal, zenity, kdialog)."""
+    if shell.active() or tkinter_available:
         return True
     if not _on_linux():
         return False
@@ -236,7 +256,11 @@ def dialogs_available() -> bool:
 
 def ask_open_file(extension: str = "", initial: str = "") -> str:
     """Native "open file" dialog; "" when cancelled. Linux opens it in
-    `initial`'s folder (the file a field already names)."""
+    `initial`'s folder (the file a field already names). Under the desktop
+    shell its window shows it."""
+    if shell.active():
+        return _shell_dialog(kind="file", extension=extension,
+                             initial=nearest_folder(initial) if initial else "")
     if _on_linux():
         return _linux_dialog("file", initial, extension)
     return _tk_open_file(extension)
@@ -244,9 +268,16 @@ def ask_open_file(extension: str = "", initial: str = "") -> str:
 
 def ask_folder(initial: str) -> str:
     """Native folder picker; "" when cancelled."""
+    if shell.active():
+        return _shell_dialog(kind="folder", initial=initial)
     if _on_linux():
         return _linux_dialog("folder", initial, "")
     return _tk_folder(initial)
+
+
+def _shell_dialog(**question: Any) -> str:
+    answer = shell.ask("dialog", DIALOG_TIMEOUT_SECS, **question)
+    return str((answer or {}).get("path") or "")
 
 
 def _tk_open_file(extension: str) -> str:
@@ -254,13 +285,13 @@ def _tk_open_file(extension: str) -> str:
         return ""
     filetypes = ([("Text files", f"*{extension}"), ("All files", "*.*")] if extension
                  else [("All files", "*.*")])
-    return _tk_dialog(tkinter.filedialog.askopenfilename, filetypes=filetypes)
+    return _tk_dialog("askopenfilename", filetypes=filetypes)
 
 
 def _tk_folder(initial: str) -> str:
     if not tkinter_available:
         return ""
-    return _tk_dialog(tkinter.filedialog.askdirectory, initialdir=initial, mustexist=False)
+    return _tk_dialog("askdirectory", initialdir=initial, mustexist=False)
 
 
 # ── Linux: the desktop's own dialog ─────────────────────────────────────────

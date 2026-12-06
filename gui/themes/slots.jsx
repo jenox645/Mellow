@@ -9,6 +9,7 @@
 import { Sidebar, TopBar, StatusBar } from '../components/chrome.jsx';
 import { LoadingScreen } from '../components/loading.jsx';
 import { VictoryOverlay } from '../components/victory.jsx';
+import { TitleBar } from '../components/titlebar.jsx';
 import { ClassicFeedView } from '../pages/feed.jsx';
 import { ClassicQueueView } from '../pages/queue.jsx';
 import { ClassicVaultView } from '../pages/vault.jsx';
@@ -51,7 +52,7 @@ function PageFrame({ children }) {
 }
 
 export const DEFAULT_SLOTS = {
-  Sidebar, TopBar, StatusBar, LoadingScreen, PageFrame, Victory: VictoryOverlay,
+  Sidebar, TopBar, StatusBar, LoadingScreen, PageFrame, Victory: VictoryOverlay, TitleBar,
   pages: {
     feed: ClassicFeedView, queue: ClassicQueueView, vault: ClassicVaultView, analytics: ClassicAnalyticsView,
     signal: ClassicSignalView, config: ClassicConfigView,

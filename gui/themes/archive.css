@@ -1061,3 +1061,5 @@
 :root[data-theme="archive"] .ar-itab.on::before{background:linear-gradient(var(--accent),var(--accent)) 8px 50%/4px 4px no-repeat,var(--t1)}
 :root[data-theme="archive"] .ar-itab.danger{background:var(--danger)}
 :root[data-theme="archive"] .ar-itab.danger.on::before{background:linear-gradient(var(--on-accent),var(--on-accent)) 8px 50%/4px 4px no-repeat,var(--danger)}
+/* The desktop app's title bar (titlebar.jsx): this theme's own surface */
+:root[data-theme="archive"]{--titlebar-bg:var(--bg2);}
