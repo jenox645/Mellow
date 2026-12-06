@@ -107,6 +107,20 @@ def test_cancelled_before_start_never_runs():
         assert job not in m._pending
 
 
+def test_a_queued_or_scheduled_job_cancelled_still_ends_in_one_terminal_event():
+    """Every job ends in exactly one terminal event: a LATER job cancelled in
+    the Queue sent none, and the Feed's list kept waiting on it."""
+    events = []
+    m = _make_manager(events)
+    with tempfile.TemporaryDirectory() as tmp, \
+            patch.object(jobs, 'QUEUE_STATE_PATH', jobs.Path(tmp) / 'queue.json'):
+        later = m.enqueue('https://youtu.be/a', tmp, {}, not_before=jobs.time.time() + 3600)
+        m.cancel(later['id'])
+        m.cancel(later['id'])   # twice: still one
+    ends = [e for e in events if e.get('status') in ('complete', 'error', 'cancelled')]
+    assert [(e['status'], e['job_id'], e['quiet']) for e in ends] == [('cancelled', later['id'], True)]
+
+
 def test_configured_workers_clamped():
     with patch('mellow.jobs.load_config', return_value={'download_workers': 99}):
         assert jobs.configured_workers() == jobs.MAX_DOWNLOAD_WORKERS
@@ -580,3 +594,50 @@ def test_job_events_name_the_folder_the_job_saves_to(tmp_path):
         _make_manager(events).run_job(sync)
     assert events and {e['job_folder'] for e in events} == {elsewhere}
     assert all('job_folder' not in (server._v1_event(e) or {}) for e in events)
+
+
+def test_retrying_a_crashed_sync_from_its_error_reruns_the_whole_sync(client, tmp_path):
+    """A sync of two playlists that crashed showed a failed item with the job's
+    url (the folder, as server._enqueue_vault_sync names such a sync); its
+    RETRY queued a plain "download" of that local path."""
+    from mellow import jobs as jobs_mod
+    urls = ['https://youtube.com/playlist?list=A', 'https://youtube.com/playlist?list=B']
+    events = []
+    jobs_mod.manager._push = events.append
+    with patch('mellow.downloader.download_video', side_effect=RuntimeError('boom')):
+        job = jobs_mod.manager.enqueue(str(tmp_path), str(tmp_path), {'mode': 'library'}, 'lib1',
+                                       job_type='sync', label='Sync — Mix', multi_urls=urls,
+                                       sync_path=str(tmp_path))
+        assert jobs_mod.manager.wait_idle(10)
+    error = next(e for e in events if e.get('status') == 'error' and e.get('job_id') == job['id'])
+    with patch('mellow.downloader.download_video', return_value='success') as dl:
+        # What the Queue's FAILED tab sends for it: the job, no link
+        r = client.post(f"/api/queue/{job['id']}/retry", json={})
+        assert jobs_mod.manager.wait_idle(10)
+        # An older page still sends the error's link: that's the job too
+        r2 = client.post(f"/api/queue/{job['id']}/retry", json={'url': error['url']})
+        assert jobs_mod.manager.wait_idle(10)
+    assert error['url'] == str(tmp_path)
+    assert [c[0][0] for c in dl.call_args_list[:2]] == urls
+    for resp in (r, r2):
+        again = next(j for j in jobs_mod.manager.status()['jobs'] if j['id'] == resp.get_json()['job_id'])
+        assert (again['type'], again['sync_path'], again['label']) == ('sync', str(tmp_path), 'Sync — Mix')
+
+
+def test_retrying_one_playlist_of_a_sync_keeps_it_a_sync_of_that_folder(client, tmp_path):
+    """One playlist of several couldn't be read (its item_failed carries the
+    playlist link): RETRY syncs that playlist into the folder, not a plain
+    download of it."""
+    from mellow import jobs as jobs_mod
+    urls = ['https://youtube.com/playlist?list=A', 'https://youtube.com/playlist?list=B']
+    with patch('mellow.downloader.download_video', return_value='success') as dl:
+        job = jobs_mod.manager.enqueue(urls[0], str(tmp_path), {'mode': 'library'}, 'lib1',
+                                       job_type='sync', label='Sync — Mix', multi_urls=urls,
+                                       sync_path=str(tmp_path))
+        assert jobs_mod.manager.wait_idle(10)
+        r = client.post(f"/api/queue/{job['id']}/retry", json={'url': urls[1]})
+        assert jobs_mod.manager.wait_idle(10)
+    assert [c[0][0] for c in dl.call_args_list] == urls + [urls[1]]
+    again = next(j for j in jobs_mod.manager.status()['jobs'] if j['id'] == r.get_json()['job_id'])
+    assert (again['type'], again['sync_path'], again['label']) == ('sync', str(tmp_path), 'Sync — Mix')
+    assert again.get('multi_urls') is None and again['url'] == urls[1]

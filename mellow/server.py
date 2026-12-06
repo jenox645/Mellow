@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import os
@@ -14,6 +15,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from flask import Flask, Response, jsonify, request, send_file, send_from_directory
+from werkzeug.exceptions import HTTPException, InternalServerError
 
 from . import (
     analytics,
@@ -42,6 +44,7 @@ from .config import (
     remember_output_dir,
     request_settings,
     reset_settings,
+    unfit_keys,
     update_config,
 )
 from .constants import (
@@ -50,6 +53,7 @@ from .constants import (
     APP_REPO_PAGE,
     AUDIO_FORMATS,
     HISTORY_DEFAULT_LIMIT,
+    HISTORY_MAX_AGE_DAYS,
     HISTORY_MAX_LIMIT,
     LOW_DISK_WARN_BYTES,
     MEDIA_EXTS,
@@ -212,8 +216,9 @@ def _enqueue_vault_sync(path: str, data: dict | None = None,
     if any(k in data for k in _vault.SYNC_FORMAT_KEYS):
         update_config(lambda c: _vault.remember_sync_format(c, path, data))
     label = f"Sync — {Path(path).name} ({len(playlist_urls)} playlist(s))"
-    return _enqueue_job(playlist_urls[0] if len(playlist_urls) == 1 else path,
-                        path, opts, library_id, job_type="sync", label=label,
+    # Its url is its first link (multi_urls holds them all), never the folder's path: the url goes
+    # to /api/v1/queue and to a crashed job's error, whose RETRY downloads it
+    return _enqueue_job(playlist_urls[0], path, opts, library_id, job_type="sync", label=label,
                         multi_urls=playlist_urls, sync_path=path)
 
 
@@ -360,7 +365,46 @@ def _api_write_guard() -> Response | None:
         return None
     if request.content_length and not request.is_json:
         return jsonify({"error": "Content-Type must be application/json"}), 415
+    if request.content_length and not request.path.startswith("/api/v1/"):
+        # Every route reads its body as an object: anything else was a crash (a list
+        # has no .get). /api/v1 answers with its own words
+        try:
+            body = json.loads(request.get_data(cache=True))
+        except ValueError:
+            return jsonify({"error": "The request body isn't valid JSON"}), 400
+        if body is not None and not isinstance(body, dict):
+            return jsonify({"error": "Send a JSON object"}), 400
     return None
+
+
+def _text(data: dict, key: str) -> str:
+    """A JSON body's text field: "" when it's missing or isn't text (null, a number, a list)."""
+    value = data.get(key)
+    return value if isinstance(value, str) else ""
+
+
+def _bad_path(exc: Exception) -> bool:
+    """A path no system can open: a NUL byte, a name too long (Windows: an invalid one)."""
+    if isinstance(exc, ValueError):
+        return "null byte" in str(exc) or "null character" in str(exc)
+    return isinstance(exc, OSError) and (
+        exc.errno == errno.ENAMETOOLONG or getattr(exc, "winerror", None) in (123, 206))
+
+
+@app.errorhandler(Exception)
+def _api_error(exc: Exception) -> Response | HTTPException:
+    """An /api/ request that failed answers JSON {error}, as every route's own
+    errors do: Flask's HTML page reached the UI as "INTERNAL SERVER ERROR"."""
+    if isinstance(exc, HTTPException):
+        if not request.path.startswith("/api/"):
+            return exc
+        return jsonify({"error": exc.description or exc.name}), exc.code or 500
+    if _bad_path(exc):
+        return jsonify({"error": "Not a usable path"}), 400
+    log.exception(f"{request.method} {request.path} failed")
+    if not request.path.startswith("/api/"):
+        return InternalServerError()
+    return jsonify({"error": f"Unexpected error ({type(exc).__name__}): {exc}"}), 500
 
 
 # ── Static ────────────────────────────────────────────────────────────────────
@@ -428,7 +472,7 @@ def api_clipboard() -> Response:
 @app.route("/api/open-folder", methods=["POST"])
 def api_open_folder() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "")
+    path = _text(data, "path")
     if path:
         threading.Thread(target=desktop.show_in_folder, args=(path,), daemon=True).start()
     return jsonify({"ok": True})
@@ -443,13 +487,13 @@ def api_browse_file() -> Response:
     if not desktop.dialogs_available():
         return jsonify({"path": "", "error": _NO_DIALOGS})
     data = request.get_json(force=True) or {}
-    return jsonify({"path": desktop.ask_open_file(data.get("filter", ""), data.get("initial") or "")})
+    return jsonify({"path": desktop.ask_open_file(_text(data, "filter"), data.get("initial") or "")})
 
 
 @app.route("/api/read-url-file", methods=["POST"])
 def api_read_url_file() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
+    path = _text(data, "path").strip()
     if not path or not os.path.isfile(path):
         return jsonify({"error": "File not found"}), 400
     if Path(path).suffix.lower() != ".txt":
@@ -597,6 +641,10 @@ def api_config_post() -> Response:
     data = request.get_json(force=True) or {}
     if "ui_theme" in data and data["ui_theme"] not in UI_THEMES:
         return jsonify({"error": f"ui_theme must be one of: {', '.join(UI_THEMES)}"}), 400
+    unfit = unfit_keys(data)
+    if unfit:
+        # Saved, it would break every page that reads it (load_config would drop it)
+        return jsonify({"error": f"Wrong type for {', '.join(unfit)}"}), 400
     update_config(lambda cfg: cfg.update(data))
     return jsonify({"ok": True})
 
@@ -613,7 +661,7 @@ def api_cookies_test() -> Response:
 
 @app.route("/api/filename-preview", methods=["POST"])
 def api_filename_preview() -> Response:
-    result = downloader.preview_filename((request.get_json(force=True) or {}).get("template", ""))
+    result = downloader.preview_filename(_text(request.get_json(force=True) or {}, "template"))
     return jsonify(result), 200 if result["ok"] else 400
 
 
@@ -627,7 +675,7 @@ def api_config_reset() -> Response:
 @app.route("/api/info", methods=["POST"])
 def api_info() -> Response:
     data = request.get_json(force=True) or {}
-    url = data.get("url", "").strip()
+    url = _text(data, "url").strip()
     if not url:
         return jsonify({"error": "No URL"}), 400
     try:
@@ -662,7 +710,7 @@ def api_search() -> Response:
 @app.route("/api/download", methods=["POST"])
 def api_download() -> Response:
     data = request.get_json(force=True) or {}
-    url = data.get("url", "").strip()
+    url = _text(data, "url").strip()
     if not url:
         return jsonify({"error": "No URL provided"}), 400
     cfg = load_config()
@@ -713,7 +761,7 @@ def _download_opts(data: dict, cfg: dict) -> dict:
         "date_after": data.get("date_after", ""),
         "filename_template": data.get("filename_template", "") or cfg.get("filename_template", ""),
         # The Feed's FILE NAME for this one video (downloader.custom_file_name makes it safe)
-        "file_name": str(data.get("file_name") or ""),
+        "file_name": _text(data, "file_name"),
         **download_settings(cfg),
     }
 
@@ -890,12 +938,17 @@ def api_history() -> Response:
 @app.route("/api/history", methods=["DELETE"])
 def api_history_delete() -> Response:
     data = request.get_json(force=True) or {}
-    delete_all = data.get("all", False)
-    count = analytics.delete_history(
-        ids=data.get("ids"),
-        older_than_days=data.get("older_than_days"),
-        delete_all=delete_all,
-    )
+    # Only a real true deletes everything ("all": "no" did too)
+    delete_all = data.get("all") is True
+    ids, days = data.get("ids"), data.get("older_than_days")
+    if ids is not None and not (isinstance(ids, list) and all(
+            isinstance(i, int) and not isinstance(i, bool) for i in ids)):
+        return jsonify({"error": "ids must be a list of history ids"}), 400
+    if days is not None and (isinstance(days, bool) or not isinstance(days, int)
+                             or not 1 <= days <= HISTORY_MAX_AGE_DAYS):
+        # 0 or less was "older than now or later": the whole history
+        return jsonify({"error": f"older_than_days must be a whole number from 1 to {HISTORY_MAX_AGE_DAYS}"}), 400
+    count = analytics.delete_history(ids=ids, older_than_days=days, delete_all=delete_all)
     if delete_all:
         # The history and the stats built on it. The library (folders linked to
         # playlists, their sync settings and log) isn't history: it stays
@@ -933,7 +986,7 @@ def api_analytics_export() -> Response:
 @app.route("/api/analytics/query", methods=["POST"])
 def api_analytics_query() -> Response:
     data = request.get_json(force=True) or {}
-    sql = data.get("sql", "").strip()
+    sql = _text(data, "sql").strip()
     if not sql:
         return jsonify({"error": "No SQL provided", "columns": [], "rows": []}), 400
     result = analytics.run_query(sql)
@@ -981,7 +1034,7 @@ def api_vault_watch_get() -> Response:
 @app.route("/api/vault/watch", methods=["POST"])
 def api_vault_watch_post() -> Response:
     data = request.get_json(force=True) or {}
-    folder = data.get("path", "").strip()
+    folder = _text(data, "path").strip()
     if not folder:
         return jsonify({"error": "No path provided"}), 400
     p = Path(folder)
@@ -1006,7 +1059,7 @@ def api_vault_watch_post() -> Response:
 @app.route("/api/vault/archive-generate", methods=["POST"])
 def api_vault_archive_generate() -> Response:
     data = request.get_json(force=True) or {}
-    folder = data.get("path", "").strip()
+    folder = _text(data, "path").strip()
     if not folder or not os.path.isdir(folder):
         return jsonify({"error": "Invalid path"}), 400
     result = _vault.generate_archive(folder, prune=True)
@@ -1018,7 +1071,7 @@ def api_vault_archive_generate() -> Response:
 @app.route("/api/vault/watch", methods=["DELETE"])
 def api_vault_watch_delete() -> Response:
     data = request.get_json(force=True) or {}
-    folder = data.get("path", "").strip()
+    folder = _text(data, "path").strip()
     cfg = update_config(lambda c: c.__setitem__(
         "watched_folders", [w for w in c.get("watched_folders", []) if w != folder]))
     return jsonify({"ok": True, "watched_folders": cfg.get("watched_folders", [])})
@@ -1048,7 +1101,7 @@ def api_vault_thumb() -> Response:
 @app.route("/api/playlist-items", methods=["POST"])
 def api_playlist_items() -> Response:
     data = request.get_json(force=True) or {}
-    url = data.get("url", "").strip()
+    url = _text(data, "url").strip()
     if not url:
         return jsonify({"error": "No URL"}), 400
     try:
@@ -1061,7 +1114,7 @@ def api_playlist_items() -> Response:
 @app.route("/api/vault/open-file", methods=["POST"])
 def api_vault_open_file() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "")
+    path = _text(data, "path")
     if path and Path(path).exists():
         threading.Thread(target=desktop.open_file, args=(path,), daemon=True).start()
     return jsonify({"ok": True})
@@ -1110,8 +1163,8 @@ def api_vault_playlists_get() -> Response:
 @app.route("/api/vault/playlists", methods=["POST"])
 def api_vault_playlists_post() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
-    url_val = data.get("url", "").strip()
+    path = _text(data, "path").strip()
+    url_val = _text(data, "url").strip()
     if not path or not url_val:
         return jsonify({"error": "path and url required"}), 400
     fmt = data.get("sync_format") if isinstance(data.get("sync_format"), dict) else {}
@@ -1128,8 +1181,8 @@ def api_vault_playlists_post() -> Response:
 @app.route("/api/vault/playlists", methods=["DELETE"])
 def api_vault_playlists_delete() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
-    url_val = data.get("url", "").strip()
+    path = _text(data, "path").strip()
+    url_val = _text(data, "url").strip()
     def _del_pl(cfg: dict) -> None:
         vp = cfg.setdefault("vault_playlists", {})
         if path in vp:
@@ -1144,8 +1197,8 @@ def api_vault_playlists_delete() -> Response:
 @app.route("/api/vault/rename", methods=["POST"])
 def api_vault_rename() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
-    name = data.get("name", "").strip()
+    path = _text(data, "path").strip()
+    name = _text(data, "name").strip()
     if not path:
         return jsonify({"error": "path required"}), 400
     def _rename(cfg: dict) -> None:
@@ -1163,7 +1216,7 @@ def api_vault_move() -> Response:
     """Move a vault folder into another folder: {path, into}. Its playlists,
     sync settings, library entry and history follow (folder_move)."""
     data = request.get_json(force=True) or {}
-    path, into = str(data.get("path") or "").strip(), str(data.get("into") or "").strip()
+    path, into = _text(data, "path").strip(), _text(data, "into").strip()
     if not path or not into:
         return jsonify({"error": "path and into required"}), 400
     if jobs.manager.uses_folder(path):
@@ -1179,7 +1232,7 @@ def api_vault_move() -> Response:
 @app.route("/api/vault/remove", methods=["POST"])
 def api_vault_remove() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
+    path = _text(data, "path").strip()
     if not path:
         return jsonify({"error": "path required"}), 400
     def _remove(cfg: dict) -> None:
@@ -1196,7 +1249,7 @@ def api_vault_remove() -> Response:
 @app.route("/api/vault/file", methods=["DELETE"])
 def api_vault_delete_file() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "")
+    path = _text(data, "path")
     if not path:
         return jsonify({"error": "No path"}), 400
     p = Path(path)
@@ -1216,7 +1269,7 @@ def api_vault_delete_file() -> Response:
 @app.route("/api/vault/sync", methods=["POST"])
 def api_vault_sync() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
+    path = _text(data, "path").strip()
     if not path:
         return jsonify({"error": "path required"}), 400
     # Sync time is stamped by the worker on successful completion, not here
@@ -1233,7 +1286,7 @@ def api_vault_sync_format() -> Response:
     them as they change: SYNC NOW in the folder, SYNC ALL and auto-sync used
     whatever the folder had before unless the dialog's own SYNC NOW was used."""
     data = request.get_json(force=True) or {}
-    path = (data.get("path") or "").strip()
+    path = _text(data, "path").strip()
     if not path or path not in load_config().get("vault_playlists", {}):
         return jsonify({"error": "Not a vault folder linked to a playlist"}), 400
     chosen = {k: data[k] for k in _vault.SYNC_FORMAT_KEYS if k in data}
@@ -1271,7 +1324,7 @@ def api_vault_sync_all() -> Response:
 @app.route("/api/vault/mirror-preview", methods=["POST"])
 def api_vault_mirror_preview() -> Response:
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
+    path = _text(data, "path").strip()
     if not path or not os.path.isdir(path):
         return jsonify({"error": "Invalid path"}), 400
     cfg = load_config()
@@ -1286,18 +1339,26 @@ def api_vault_mirror_preview() -> Response:
 def api_vault_retag() -> Response:
     """Album, track numbers and artists for the audio files of a folder."""
     data = request.get_json(force=True) or {}
-    path = data.get("path", "").strip()
+    path = _text(data, "path").strip()
     if not path or not os.path.isdir(path):
         return jsonify({"error": "Invalid path"}), 400
+    # mutagen rewrites a file in place: one ffmpeg is still writing came out
+    # damaged. Asked again after the playlist is read (auto-sync may start)
+    busy = {"error": "A download into this folder is queued or running. Re-tag it once that is done."}
+    if jobs.manager.uses_folder(path):
+        return jsonify(busy), 409
     cfg = load_config()
-    result = _vault.retag(path, cfg.get("vault_playlists", {}).get(path, []), request_settings(cfg))
+    result = _vault.retag(path, cfg.get("vault_playlists", {}).get(path, []), request_settings(cfg),
+                          in_use=lambda: jobs.manager.uses_folder(path))
+    if result.get("in_use"):
+        return jsonify(busy), 409
     return jsonify(result), 500 if result.get("error") else 200
 
 
 @app.route("/api/vault/mirror-confirm", methods=["POST"])
 def api_vault_mirror_confirm() -> Response:
     data = request.get_json(force=True) or {}
-    folder = (data.get("path") or "").strip()
+    folder = _text(data, "path").strip()
     cfg = load_config()
     if not folder or folder not in cfg.get("vault_playlists", {}):
         return jsonify({"error": "path must be a vault folder with linked playlists"}), 400
@@ -1334,7 +1395,7 @@ def api_vault_stream() -> Response:
 def api_vault_budget() -> Response:
     """Set or clear a per-folder storage budget (bytes; null clears)."""
     data = request.get_json(force=True) or {}
-    path = (data.get("path") or "").strip()
+    path = _text(data, "path").strip()
     if not path:
         return jsonify({"error": "path required"}), 400
     raw = data.get("budget_bytes")
@@ -1391,8 +1452,8 @@ def api_vault_file_thumbs() -> Response:
 def api_vault_retry_item() -> Response:
     """Download one item into a vault folder, in the format the folder syncs with."""
     data = request.get_json(force=True) or {}
-    path = (data.get("path") or "").strip()
-    url = (data.get("url") or "").strip()
+    path = _text(data, "path").strip()
+    url = _text(data, "url").strip()
     if not path or not url:
         return jsonify({"error": "path and url required"}), 400
     cfg = load_config()
@@ -1460,10 +1521,19 @@ def api_library_get() -> Response:
     return jsonify(analytics.get_library_entries())
 
 
+_LIBRARY_TEXT_FIELDS = ("name", "url", "folder", "folder_name", "quality", "mode", "container",
+                        "audio_format", "filename_template", "sync_mode")
+
+
 @app.route("/api/library", methods=["POST"])
 def api_library_post() -> Response:
     data = request.get_json(force=True) or {}
-    if not (data.get("folder") or "").strip():
+    if not _text(data, "url").strip():
+        return jsonify({"error": "No playlist link"}), 400
+    unfit = [k for k in _LIBRARY_TEXT_FIELDS if data.get(k) is not None and not isinstance(data[k], str)]
+    if unfit:
+        return jsonify({"error": f"Wrong type for {', '.join(unfit)}"}), 400
+    if not _text(data, "folder").strip():
         # No folder picked: put it in its own subfolder of the download
         # folder. Left empty, the entry never showed up in the Vault and its
         # syncs landed loose in the download folder root.
@@ -1474,8 +1544,8 @@ def api_library_post() -> Response:
     entry = _library.build_entry(data, entry_id, now)
     analytics.upsert_library_entry(entry)
     # Link all extra URLs to vault_playlists for the folder
-    extra_urls = data.get("extra_urls", [])
-    all_urls = ([data.get("url", "")] if data.get("url") else []) + [u for u in extra_urls if u]
+    extra_urls = data.get("extra_urls") if isinstance(data.get("extra_urls"), list) else []
+    all_urls = ([_text(data, "url")] if _text(data, "url") else []) + [u.strip() for u in extra_urls if isinstance(u, str) and u.strip()]
     folder_path = _library.folder_path_for_entry(entry)
     if all_urls and folder_path:
         def _link_urls(cfg: dict) -> None:
@@ -1526,7 +1596,7 @@ def api_keys_list() -> Response:
 def api_keys_create() -> Response:
     data = request.get_json(force=True) or {}
     try:
-        text, key = api_keys.create(data.get("name", ""), data.get("scopes") or [])
+        text, key = api_keys.create(_text(data, "name"), data.get("scopes") or [])
     except api_keys.ApiKeyError as exc:
         return jsonify({"error": str(exc)}), 400
     log.info(f"API key {key['id']} made: {key['name']} {key['scopes']}")
@@ -1578,7 +1648,7 @@ def api_v1_downloads() -> Response:
     if unknown:
         return jsonify({"error": f"Unknown field(s) {', '.join(unknown)}; "
                                  f"this API takes {', '.join(_V1_DOWNLOAD_FIELDS)}"}), 400
-    url = str(data.get("url") or "").strip()
+    url = _text(data, "url").strip()
     parsed = urlparse(url)
     if (parsed.scheme not in ("http", "https") or not parsed.netloc or len(url) > API_URL_MAX_CHARS
             or any(c.isspace() for c in url)):
@@ -1609,8 +1679,12 @@ def api_v1_queue() -> Response:
     """The queue: what each job is and how it's doing, never where it saves."""
     st = jobs.manager.status()
     keep = ("id", "type", "label", "url", "status", "queue_position", "not_before", "counts")
-    return jsonify({"jobs": [{k: j[k] for k in keep if k in j} for j in st["jobs"]],
-                    "queued": st["queued"], "active": st["active"]})
+    listed = [{k: j[k] for k in keep if k in j} for j in st["jobs"]]
+    for j in listed:
+        # A sync saved by MellowDLP <= 2.14 had its folder's path as url
+        if urlparse(str(j.get("url") or "")).scheme not in ("http", "https"):
+            j["url"] = None
+    return jsonify({"jobs": listed, "queued": st["queued"], "active": st["active"]})
 
 
 @app.route("/api/v1/events")

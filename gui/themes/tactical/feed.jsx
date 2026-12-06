@@ -5,7 +5,7 @@
 // returns (gui/pages/feed-logic.js) and calls only its handlers; no API here.
 'use strict';
 
-import { fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
+import { fmtAmount, fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
 import { togglesFor } from '../../lib/formats.js';
 import {
   AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, LOSSLESS_AUDIO, QUALITIES, TACTICAL_SPEED_TRACE_SAMPLES as SPEED_SAMPLES,
@@ -39,7 +39,7 @@ export function PageHead({ num, kicker, title, jp, children }) {
 }
 
 // The last samples of the download's speed: the trace the transfer column draws
-function useSpeedTrace(dlState, live) {
+export function useSpeedTrace(dlState, live) {
   const [samples, setSamples] = React.useState([]);
   React.useEffect(() => {
     if (!live) return;
@@ -50,14 +50,14 @@ function useSpeedTrace(dlState, live) {
 }
 
 export function TacticalFeedView({
-  url, setUrl, handleUrlKeyDown, handleAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
+  url, setUrl, handleUrlKeyDown, handleAnalyze, stopAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
   importedFileName, downloadPath, setDownloadPath, browseDownloadPath, config, advOpen, setAdvOpen, mode, setMode,
   quality, setQuality, container, setContainer, audioFmt, setAudioFmt, audioQuality, setAudioQuality, toggles,
   setToggle, startTime, setStartTime, endTime, setEndTime, customFmt, setCustomFmt, savingPreset, setSavingPreset,
   presetName, setPresetName, savePreset, cancelPreset, applyPreset, deletePreset, currentOpts, videoChapters,
   chaptersOpen, setChaptersOpen, chapterSel, chosenChapters, toggleChapter, chooseAllChapters, chooseNoChapters,
   info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit, diskFree, playlistTotalSecs,
-  openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems, handleDownload, submitting,
+  qualityLabel, qualityNote, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems, handleDownload, submitting,
   isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel, pipelineStage, searchResults,
   pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt, closeVaultLinkPrompt,
   promptJustDownload, promptLinkAndDownload, dlState, stats, showNotif, playlistItems, setPlaylistItems,
@@ -116,7 +116,10 @@ export function TacticalFeedView({
                 <span className="tx-micro">WORDS SEARCH YOUTUBE</span>
                 {importedFileName && <span className="tx-micro hot">↑ {importedFileName} · {importedUrls ? importedUrls.length : 0} URLS</span>}
                 {analyzeSlow && (
-                  <span className="tx-micro warn">STILL ANALYZING — big playlists take a while. If it never finishes: Config → Network → Force IPv4</span>
+                  <>
+                    <span className="tx-micro warn">STILL ANALYZING — big playlists take a while. If it never finishes: Config → Network → Force IPv4</span>
+                    <button type="button" className="tx-btn" onClick={stopAnalyze}>Stop</button>
+                  </>
                 )}
               </div>
               <div className="tf-dest" data-tour="feed-save-to">
@@ -290,7 +293,7 @@ export function TacticalFeedView({
                     <div><dt>CHANNEL</dt><dd title={info.uploader || ''}>{info.uploader || '—'}</dd></div>
                     {info.is_playlist
                       ? <div><dt>ITEMS</dt><dd>{playlistItems ? playlistItems.length : info.playlist_count} LEFT</dd></div>
-                      : <div><dt>{mode === 'audio' ? 'FORMAT' : 'QUALITY'}</dt><dd>{mode === 'audio' ? audioFmt.toUpperCase() : quality.toUpperCase()}</dd></div>}
+                      : <div><dt>{mode === 'audio' ? 'FORMAT' : 'QUALITY'}</dt><dd title={mode === 'audio' ? undefined : qualityNote || undefined}>{mode === 'audio' ? audioFmt.toUpperCase() : qualityLabel}</dd></div>}
                     <div title={wontFit ? 'Only ' + fmtBytes(diskFree) + ' free on the download drive' : 'Estimated from the formats the site offers'}>
                       <dt>{wontFit ? 'WON\'T FIT' : 'EST SIZE'}</dt>
                       <dd className={wontFit ? 'err' : ''}>{estimatedBytes ? '≈ ' + fmtBytes(estimatedBytes) : '—'}</dd>
@@ -437,7 +440,7 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
           {live ? (
             <>
               <div className="tf-pct" key={Math.floor(pct)}>{Math.floor(pct)}<small>%</small></div>
-              <div className="tf-pct-cap">{isPaused ? 'PAUSED' : multi ? <>ITEM <b>{item}</b> OF {String(playlistTotalCount).padStart(2, '0')}</> : fmtBytes(dlState.downloaded) + ' / ' + fmtBytes(dlState.total)}</div>
+              <div className="tf-pct-cap">{isPaused ? 'PAUSED' : multi ? <>ITEM <b>{item}</b> OF {String(playlistTotalCount).padStart(2, '0')}</> : fmtAmount(dlState)}</div>
             </>
           ) : (
             <>

@@ -11,6 +11,20 @@ export function fmtBytes(b) {
   return (b / Math.pow(k, i)).toFixed(i > 1 ? 1 : 0) + ' ' + sizes[i];
 }
 
+// How far a download is: bytes of bytes, or for a clip (start/end, chapters),
+// which ffmpeg cuts and writes in bursts with no size known until it's done,
+// the clip's time written of its length ("0:12 / 0:30"). A total guessed
+// from its first bytes read "48 B / 322 B"
+export function fmtAmount(dl) {
+  if (dl && dl.clip_length) return fmtDuration(dl.clip_done || 0) + ' / ' + fmtDuration(dl.clip_length);
+  return fmtBytes(dl && dl.downloaded) + ' / ' + fmtBytes(dl && dl.total);
+}
+
+// A download's size: a clip's is what it has written so far
+export function fmtTotal(dl) {
+  return fmtBytes(dl && (dl.clip_length ? dl.downloaded : dl.total));
+}
+
 export function fmtSpeed(bps) {
   if (!bps) return '0 B/s';
   return fmtBytes(bps) + '/s';
@@ -34,9 +48,17 @@ export function fmtDuration(s) {
   return m + ':' + String(sec).padStart(2, '0');
 }
 
+// One formatter for every date: toLocaleDateString() sets its locale up again at
+// each call (an open folder of 2,000 files spent 33 ms on it). Same text
+let dateFormat = null;
 export function fmtDate(ts) {
   if (!ts) return '—';
-  try { return new Date(ts).toLocaleDateString(); } catch { return ts; }
+  try {
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return d.toLocaleDateString();      // "Invalid Date", as before
+    dateFormat = dateFormat || new Intl.DateTimeFormat();
+    return dateFormat.format(d);
+  } catch { return ts; }
 }
 
 export function fmtTimestamp(ts) {
@@ -109,6 +131,20 @@ export function estimateDownloadBytes(info, { mode, quality, audioFmt, audioQual
     if (span > 0) bytes = bytes * span / duration;
   }
   return bytes;
+}
+
+const QUALITY_HEIGHTS = { '4k': 2160, '1080p': 1080, '720p': 720, '480p': 480, '360p': 360 };
+
+// The quality a single video's download really gets: 1080P on a video whose
+// best is 720p saves 720p (/api/info's size_estimates.heights). {label, note}:
+// note says why when it isn't what was picked
+export function savedQuality(info, quality) {
+  const label = (quality || '').toUpperCase();
+  const heights = info && !info.is_playlist && info.size_estimates && info.size_estimates.heights;
+  const got = heights && heights[quality];
+  const asked = QUALITY_HEIGHTS[quality];
+  if (!got || !asked || got >= asked) return { label, note: null };
+  return { label: got >= 2160 ? '4K' : got + 'P', note: label + ' picked: this video\'s best is ' + got + 'p' };
 }
 
 // Playlist positions as yt-dlp's playlist_items wants them: [1,2,3,5,8,9] → "1-3,5,8-9"
@@ -214,6 +250,7 @@ export function applyTheme(id) {
 export function themeCards(current) {
   const cards = [];
   for (const t of THEMES) {
+    if (t.hidden && t.id !== current) continue;
     const pair = THEME_PAIRS.find(p => p.dark === t.id || p.light === t.id) || null;
     if (pair && t.id !== pair.dark) continue;
     const shown = pair && current === pair.light ? THEMES.find(x => x.id === pair.light) : t;

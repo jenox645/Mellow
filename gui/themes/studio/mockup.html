@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!-- Studio mockup (static): the Feed with an analyzed video and the Vault's library, 1440×900 each. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Studio mockup</title>
+<style>
+@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;font-stretch:62% 125%;src:url(../../fonts/archivo-latin-wdth-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:400 500;src:url(../../fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+:root{--paper:#F4F4F1;--sheet:#FFFFFF;--ink:#111111;--ink2:#3B3B3B;--ink3:#5A5A5A;--rule:#D6D6D1;--blue:#1F3FD6;--sans:'Archivo',sans-serif;--mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#777;display:flex;flex-direction:column;gap:40px;padding:40px;align-items:center;font-family:var(--sans);color:var(--ink)}
+.board{width:1440px;height:900px;position:relative;overflow:hidden;background:var(--paper)}
+.margin{position:absolute;left:0;top:0;bottom:56px;width:220px;border-right:1px solid var(--ink)}
+.brand{position:absolute;left:24px;top:22px;font:600 13px/1 var(--sans);letter-spacing:.02em}
+.brand i{font-style:normal;color:var(--ink3);font-weight:400}
+.contents{position:absolute;left:24px;top:64px;display:flex;flex-direction:column;gap:2px;list-style:none}
+.contents li{display:flex;align-items:baseline;gap:12px;height:28px;font:400 16px/28px var(--sans);color:var(--ink3);position:relative}
+.contents li b{font:500 10px/1 var(--mono);color:var(--ink3);width:12px}
+.contents li.on{color:var(--ink);font-weight:700}
+.contents li.on::before{content:'';position:absolute;left:-24px;top:4px;bottom:4px;width:4px;background:var(--ink)}
+.spine{position:absolute;left:28px;bottom:24px;transform-origin:left bottom;transform:rotate(-90deg) translateY(100%);font:800 112px/0.8 var(--sans);font-stretch:125%;letter-spacing:-.02em;white-space:nowrap}
+.spine small{font:500 12px/1 var(--mono);letter-spacing:.1em;vertical-align:top;margin-left:12px;font-stretch:100%}
+.sheet{position:absolute;left:220px;right:0;top:0;bottom:56px;padding:22px 40px}
+.ruler{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;height:14px;border-bottom:1px solid var(--rule);margin-bottom:26px}
+.ruler span{font:500 9.5px/1 var(--mono);color:var(--ink3);border-left:1px solid var(--rule);padding-left:4px}
+.label{font:500 10px/1 var(--mono);letter-spacing:.08em;color:var(--ink3);text-transform:uppercase}
+.link{display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-top:8px}
+.link .url{font:400 34px/1.1 var(--sans);letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
+.link .url b{font-weight:700}
+.key{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 18px;border:1px solid var(--ink);font:600 14px/1 var(--sans);background:var(--sheet)}
+.key.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.spread{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;margin-top:28px}
+.thumb{grid-column:1/8;aspect-ratio:16/9;background:linear-gradient(#cdd3e8,#a9b0cc);position:relative}
+.thumb .t{position:absolute;left:0;bottom:-20px;font:500 10px/1 var(--mono);color:var(--ink3)}
+.side{grid-column:8/13;display:flex;flex-direction:column;gap:14px}
+.title{font:700 30px/1.05 var(--sans);font-stretch:85%;letter-spacing:-.01em}
+.by{font:400 14px/1.3 var(--sans);color:var(--ink2)}
+.spec{display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--ink)}
+.spec div{padding:7px 0;border-bottom:1px solid var(--rule);font:400 13px/1.2 var(--sans)}
+.spec div:nth-child(odd){font:500 10px/1.6 var(--mono);color:var(--ink3);letter-spacing:.06em;text-transform:uppercase}
+.spec .big{font:800 26px/1 var(--sans);font-stretch:125%}
+.choices{grid-column:1/13;display:grid;grid-template-columns:repeat(12,1fr);gap:20px;margin-top:34px;border-top:1px solid var(--ink);padding-top:14px}
+.choice{grid-column:span 3;display:flex;flex-direction:column;gap:6px}
+.choice.wide{grid-column:span 6}
+.opts{display:flex;flex-wrap:wrap;gap:4px 16px;font:400 15px/1.5 var(--sans);color:var(--ink3)}
+.opts .on{color:var(--ink);font-weight:700;position:relative}
+.opts .on::before{content:'';position:absolute;left:-9px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--blue)}
+.go{grid-column:10/13;display:flex;align-items:flex-end;justify-content:flex-end}
+.go .key{height:56px;padding:0 26px;font:700 18px/1 var(--sans)}
+/* transport */
+.transport{position:absolute;left:0;right:0;bottom:0;height:56px;background:var(--sheet);border-top:1px solid var(--ink);display:flex;align-items:center;gap:22px;padding:0 20px 0 22px}
+.btns{display:flex;gap:6px}
+.btns i{width:28px;height:28px;border:1px solid var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 10px/1 var(--sans);font-style:normal}
+.btns i.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.readout{font:500 26px/1 var(--mono);letter-spacing:-.02em}
+.readout small{font-size:10px;color:var(--ink3);letter-spacing:.06em;margin-left:6px}
+.timeline{flex:1;position:relative;height:26px}
+.meter{display:flex;gap:2px;align-items:flex-end;height:22px}
+.meter i{width:4px;background:var(--rule)}
+.meter i.f{background:var(--ink)}
+.meter i.hot{background:var(--blue)}
+.tfig{font:500 11px/1.2 var(--mono);color:var(--ink2);white-space:nowrap}
+/* vault */
+.index{width:100%;border-collapse:collapse;margin-top:6px}
+.index th{text-align:left;font:500 10px/1 var(--mono);letter-spacing:.08em;color:var(--ink3);padding:0 0 8px;border-bottom:1px solid var(--ink);text-transform:uppercase}
+.index td{padding:10px 0;border-bottom:1px solid var(--rule);vertical-align:baseline;font:400 14px/1.2 var(--sans)}
+.index td.n{font:500 11px/1 var(--mono);color:var(--ink3);width:40px}
+.index td.name{font:700 20px/1.1 var(--sans);font-stretch:90%}
+.index td.count{font:800 34px/1 var(--sans);font-stretch:125%;text-align:right;padding-right:30px;width:150px}
+.index td.mono{font:500 12px/1 var(--mono);color:var(--ink2)}
+.index tr.on td{background:#fff}
+.index tr.on td.name::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:10px;vertical-align:middle}
+.strip{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:22px}
+.strip div{aspect-ratio:1;background:linear-gradient(135deg,#dfe1ea,#b9bfd3)}
+</style>
+</head>
+<body>
+<div class="board" id="feed">
+  <aside class="margin">
+    <div class="brand">MellowDLP <i>· Studio</i></div>
+    <ol class="contents">
+      <li class="on"><b>1</b>Feed</li><li><b>2</b>Queue</li><li><b>3</b>Vault</li><li><b>4</b>Analytics</li><li><b>5</b>Signal</li><li><b>6</b>Config</li>
+    </ol>
+    <div class="spine">Intake<small>01 / 06</small></div>
+  </aside>
+  <main class="sheet">
+    <div class="ruler"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+    <div class="label">Link · paste, then analyze (Enter)</div>
+    <div class="link"><div class="url">youtube.com/watch?v=<b>rainy-window-lofi</b></div><span class="key">Analyze ↵</span></div>
+    <div class="spread">
+      <div class="thumb"><span class="t">FIG. 1 — THUMBNAIL · 2:01:02</span></div>
+      <div class="side">
+        <div class="label">Video · YouTube · Lofi Sheep</div>
+        <div class="title">rainy window — lofi beats to study (2 hour mix)</div>
+        <div class="by">File name: rainy window - lofi beats to study.mp4 ✎</div>
+        <div class="spec">
+          <div>Format</div><div>MP4 · H.264 + AAC</div>
+          <div>Quality</div><div>1080p · 60 fps</div>
+          <div>Size</div><div class="big">612 MB</div>
+          <div>Free disk</div><div>212 GB · 0.3 % of it</div>
+          <div>Chapters</div><div>4 · drizzle, downpour, thunder, clearing skies</div>
+        </div>
+      </div>
+      <div class="choices">
+        <div class="choice"><span class="label">Mode</span><div class="opts"><span class="on">Video</span><span>Audio only</span></div></div>
+        <div class="choice wide"><span class="label">Quality</span><div class="opts"><span>Best</span><span>4K</span><span class="on">1080p</span><span>720p</span><span>480p</span><span>360p</span></div></div>
+        <div class="choice"><span class="label">Container</span><div class="opts"><span class="on">MP4</span><span>MKV</span><span>WebM</span></div></div>
+        <div class="choice wide"><span class="label">Extras</span><div class="opts"><span class="on">Subtitles</span><span class="on">Cover art</span><span class="on">Metadata</span><span>SponsorBlock</span><span>Normalize</span></div></div>
+        <div class="choice"><span class="label">Save to</span><div class="opts"><span class="on">~/Downloads/MellowDLP</span></div></div>
+        <div class="go"><span class="key blue">Download ↓</span></div>
+      </div>
+    </div>
+  </main>
+  <footer class="transport">
+    <div class="btns"><i>■</i><i class="on">▶</i><i>❚❚</i></div>
+    <div class="readout">00:00:42<small>ELAPSED</small></div>
+    <svg class="timeline" viewBox="0 0 600 26" preserveAspectRatio="none">
+      <path d="M0 18H600" stroke="#111" stroke-width="1"/>
+      <path d="M0 14V22M60 16V20M120 14V22M180 16V20M240 14V22M300 16V20M360 14V22M420 16V20M480 14V22M540 16V20M600 14V22" stroke="#111"/>
+      <rect x="0" y="16" width="378" height="4" fill="#1F3FD6"/>
+      <path d="M378 4V26" stroke="#1F3FD6" stroke-width="2"/><path d="M372 2H384L378 9Z" fill="#1F3FD6"/>
+    </svg>
+    <div class="tfig">63 % · 5 / 8<br/>ETA 00:01:03</div>
+    <div class="meter"><i class="f" style="height:6px"></i><i class="f" style="height:9px"></i><i class="f" style="height:12px"></i><i class="f" style="height:14px"></i><i class="f" style="height:17px"></i><i class="hot" style="height:19px"></i><i style="height:21px"></i><i style="height:22px"></i></div>
+    <div class="tfig">7.0 MB/s</div>
+    <div class="tfig" style="margin-left:auto">→ ~/Downloads/MellowDLP<br/>212 GB free · tools OK</div>
+  </footer>
+</div>
+
+<div class="board" id="vault">
+  <aside class="margin">
+    <div class="brand">MellowDLP <i>· Studio</i></div>
+    <ol class="contents">
+      <li><b>1</b>Feed</li><li><b>2</b>Queue</li><li class="on"><b>3</b>Vault</li><li><b>4</b>Analytics</li><li><b>5</b>Signal</li><li><b>6</b>Config</li>
+    </ol>
+    <div class="spine">Library<small>03 / 06</small></div>
+  </aside>
+  <main class="sheet">
+    <div class="ruler"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <div class="label">8 folders · 59 files · 7.3 GB · 3 linked to playlists</div>
+      <div style="display:flex;gap:8px"><span class="key">Add playlist</span><span class="key">Watch folder</span><span class="key">Sync all</span></div>
+    </div>
+    <table class="index">
+      <tr><th>№</th><th>Folder</th><th style="text-align:right;padding-right:30px">Files</th><th>Size</th><th>Last sync</th><th>Playlist</th></tr>
+      <tr><td class="n">01</td><td class="name">Anime Openings</td><td class="count">8</td><td class="mono">4.8 GB</td><td class="mono">2 h ago</td><td class="mono">Anime Openings</td></tr>
+      <tr><td class="n">02</td><td class="name">Deep Focus</td><td class="count">5</td><td class="mono">2.1 GB</td><td class="mono">—</td><td class="mono">—</td></tr>
+      <tr class="on"><td class="n">03</td><td class="name">Lofi Study Beats</td><td class="count">14</td><td class="mono">78.5 MB</td><td class="mono">2 h ago</td><td class="mono">Lofi Study Beats</td></tr>
+      <tr><td class="n">04</td><td class="name">Podcasts</td><td class="count">5</td><td class="mono">195 MB</td><td class="mono">—</td><td class="mono">—</td></tr>
+      <tr><td class="n">05</td><td class="name">Synthwave Drive</td><td class="count">9</td><td class="mono">56.8 MB</td><td class="mono">2 h ago</td><td class="mono">Synthwave Drive</td></tr>
+    </table>
+    <div class="strip"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+    <div class="label" style="margin-top:8px">Lofi Study Beats · filmstrip · open the folder for Grid / Loupe / List</div>
+  </main>
+  <footer class="transport">
+    <div class="btns"><i>■</i><i>▶</i><i>❚❚</i></div>
+    <div class="readout">--:--:--<small>IDLE</small></div>
+    <svg class="timeline" viewBox="0 0 600 26" preserveAspectRatio="none"><path d="M0 18H600" stroke="#D6D6D1" stroke-width="1"/></svg>
+    <div class="meter"><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:14px"></i><i style="height:17px"></i><i style="height:19px"></i><i style="height:21px"></i><i style="height:22px"></i></div>
+    <div class="tfig" style="margin-left:auto">→ ~/Downloads/MellowDLP<br/>212 GB free · tools OK</div>
+  </footer>
+</div>
+</body>
+</html>
