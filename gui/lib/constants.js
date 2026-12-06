@@ -91,11 +91,13 @@ export const AUDIO_QUALITIES = [['best', 'BEST'], ['320', '320K'], ['256', '256K
 
 // Themes (Config → APPEARANCE). The ids are mellow/constants.py UI_THEMES and the list in index.html's
 // early script (tests/test_themes.py compares the three); `swatches` = canvas, panel, text, accent, accent-2
+// `hidden`: finished but not offered in Config → APPEARANCE yet (themeCards still shows it while it is the one in use)
 export const THEMES = [
   { id: 'classic', name: 'Classic', swatches: ['#07090F', '#0C1118', '#D8ECF5', '#00D8FF', '#F9A900'] },
   { id: 'classic-light', name: 'Classic Light', swatches: ['#ECEEF1', '#FFFFFF', '#14171C', '#185FCF', '#995500'] },
-  { id: 'archive', name: 'Archive', swatches: ['#F3F8FD', '#FFFFFF', '#1B2A4A', '#2E9BFF', '#FFD43B'] },
+  { id: 'archive', name: 'Archive', swatches: ['#F6F8FB', '#FFFFFF', '#141C33', '#D41F6B', '#4A5675'], hidden: true },
   { id: 'tactical', name: 'Tactical', swatches: ['#0D0E10', '#141619', '#E9E7E1', '#FF5A1F', '#D2C7A8'] },
+  { id: 'studio', name: 'Studio', swatches: ['#F4F4F1', '#FFFFFF', '#111111', '#1F3FD6', '#8C8C86'], hidden: true },
 ];
 // Two versions of one theme: Config → APPEARANCE shows them as one card with a Dark / Light switch
 export const THEME_PAIRS = [{ dark: 'classic', light: 'classic-light' }];
@@ -109,6 +111,16 @@ export const TACTICAL_DISK_SEGMENTS = 10;      // the telemetry strip's disk gau
 export const TACTICAL_SPEED_TRACE_SAMPLES = 48; // the Intake's transfer trace, one per progress event
 export const TACTICAL_SPLASH_SEGMENTS = 24;    // the boot splash's bar…
 export const TACTICAL_SPLASH_STEP_MS = 40;     // …lights one segment after the other
+export const TACTICAL_VICTORY_FILL_DELAY_MS = 600; // the victory's ring starts filling once the panel is open…
+export const TACTICAL_VICTORY_FILL_MS = 1100;   // …and fills to 100 while the item count rolls up with it
+export const TACTICAL_VICTORY_SEGMENTS = 20;    // its countdown bar: one segment goes out per 1/20 of the wait
+// Theme Archive's window (gui/themes/archive/)
+export const ARCHIVE_SPARK_POINTS = 40;        // the bulletin strip's speed line, newest samples
+export const ARCHIVE_DISK_LOG_RANGE = [9, 12]; // its disk gauge: log10(bytes free), 1 GB → 1 TB
+export const ARCHIVE_COUNT_ROLL_MS = 900;      // the victory's item count rolling up
+// Theme Studio's window (gui/themes/studio/)
+export const STUDIO_TRACE_POINTS = 48;         // the transport's speed trace, newest samples
+export const STUDIO_COUNT_ROLL_MS = 1100;      // the victory poster's count
 
 // Error patterns that usually mean yt-dlp is outdated
 export const BREAKAGE_RE = /unable to extract|unsupported url|extractor|sign in to confirm|http error 403/i;
@@ -128,3 +140,10 @@ export const MARQUEE_START_PX = 5;             // a press that moves less than t
 export const MARQUEE_EDGE_PX = 40;             // dragging this close to the top/bottom scrolls…
 export const MARQUEE_SCROLL_PX = 16;           // …this far each step
 export const MARQUEE_SCROLL_MS = 30;
+
+// Long lists are drawn a chunk per frame (hooks.useProgressiveList): the first
+// cards at once, the rest without a task long enough to freeze the window
+export const PROGRESSIVE_FILES_FIRST = 120;     // an open folder's files: more than a screen holds
+export const PROGRESSIVE_FILES_CHUNK = 150;     // ~30 ms of drawing each
+export const PROGRESSIVE_FOLDERS_FIRST = 48;    // the vault's folder cards (each draws its mosaic)
+export const PROGRESSIVE_FOLDERS_CHUNK = 60;

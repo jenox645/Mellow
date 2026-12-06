@@ -8,6 +8,17 @@ Each release is a `## X.Y.Z` heading followed by `- **Title**: what it does`
 lines. A pull request that raises `APP_VERSION` adds its section here: CI
 fails without one.
 
+## 2.15.0
+- **A new look to pick: Tactical, and Classic Light**: Config → APPEARANCE has new looks. Classic stays the default, and its card has a DARK / LIGHT switch (LIGHT is Classic Light). Tactical is a dark operator console of its own, not a recolour: its own Feed ("Intake"), Vault ("Storage"), Queue, Analytics, Signal API and Config pages, a telemetry strip along the bottom and its own finish screen.
+- **A calmer bottom bar**: when nothing downloads, the status bar is one quiet line: the link, a few system marks, free disk space and the folder downloads go to (click it to open it). While downloading it becomes a live strip with item n of N, the percentage, the speed as a moving trace, the time left and a progress line along the bottom edge. The folder shown follows where each download really goes, and updates at once when you pick another in Config.
+- **CANCEL really stops, even a clip**: CANCEL and PAUSE now stop ffmpeg while it cuts a clip or chapters, merges or converts, also when ffmpeg comes from Chocolatey or Scoop on Windows (it kept running there). A clip shows live progress instead of freezing.
+- **Clips tell the truth**: a clip is only re-encoded at its cuts when that's possible, and the Feed says the quality a video really gets.
+- **A faster start, and big folders**: yt-dlp loads in the background (about 0.4 s sooner), the Vault opens a folder of thousands of files in a fraction of the time (a 2,000-file folder: 253 ms down to 12 ms on Windows) and draws long lists a step at a time, so the window never freezes. The stats page keeps its numbers until something changes.
+- **Better on Linux**: file and folder pickers are your desktop's own (GNOME's or KDE's) instead of a tiny window, and audio files show the cover art inside them (FLAC, Opus, MP3, M4A…), kept in a cache even when the folder is read-only.
+- **Vault**: a folder saved as MIRROR opens its sync options on MIRROR (other syncs say they only added files); RE-TAG waits for a sync of its folder instead of damaging the song being written; folders with odd file names and read-only files behave; a media player that fails to start is reported instead of a false "Playing".
+- **Sturdier**: a damaged backup database is refused (the app couldn't start with it); RETRY on a failed sync re-runs the sync; a late answer for an edited link is dropped and STOP works on a slow analysis; a vanished folder, a read-only drive or a dropped connection in the middle of a download is explained; nonsense sent to the app gets an error instead of breaking a page; a download whose end the window missed no longer stays on "downloading".
+- **A smoother finish screen**: the celebration after a playlist runs at the full frame rate.
+
 ## 2.14.2
 - **Name the file before you download it**: after ANALYZE, the video's title on its card is the file name. Click it and type to change it; Esc or ↺ puts the original back. The GUIDE shows where.
 - **A stopped sync keeps what it finished**: cancel a playlist sync halfway (or have the computer shut down) and the songs it already saved stay in your history and stats. The next sync downloads only what's missing, nothing twice.

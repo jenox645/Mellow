@@ -62,7 +62,8 @@ curl -X POST http://127.0.0.1:7337/api/v1/downloads \
 ### `GET /api/v1/queue` (`queue:read`)
 
 Every job MellowDLP knows about, queued, running or recently finished. Each one has `id`, `type`, `label`,
-`url`, `status`, `queue_position`, `not_before` and `counts`. Where files are saved is never included.
+`url`, `status`, `queue_position`, `not_before` and `counts`. Where files are saved is never included
+(a folder synced from several playlists gives its first link as `url`).
 
 ### `GET /api/v1/events` (`events:read`)
 
