@@ -192,6 +192,7 @@ export function SegGauge({ value = 0, count = 10, warn = false, className = '' }
 const LINE_ART = {
   peace: { file: 'art/peace_mellow_vector.svg', ratio: 583.9 / 543.9, label: 'Mellow giving a peace sign' },
   sleeping: { file: 'art/sleeping_mellow_vector.svg', ratio: 451.9 / 586.9, label: 'Mellow asleep in her headphones' },
+  flower: { file: 'art/flower_girl_vector.svg', ratio: 1207 / 1311.5, label: 'A girl with flowers' },
 };
 export function LineArt({ name, width, height, draw = false, className = '' }) {
   const art = LINE_ART[name];
@@ -203,4 +204,120 @@ export function LineArt({ name, width, height, draw = false, className = '' }) {
       {draw ? <span className="ar-art-window"><span className="ar-art-hold">{ink}</span></span> : ink}
     </div>
   );
+}
+
+
+// ── The HUD kit: small Japanese sci-fi instruments (the owner's "Gundam HUD" language) ──────────────────
+
+// A block framed by corner brackets with tick marks, a tag at the top left (◆ LABEL 日本語) and a code at the
+// top right. The brackets close in when the block appears (and on hover, a little)
+export function HudFrame({ tag, jp, code, className = '', children, as = 'section', ...rest }) {
+  const Tag = as;
+  return (
+    <Tag className={`ar-hud ${className}`} {...rest}>
+      <span className="ar-hud-c tl" aria-hidden="true" /><span className="ar-hud-c tr" aria-hidden="true" />
+      <span className="ar-hud-c bl" aria-hidden="true" /><span className="ar-hud-c br" aria-hidden="true" />
+      {(tag || code) && (
+        <span className="ar-hud-top">
+          {tag && <span className="ar-hud-tag"><i aria-hidden="true" />{tag}{jp && <em lang="ja">{jp}</em>}</span>}
+          <span className="ar-hud-ticks" aria-hidden="true" />
+          {code && <span className="ar-hud-code">{code}</span>}
+        </span>
+      )}
+      {children}
+    </Tag>
+  );
+}
+
+// A compact ring instrument: a 270° scale with ticks, the value as an arc, a figure in the middle
+export function HudRing({ value = 0, size = 72, main = '', sub = '', tone = 'accent', spin = false, className = '' }) {
+  const v = clamp01(value);
+  const ticks = [];
+  for (let i = 0; i <= 18; i++) {
+    const a = -135 + i * 15;
+    ticks.push(<path key={i} d={`M0 -40V${i % 3 === 0 ? -35 : -37.5}`} transform={`rotate(${a})`} />);
+  }
+  const color = tone === 'danger' ? 'var(--danger)' : tone === 'warn' ? 'var(--warn)' : tone === 'ink' ? 'var(--t1)' : 'var(--accent)';
+  return (
+    <svg className={`ar-ring ${className}`} width={size} height={size} viewBox="-50 -50 100 100" aria-hidden="true">
+      <g className={spin ? 'ar-ring-outer spin' : 'ar-ring-outer'}>
+        <circle r="46" fill="none" stroke="currentColor" strokeWidth="1" pathLength="100" strokeDasharray="12 4 2 4 30 4 2 4 12 26" />
+      </g>
+      <circle r="30" fill="none" stroke="var(--bg3)" strokeWidth="5" pathLength="100" strokeDasharray="75 100" transform="rotate(135)" />
+      <circle className="ar-ring-fill" r="30" fill="none" stroke={color} strokeWidth="5" pathLength="100"
+        strokeDasharray="75 100" strokeDashoffset={75 - v * 75} transform="rotate(135)" />
+      <g stroke="currentColor" strokeWidth="1">{ticks}</g>
+      {main !== '' && <text className="ar-ring-main" y={sub ? 3 : 5} textAnchor="middle">{main}</text>}
+      {sub && <text className="ar-ring-sub" y="17" textAnchor="middle">{sub}</text>}
+    </svg>
+  );
+}
+
+// A readout on a callout line (the halo's satellites): label, figure, and a leader line with an elbow and a
+// dot pointing to the side (`toward` = 'right' | 'left')
+export function Callout({ label, value, unit, toward = 'right', live = false, className = '' }) {
+  return (
+    <div className={`ar-callout ${toward} ${live ? 'live' : ''} ${className}`}>
+      <svg className="ar-callout-line" width="64" height="22" viewBox="0 0 64 22" aria-hidden="true">
+        {toward === 'right'
+          ? <><path d="M0 21H40L60 4" fill="none" stroke="currentColor" strokeWidth="1" /><circle cx="60" cy="4" r="2.5" fill="currentColor" /></>
+          : <><path d="M64 21H24L4 4" fill="none" stroke="currentColor" strokeWidth="1" /><circle cx="4" cy="4" r="2.5" fill="currentColor" /></>}
+      </svg>
+      <span className="ar-callout-label">{label}</span>
+      <span className="ar-callout-value">{value}{unit && <small>{unit}</small>}</span>
+    </div>
+  );
+}
+
+// A status marker: ◆ diamond, ▲ triangle or ● dot with a label; `tone` accent | ink | warn | danger | quiet
+export function Marker({ kind = 'diamond', tone = 'ink', children, className = '' }) {
+  return (
+    <span className={`ar-marker ${tone} ${className}`}>
+      <i className={kind} aria-hidden="true" />{children}
+    </span>
+  );
+}
+
+// A strip of ticks; the first `lit` of `count` light up (a small level indicator)
+export function TickStrip({ count = 16, lit = 0, className = '' }) {
+  return (
+    <span className={`ar-ticks ${className}`} aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} />)}
+    </span>
+  );
+}
+
+// A targeting reticle: crosshair, a dashed ring that turns while `scanning`, four corner pips
+export function Reticle({ size = 120, scanning = false, className = '' }) {
+  return (
+    <svg className={`ar-reticle ${className}`} width={size} height={size} viewBox="-60 -60 120 120" aria-hidden="true">
+      <g className={scanning ? 'ar-reticle-ring spin' : 'ar-reticle-ring'}>
+        <circle r="44" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="6 5" />
+      </g>
+      <circle r="28" fill="none" stroke="currentColor" strokeWidth="1.25" />
+      <circle r="2.5" fill="var(--accent)" />
+      <path d="M0 -58V-34M0 34V58M-58 0H-34M34 0H58" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M-52 -40V-52H-40M40 -52H52V-40M52 40V52H40M-40 52H-52V40" fill="none" stroke="currentColor" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
+// A title that decodes when it changes: random glyphs settle into the text, left to right (~300 ms)
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%+=';
+export function Decode({ text, className = '' }) {
+  const [shown, setShown] = React.useState(text);
+  React.useEffect(() => {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(text); return undefined; }
+    let frame = 0, raf;
+    const total = 18;
+    const step = () => {
+      frame += 1;
+      const settled = Math.floor((frame / total) * text.length);
+      setShown(text.split('').map((ch, i) => (i < settled || ch === ' ' ? ch : GLYPHS[(i * 7 + frame * 3) % GLYPHS.length])).join(''));
+      if (frame < total) raf = requestAnimationFrame(step); else setShown(text);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [text]);
+  return <span className={className} aria-label={text}>{shown}</span>;
 }

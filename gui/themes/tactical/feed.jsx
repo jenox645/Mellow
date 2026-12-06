@@ -5,7 +5,7 @@
 // returns (gui/pages/feed-logic.js) and calls only its handlers; no API here.
 'use strict';
 
-import { fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
+import { fmtAmount, fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
 import { togglesFor } from '../../lib/formats.js';
 import {
   AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, LOSSLESS_AUDIO, QUALITIES, TACTICAL_SPEED_TRACE_SAMPLES as SPEED_SAMPLES,
@@ -50,7 +50,7 @@ function useSpeedTrace(dlState, live) {
 }
 
 export function TacticalFeedView({
-  url, setUrl, handleUrlKeyDown, handleAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
+  url, setUrl, handleUrlKeyDown, handleAnalyze, stopAnalyze, analyzing, analyzeSlow, handlePaste, handleImportFile, importedUrls,
   importedFileName, downloadPath, setDownloadPath, browseDownloadPath, config, advOpen, setAdvOpen, mode, setMode,
   quality, setQuality, container, setContainer, audioFmt, setAudioFmt, audioQuality, setAudioQuality, toggles,
   setToggle, startTime, setStartTime, endTime, setEndTime, customFmt, setCustomFmt, savingPreset, setSavingPreset,
@@ -116,7 +116,10 @@ export function TacticalFeedView({
                 <span className="tx-micro">WORDS SEARCH YOUTUBE</span>
                 {importedFileName && <span className="tx-micro hot">↑ {importedFileName} · {importedUrls ? importedUrls.length : 0} URLS</span>}
                 {analyzeSlow && (
-                  <span className="tx-micro warn">STILL ANALYZING — big playlists take a while. If it never finishes: Config → Network → Force IPv4</span>
+                  <>
+                    <span className="tx-micro warn">STILL ANALYZING — big playlists take a while. If it never finishes: Config → Network → Force IPv4</span>
+                    <button type="button" className="tx-btn" onClick={stopAnalyze}>Stop</button>
+                  </>
                 )}
               </div>
               <div className="tf-dest" data-tour="feed-save-to">
@@ -437,11 +440,11 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
           {live ? (
             <>
               <div className="tf-pct" key={Math.floor(pct)}>{Math.floor(pct)}<small>%</small></div>
-              <div className="tf-pct-cap">{isPaused ? 'PAUSED' : multi ? <>ITEM <b>{item}</b> OF {String(playlistTotalCount).padStart(2, '0')}</> : fmtBytes(dlState.downloaded) + ' / ' + fmtBytes(dlState.total)}</div>
+              <div className="tf-pct-cap">{isPaused ? 'PAUSED' : multi ? <>ITEM <b>{item}</b> OF {String(playlistTotalCount).padStart(2, '0')}</> : fmtAmount(dlState)}</div>
             </>
           ) : (
             <>
-              <div className="tf-sleep" role="img" aria-label="Mellow, asleep: nothing is downloading" />
+              <div className="tf-pct tf-pct-idle" aria-label="Nothing is downloading">--</div>
               <div className="tf-pct-cap">STANDING BY</div>
             </>
           )}

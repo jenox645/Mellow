@@ -6,7 +6,7 @@
 
 import { fmtBytes, fmtSpeed, fmtEta } from '../../lib/util.js';
 import { ARCHIVE_SPARK_POINTS as SPARK_POINTS, ARCHIVE_DISK_LOG_RANGE as DISK_LOG_RANGE } from '../../lib/constants.js';
-import { Chevrons, SegGauge, Spark } from './ornaments.jsx';
+import { Chevrons, Decode, SegGauge, Spark } from './ornaments.jsx';
 
 // The six screens, in the order of the 1–6 keys: the tab says the page's name, the title plate what the
 // screen is in this app (a school game's menu) and its Japanese name
@@ -42,7 +42,7 @@ export function ArchiveSidebar({ page, setPage, speedHistory }) {
       <div className="ar-plate" key={page}>
         <span className="ar-plate-no">{meta.num}</span>
         <span className="ar-plate-text">
-          <span className="ar-plate-title">{meta.title}<span className="ar-plate-jp" lang="ja">{meta.jp}</span></span>
+          <span className="ar-plate-title"><Decode text={meta.title} /><span className="ar-plate-jp" lang="ja">{meta.jp}</span></span>
           <span className="ar-plate-line">{meta.tab} · {meta.line}</span>
         </span>
       </div>
@@ -92,7 +92,7 @@ export function ArchivePageFrame({ page, children }) {
         <rect width="100%" height="100%" fill="url(#ar-regs)" />
       </svg>
       <div className="ar-frame-body">{children}</div>
-      <div className="ar-frame-turn" key={page} aria-hidden="true" />
+      <div className="ar-lockon" key={page} aria-hidden="true"><i className="tl" /><i className="tr" /><i className="bl" /><i className="br" /></div>
     </div>
   );
 }

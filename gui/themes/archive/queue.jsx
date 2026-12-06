@@ -6,7 +6,7 @@
 import { fmtBytes, fmtDuration, fmtEta, fmtSpeed, timeAgo } from '../../lib/util.js';
 import { FileActions, SyncBanner } from '../../components/common.jsx';
 import { PendingList } from '../../components/pending-list.jsx';
-import { Chevrons, Halo, LabelBlock, LineArt, Slant } from './ornaments.jsx';
+import { Chevrons, Halo, HudRing, LabelBlock, Marker, Reticle, Slant, TickStrip } from './ornaments.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const scheduled = job => job.status === 'queued' && job.not_before && job.not_before * 1000 > Date.now();
@@ -31,12 +31,12 @@ export function ArchiveQueueView({
     <div className="content active ar-page ar-queue">
       <div className="ar-queue-top">
         <div className="ar-figures" data-tour="queue-stats">
-          <div><span className="ar-micro">ACTIVE</span><b>{activeCount}</b></div>
+          <div><HudRing size={52} value={activeCount ? 1 : 0} spin={activeCount > 0 && !isPaused} /><span className="ar-micro">ACTIVE</span><b>{activeCount}</b></div>
           <div title="Downloads waiting to start, plus the items left in the running playlist">
-            <span className="ar-micro">QUEUED</span><b>{queued.length + queueCount}</b>
+            <HudRing size={52} tone="ink" value={Math.min(1, (queued.length + queueCount) / 20)} /><span className="ar-micro">QUEUED</span><b>{queued.length + queueCount}</b>
           </div>
-          <div><span className="ar-micro">PAUSED</span><b className={isPaused || pausedCount ? 'warn' : ''}>{isPaused ? activeCount : (pausedCount || 0)}</b></div>
-          <div><span className="ar-micro">FAILED</span><b className={failedCount ? 'bad' : ''}>{failedCount || 0}</b></div>
+          <div><HudRing size={52} tone="warn" value={isPaused || pausedCount ? 1 : 0} /><span className="ar-micro">PAUSED</span><b className={isPaused || pausedCount ? 'warn' : ''}>{isPaused ? activeCount : (pausedCount || 0)}</b></div>
+          <div><HudRing size={52} tone="danger" value={failedCount ? 1 : 0} /><span className="ar-micro">FAILED</span><b className={failedCount ? 'bad' : ''}>{failedCount || 0}</b></div>
         </div>
         {playlistItems && playlistItems.length > 0 && (
           <Slant as="button" type="button" className="danger" onClick={() => setPlaylistItems && setPlaylistItems(null)}>CLEAR QUEUE</Slant>
@@ -59,6 +59,8 @@ export function ArchiveQueueView({
             return (
               <article key={job.id} className={'ar-slot-card' + (isPaused ? ' paused' : '')} style={{ animationDelay: i * 60 + 'ms' }}>
                 <span className="ar-slot-num">{pad(i + 1)}</span>
+                <span className="ar-hud-c tl" aria-hidden="true" /><span className="ar-hud-c br" aria-hidden="true" />
+                <Marker kind="diamond" tone={isPaused ? 'warn' : 'accent'} className={isPaused ? '' : 'live'}>{isPaused ? 'on hold' : 'receiving'}</Marker>
                 <Halo size={150} value={pct / 100} spin={!isPaused} main={isPaused ? 'PAUSE' : Math.round(pct) + '%'}
                   sub={isPaused ? 'ON HOLD' : fmtSpeed(live.speed)} />
                 {thumb ? <img className="ar-slot-thumb" src={thumb} alt="" onError={e => { e.target.style.display = 'none'; }} /> : null}
@@ -71,6 +73,7 @@ export function ArchiveQueueView({
                   <span>ETA <b>{fmtEta(live.eta)}</b></span>
                   {primary && dlState && dlState.total ? <span><b>{fmtBytes(dlState.downloaded)}</b> / {fmtBytes(dlState.total)}</span> : null}
                 </div>
+                <TickStrip count={24} lit={Math.round((pct / 100) * 24)} />
                 <div className="ar-slot-keys">
                   {primary && (isPaused
                     ? <Slant as="button" type="button" on onClick={onResume} title="Resume">▶ RESUME</Slant>
@@ -96,7 +99,7 @@ export function ArchiveQueueView({
               </>
             ) : (
               <>
-                {!slots.length && <LineArt name="sleeping" width={120} className="ar-slot-art" />}
+                {!slots.length && <Reticle size={96} className="ar-slot-art" />}
                 <div className="ar-micro">EMPTY SLOT</div>
                 <div className="ar-slot-hint">{slots.length ? 'Nothing waits behind it.' : 'Paste a link in the Feed to start downloading.'}</div>
               </>
