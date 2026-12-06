@@ -13,7 +13,7 @@ import { useAnalyticsPage } from './analytics-logic.js';
 const MONTH_LABELS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
 // Year-in-review card — one DuckDB query of pure novelty
-function WrappedModal({ year, data, setYear, onClose }) {
+export function WrappedModal({ year, data, setYear, onClose }) {
   const currentYear = new Date().getFullYear();
   const maxMonthly = data && data.monthly ? Math.max(...data.monthly, 1) : 1;
 

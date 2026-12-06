@@ -13,15 +13,26 @@ def _run(browser_path):
     flask_app = MagicMock()
     ui = MagicMock(browser_path=browser_path,
                    browser_command=['/usr/bin/chromium', '--new-window', '--app=http://127.0.0.1:5123'])
+    # threading.Thread too: a real _watch_pages thread outlives the test and, with
+    # no page ever connected, calls os._exit(0) FIRST_PAGE_TIMEOUT_SECS later, in
+    # the middle of whatever test runs then. pytest then ends "passed" with the
+    # rest of the suite never run (the Windows job, whose suite takes longer)
     with patch('main.FlaskUI', return_value=ui), \
             patch('main._launch_page_uri', return_value=PAGE) as page, \
             patch('main.threading.Timer') as timer, \
+            patch('main.threading.Thread') as thread, \
             patch('main.webbrowser.open') as browser_open:
         main._run_window(flask_app, 5123)
         if timer.called:
             delay, fn, args = timer.call_args.args
             fn(*args)
     page.assert_called_once_with('http://127.0.0.1:5123')
+    if not ui.browser_path:
+        # The page watcher is started (as a daemon: it never holds the app open)
+        thread.assert_called_once_with(target=main._watch_pages, daemon=True)
+        thread.return_value.start.assert_called_once()
+    else:
+        thread.assert_not_called()
     return flask_app, ui, browser_open
 
 
@@ -278,3 +289,27 @@ def test_a_fixed_port_is_used_when_free_and_skipped_when_taken():
     for bad in (0, 80, 70000, "x"):
         update_config(lambda c, bad=bad: c.update(api_port=bad))
         assert main._choose_port() >= 1024
+
+
+def test_a_stray_exit_fails_the_test_run_instead_of_ending_it_as_passed(tmp_path):
+    """tests/conftest.py's guard: a thread calling os._exit(0) mid-suite (as the
+    page watcher above did) used to end pytest with status 0, the rest unrun."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    script = tmp_path / "test_stray_exit.py"
+    script.write_text(
+        "import os, threading, time\n"
+        "def test_leaves_a_thread_behind():\n"
+        "    threading.Thread(target=lambda: (time.sleep(0.2), os._exit(0)), daemon=True).start()\n"
+        "def test_runs_while_it_exits():\n"
+        "    time.sleep(1)\n"
+        "def test_still_runs():\n"
+        "    pass\n")
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                        "-p", "tests.conftest", str(script)],
+                       cwd=root, capture_output=True, text=True, timeout=120)
+    assert "3 passed" in r.stdout, r.stdout + r.stderr       # nothing cut short
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "os._exit(0) was called during the tests" in r.stderr
