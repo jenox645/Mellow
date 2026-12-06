@@ -439,6 +439,20 @@ def test_the_step_names_a_second_video_with_its_id(tmp_path):
     assert fresh["mellow_dup"] == " [y]"
 
 
+def test_a_download_forgets_the_logger_yt_dlp_cached():
+    """yt-dlp caches every stream it prints to (functools.cache), a logger too: each
+    playlist's logger and its job stayed alive for as long as the app ran (#147's soak)."""
+    import yt_dlp
+
+    class Logger:
+        pass
+
+    yt_dlp.utils.supports_terminal_sequences(Logger())
+    assert yt_dlp.utils.supports_terminal_sequences.cache_info().currsize >= 1
+    downloader._forget_streams()
+    assert yt_dlp.utils.supports_terminal_sequences.cache_info().currsize == 0
+
+
 def test_size_estimates_say_the_height_each_quality_really_gets():
     """The owner's 10-hour video: 1080P picked, the file was 720p. Its best is
     720p; the Feed must say so instead of promising 1080P."""
