@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MIRROR_NOT_APPLIED, applyEvent, downloadsReducer, initialDownloads } from '../../gui/lib/downloads.js';
+import { MIRROR_NOT_APPLIED, applyEvent, downloadsReducer, initialDownloads, retryBody } from '../../gui/lib/downloads.js';
 
 const run = (events, state = initialDownloads()) =>
   events.reduce((s, data) => downloadsReducer(s, { type: 'event', data, now: 1000 }), state);
@@ -327,6 +327,18 @@ test("a MIRROR folder synced without its preview says, once, that it only added"
   // An add-only folder: no note
   s = run([ev('complete', { sync_summary: { new: 0, already: 3, failed: 0 } })]);
   assert.ok(!s.effects[0].body.includes('SYNC OPTIONS'));
+});
+
+test('RETRY: a failed job is retried whole, a failed item by its link', () => {
+  // A sync of two playlists that crashed: its error names only the first link
+  const s = run([
+    { status: 'item_failed', job_id: 'j1', url: 'https://youtu.be/item', message: 'Private video' },
+    { status: 'error', job_id: 'j1', job_type: 'sync', url: 'https://youtube.com/playlist?list=A', message: 'boom' },
+  ]);
+  const [job, item] = s.failedItems;
+  assert.equal(job.jobId, 'j1');
+  assert.deepEqual(retryBody(job), {});
+  assert.deepEqual(retryBody(item), { url: 'https://youtu.be/item' });
 });
 
 test('a download that has only started already names its job: CANCEL stops that one, not every download', () => {

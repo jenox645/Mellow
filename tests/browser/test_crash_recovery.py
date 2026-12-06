@@ -214,3 +214,76 @@ def test_an_audio_download_stopped_halfway_finishes_as_one_whole_file(media_site
                               str(folder / "long.mp3")], capture_output=True, text=True).stdout
     assert abs(float(seconds) - 40) < 0.5, seconds
     assert [(h["status"], Path(h["file_path"]).name) for h in history] == [("success", "long.mp3")], history
+
+
+# ffmpeg for the app, except that the first merge (a video and an audio stream into
+# yt-dlp's "<name>.temp.mp4") is cut off halfway, as the app being killed would leave it,
+# and then waits there to be killed
+_HALF_MERGE = """#!/bin/sh
+for last; do :; done
+case "$*" in
+  *"-map 1:"*".temp."*)
+    if [ ! -e "{marker}" ]; then
+      "{ffmpeg}" "$@" || exit $?
+      out="${{last#file:}}"
+      truncate -s $(( $(stat -c %s "$out") / 2 )) "$out"
+      touch "{marker}"
+      sleep 120
+    fi ;;
+esac
+exec "{ffmpeg}" "$@"
+"""
+
+
+def test_killed_mid_merge_the_resumed_download_ends_as_one_whole_video(media_site, tmp_path):
+    """The app killed while ffmpeg merged a video's two streams (YouTube's way: DASH),
+    then started again and the download resumed: one whole video, nothing left over."""
+    import shutil
+    home = tmp_path / "home"
+    downloads = home / "Downloads"
+    downloads.mkdir(parents=True)
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    marker = tmp_path / "merging"
+    wrapper = tools / "ffmpeg"
+    wrapper.write_text(_HALF_MERGE.format(marker=marker, ffmpeg=shutil.which("ffmpeg")))
+    wrapper.chmod(0o755)
+    (tools / "ffprobe").symlink_to(shutil.which("ffprobe"))
+    (home / ".mellow_dlp.json").write_text(json.dumps({
+        "output_dir": str(downloads), "ffmpeg_location": str(tools),
+        "last_seen_version": APP_VERSION, "update_check_on_launch": False,
+        "auto_sync_enabled": False, "keep_awake": False,
+    }), encoding="utf-8")
+    env = app_env(str(home))
+    url = f"{media_site}/dash/dash-one/manifest.mpd"
+
+    proc, base, headers = _start(env)
+    try:
+        _call(base, headers, "/api/download", {"url": url, "mode": "video", "quality": "best", "container": "mp4"})
+        _wait("the merge to be halfway", marker.exists)
+        left = sorted(p.name for p in downloads.iterdir())
+    finally:
+        _kill(proc)
+    assert any(".temp." in n for n in left), left        # killed with a half-written merge on disk
+    first_port = int(base.rsplit(":", 1)[1])
+
+    proc, base, headers = _start(env, stale_port=first_port)
+    try:
+        assert _call(base, headers, "/api/queue/restore", {})["restored"] == 1
+        _wait("the download to finish", lambda: (s := _call(base, headers, "/api/queue/status"))["jobs"]
+              and not s["queued"] and not s["active"])
+        status = _call(base, headers, "/api/queue/status")
+        history = _call(base, headers, "/api/history?limit=20")
+    finally:
+        _kill(proc)
+
+    assert [j["status"] for j in status["jobs"]] == ["complete"], status["jobs"]
+    files = sorted(p.name for p in downloads.iterdir() if p.suffix != ".jpg")
+    assert len(files) == 1 and files[0].endswith(".mp4"), files    # no .temp, no stream parts, no second copy
+    probe = json.loads(subprocess.run(
+        [shutil.which("ffprobe"), "-v", "error", "-show_entries", "stream=codec_type:format=duration",
+         "-of", "json", str(downloads / files[0])], capture_output=True, text=True, check=True).stdout)
+    assert sorted(s["codec_type"] for s in probe["streams"]) == ["audio", "video"], probe
+    assert abs(float(probe["format"]["duration"]) - 2) < 0.5, probe
+    done = [h for h in history if h["status"] == "success"]
+    assert [Path(h["file_path"]).name for h in done] == files, history

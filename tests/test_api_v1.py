@@ -159,6 +159,42 @@ def test_the_queue_never_says_where_files_go(client, anon_client, tmp_path):
     assert json.loads(text)["jobs"]
 
 
+def test_a_folder_synced_from_several_playlists_isnt_named_by_its_path(client, anon_client, tmp_path):
+    """Such a sync was queued with the folder's path as its url, and /api/v1/queue passed the
+    url on: a key that may only read the queue learned /home/<user>/Music/<folder>."""
+    from mellow.config import update_config
+    folder = str(tmp_path / "private-home" / "Music" / "Lofi")
+    links = ["https://www.youtube.com/playlist?list=PLa", "https://www.youtube.com/playlist?list=PLb"]
+    update_config(lambda c: c.setdefault("vault_playlists", {}).__setitem__(folder, links))
+    reader = _key(client, "queue:read")
+    with patch("mellow.downloader.download_video", return_value="success"):
+        r = client.post("/api/vault/sync", json={"path": folder})
+        assert r.status_code == 200
+        jobs.manager.wait_idle(timeout=10)
+
+    text = anon_client.get("/api/v1/queue", headers=_auth(reader)).get_data(as_text=True)
+
+    assert "private-home" not in text and str(tmp_path) not in text
+    (job,) = [j for j in json.loads(text)["jobs"] if j["id"] == r.get_json()["job_id"]]
+    assert job["url"] == links[0]
+
+
+def test_a_job_saved_with_a_path_as_its_url_is_listed_without_it(client, anon_client, tmp_path):
+    """Syncs queued by an older version and resumed after an update still had the path."""
+    reader = _key(client, "queue:read")
+    with patch("mellow.downloader.download_video", return_value="success"):
+        saved = jobs.manager.enqueue(str(tmp_path / "private-home" / "Lofi"), str(tmp_path), {}, job_type="sync",
+                             label="Sync — Lofi (2 playlist(s))",
+                             multi_urls=["https://x/pl1", "https://x/pl2"])
+        jobs.manager.wait_idle(timeout=10)
+
+    text = anon_client.get("/api/v1/queue", headers=_auth(reader)).get_data(as_text=True)
+
+    assert "private-home" not in text
+    (job,) = [j for j in json.loads(text)["jobs"] if j["id"] == saved["id"]]
+    assert job["url"] is None
+
+
 def test_progress_events_for_programs_carry_no_paths():
     full = {"status": "complete", "job_id": "j", "title": "Song", "file_path": "/home/u/Music/Song.mp3",
             "thumbnail": "https://i.ytimg.com/x.jpg", "message": "ERROR: /home/u/x"}

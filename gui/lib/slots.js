@@ -1,7 +1,7 @@
 // Theme slots: the parts of the window a theme may replace with its own component
 // (a top navigation instead of the sidebar, another status bar, its own splash...).
 // App logic stays shared: a slot's component gets exactly the props Classic's gets.
-export const SLOT_NAMES = ['Sidebar', 'TopBar', 'StatusBar', 'LoadingScreen', 'PageFrame'];
+export const SLOT_NAMES = ['Sidebar', 'TopBar', 'StatusBar', 'LoadingScreen', 'PageFrame', 'Victory'];
 
 // Pages a theme may draw its own way. The page's logic stays shared: a view gets what the
 // page's hook returns (useFeedPage, useQueuePage, useVaultPage, useAnalyticsPage, useSignalPage,

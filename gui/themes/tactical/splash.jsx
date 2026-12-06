@@ -3,11 +3,35 @@
 'use strict';
 
 import { useSplash } from '../../components/loading.jsx';
-import { Mascot } from '../../components/common.jsx';
-import { MASCOT_VIBING, MASCOT_CHILLING, MASCOT_COMFY_SAFE, MASCOT_SUCCESS_SAFE } from '../../lib/mascots.js';
 import { TACTICAL_SPLASH_SEGMENTS as BAR_SEGMENTS, TACTICAL_SPLASH_STEP_MS as BAR_STEP_MS } from '../../lib/constants.js';
 
-const POOL = [MASCOT_VIBING, MASCOT_CHILLING, MASCOT_COMFY_SAFE, MASCOT_SUCCESS_SAFE].filter(Boolean);
+
+const OPERATOR_ART = 'themes/tactical/military-mellow.webp';
+
+// The military Mellow: scanned in once, in two passes (a dim proof, then the print under a moving scan
+// edge), then a lock-on closes on her face and a leader line runs to her tag. After that nothing moves.
+function Operator({ ready }) {
+  return (
+    <figure className="tac-boot-figure" aria-hidden="true">
+      <span className="tac-scan dim"><img src={OPERATOR_ART} alt="" draggable={false} /></span>
+      <span className="tac-scan full"><img src={OPERATOR_ART} alt="" draggable={false} /></span>
+      <span className="tac-boot-lock">
+        <i className="tl" /><i className="tr" /><i className="bl" /><i className="br" />
+        <b>LOCK</b>
+      </span>
+      <svg className="tac-boot-leader" viewBox="0 0 900 961">
+        <path d="M440 120 L380 56 L64 56" pathLength="1" />
+        <rect x="58" y="50" width="12" height="12" />
+      </svg>
+      <div className="tac-boot-tag">
+        <div className="tac-boot-tag-jp">作戦要員</div>
+        <div><span>OPERATOR</span><b>MELLOW</b></div>
+        <div><span>UNIT</span><b>DLP-01</b></div>
+        <div><span>STATUS</span><b className={ready ? 'ok' : 'wait'}>{ready ? 'READY' : 'STANDBY'}</b></div>
+      </div>
+    </figure>
+  );
+}
 
 function Reticle() {
   return (
@@ -21,7 +45,6 @@ function Reticle() {
 
 export function TacticalLoadingScreen({ onReady }) {
   const { attempts, appVersion, signedOut, skip } = useSplash(onReady);
-  const mascot = React.useRef(POOL[Math.floor(Math.random() * POOL.length)]).current;
 
   if (signedOut) {
     return (
@@ -50,6 +73,7 @@ export function TacticalLoadingScreen({ onReady }) {
 
   return (
     <div className="tac-boot" onClick={skip} title="Click to skip">
+      <Operator ready={!!appVersion} />
       <div className="tac-boot-box">
         <div className="tac-boot-top">
           <span>MELLOWDLP // OPS CONSOLE</span>
@@ -63,11 +87,6 @@ export function TacticalLoadingScreen({ onReady }) {
               <div className="tac-boot-sub">WELCOME, ADMINISTRATOR</div>
             </div>
           </div>
-          {mascot && (
-            <div className="tac-boot-portrait" aria-hidden="true">
-              <Mascot src={mascot} className="tac-boot-art" />
-            </div>
-          )}
         </div>
         <div className="tac-boot-log">
           <div className="tac-boot-line"><span>01</span><span>INTERFACE</span><i /><b>LOADED</b></div>
