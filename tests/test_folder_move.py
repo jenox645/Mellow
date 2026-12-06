@@ -128,3 +128,64 @@ def test_a_folder_a_job_downloads_into_is_in_use(tmp_path):
     m._jobs[0]['status'] = 'complete'
     assert not m.uses_folder(str(tmp_path / 'A'))
     assert Path(tmp_path).is_dir()
+
+
+def test_nothing_is_queued_into_a_folder_while_it_moves(client, setup):
+    """Across drives a move copies, then deletes the original. A sync queued into the folder
+    during the copy (auto-sync, SYNC ALL, the Feed's SAVE TO) saved its files in the original
+    after the copy had passed them, and they were deleted with it."""
+    import threading
+
+    from mellow import server
+    root, src, elsewhere = setup
+    copying, finish = threading.Event(), threading.Event()
+    real_copytree = folder_move.shutil.copytree
+
+    def slow_copytree(a, b, *args, **kw):
+        if Path(a) != src:                 # copytree copies subfolders with itself
+            return real_copytree(a, b, *args, **kw)
+        real_copytree(a, b, *args, **kw)
+        copying.set()
+        assert finish.wait(10)
+    cross = OSError(errno.EXDEV, 'Invalid cross-device link')
+    answers, saved = {}, []
+
+    def fake_download(url, out, *a, **k):     # saves a file where it was asked to
+        Path(out).mkdir(parents=True, exist_ok=True)
+        saved.append(Path(out) / f'New {len(saved)} [ccccccccccc].mp3')
+        saved[-1].write_bytes(b'new')
+        return 'success'
+    with patch('mellow.folder_move.os.rename', side_effect=cross), \
+            patch('mellow.folder_move.shutil.copytree', side_effect=slow_copytree), \
+            patch('mellow.downloader.download_video', side_effect=fake_download) as download:
+        mover = threading.Thread(target=lambda: answers.update(
+            move=client.post('/api/vault/move', json={'path': str(src), 'into': str(elsewhere)})))
+        mover.start()
+        assert copying.wait(10)
+        try:
+            answers['sync'] = client.post('/api/vault/sync', json={'path': str(src)})
+            answers['feed'] = client.post('/api/download', json={'url': 'https://youtu.be/bbbbbbbbbbb',
+                                                                 'output_dir': str(src / 'sub')})
+            answers['sync_all'] = client.post('/api/vault/sync-all', json={})
+            answers['auto'] = server._auto_sync(str(src))
+        finally:
+            finish.set()
+            mover.join(10)
+        jobs.manager.wait_idle(timeout=10)
+
+    assert answers['move'].status_code == 200, answers['move'].get_json()
+    for name in ('sync', 'feed'):
+        assert answers[name].status_code == 409, (name, answers[name].get_json())
+        assert 'being moved' in answers[name].get_json()['error']
+    # SYNC ALL queues the other folders and leaves this one for later
+    assert answers['sync_all'].status_code == 200
+    assert answers['sync_all'].get_json()['queued'] == [str(root / 'Other')]
+    assert answers['auto'] is False
+    assert [c.args[1] for c in download.call_args_list] == [str(root / 'Other')]
+    assert [f for f in saved if not f.exists()] == []     # nothing downloaded was deleted
+    # once moved, it syncs again, at its new path
+    with patch('mellow.downloader.download_video', return_value='success') as download:
+        moved = str(elsewhere / 'Wrong Folder')
+        assert client.post('/api/vault/sync', json={'path': moved}).status_code == 200
+        jobs.manager.wait_idle(timeout=10)
+    assert download.call_args.args[1] == moved
