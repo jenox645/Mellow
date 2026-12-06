@@ -453,3 +453,31 @@ def test_a_file_found_already_there_is_not_recorded_twice(tmp_dir):
     downloaded = {**info, 'requested_downloads': [{'filepath': str(song), '__real_download': True}]}
     _opts_for(tmp_dir, {'mode': 'audio'}, info=downloaded)
     assert len(analytics.get_history()) == 2          # really downloaded again: recorded
+
+
+def test_a_clip_that_came_out_empty_is_an_error_and_removed(tmp_dir):
+    """A site that doesn't give the video's length: a clip cut after the end
+    was a 262-byte mp4 (a header, no media), reported as complete."""
+    empty = Path(tmp_dir) / 'T.mp4'
+    empty.write_bytes(b'\0' * 262)
+    ydl = MagicMock()
+    ydl.extract_info.return_value = {'title': 'T', 'id': 'abc', 'requested_downloads': [{'filepath': str(empty)}]}
+    ydl._download_retcode = 0
+    cls = MagicMock()
+    cls.return_value.__enter__.return_value = ydl
+    events = []
+    with patch('mellow.downloader.yt_dlp.YoutubeDL', cls), \
+            patch('mellow.downloader.find_ffmpeg', return_value=FFMPEG):
+        status = downloader.download_video('https://example.com/v.mp4', tmp_dir,
+                                           {'start_time': '10:00', 'end_time': '10:30'}, events.append)
+    assert status == 'error'
+    assert events[-1]['status'] == 'error' and 'empty' in events[-1]['message']
+    assert not empty.exists()
+    # A real clip, however short, is kept
+    small = Path(tmp_dir) / 'T.mp4'
+    small.write_bytes(b'\0' * 4096)
+    with patch('mellow.downloader.yt_dlp.YoutubeDL', cls), \
+            patch('mellow.downloader.find_ffmpeg', return_value=FFMPEG):
+        assert downloader.download_video('https://example.com/v.mp4', tmp_dir,
+                                         {'start_time': '0:10', 'end_time': '0:11'}, events.append) == 'success'
+    assert small.exists()
