@@ -7,7 +7,8 @@
 import { fmtBytes, fmtDuration, fmtEta, fmtSpeed, timeAgo } from '../../lib/util.js';
 import { FileActions, SyncBanner } from '../../components/common.jsx';
 import { PendingList } from '../../components/pending-list.jsx';
-import { Brackets, Caption, Hatch, LabelBlock, Node, RingGauge, SegBar } from './ornaments.jsx';
+import { Brackets, Caption, Hatch, LabelBlock, Node, RingGauge, SegBar, Spark } from './ornaments.jsx';
+import { PageHead, useSpeedTrace } from './feed.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const scheduled = job => job.status === 'queued' && job.not_before && job.not_before * 1000 > Date.now();
@@ -23,13 +24,14 @@ export function TacticalQueueView({
   const waiting = jobs.filter(j => j.status !== 'active');
   const queued = jobs.filter(j => j.status === 'queued');
   const lanes = running.length ? running : (isDownloading && dlState ? [{ id: '_primary', label: dlState.current_item_title || 'Download' }] : []);
+  // The speed trace of the download the App pins (the panel's job), drawn in its lane
+  const trace = useSpeedTrace(dlState, !!(isDownloading && dlState) && !isPaused);
   const hasList = (playlistItems && playlistItems.length > 0) || (completedItems && completedItems.length > 0)
     || (failedItems && failedItems.length > 0) || syncPlan || syncJobLabel;
 
   return (
     <div className="content active tq-page">
-      <div className="tq-head">
-        <Caption num="02" title="TRANSFER BOARD" jp="転送" />
+      <PageHead num="02" kicker="SECTION 02 // LOGISTICS" title="TRANSFER BOARD" jp="転送">
         <div className="tq-stats" data-tour="queue-stats">
           <LabelBlock value={pad(activeCount)} caption="ACTIVE" className={activeCount ? 'live' : ''} />
           <LabelBlock value={pad(queued.length + queueCount)} caption="QUEUED" />
@@ -39,7 +41,7 @@ export function TacticalQueueView({
             <button type="button" className="tx-btn danger" onClick={() => setPlaylistItems && setPlaylistItems(null)}>Clear list</button>
           )}
         </div>
-      </div>
+      </PageHead>
 
       <section className="tx-block tq-lanes" data-tour="queue-active">
         <Caption num="A" title="LANES" jp="稼働">{lanes.length ? <span className="tq-cap-note">{lanes.length} RUNNING{isPaused ? ' · HOLD' : ''}</span> : null}</Caption>
@@ -67,6 +69,7 @@ export function TacticalQueueView({
                   <span><i>SPD</i>{fmtSpeed(live.speed)}</span>
                   <span><i>ETA</i>{fmtEta(live.eta)}</span>
                   {primary && dlState && dlState.total ? <span><i>RCV</i>{fmtBytes(dlState.downloaded)} / {fmtBytes(dlState.total)}</span> : null}
+                  {primary && trace.length > 1 && <Spark samples={trace} width={300} height={26} className="live tq-lane-trace" label="SPEED" />}
                 </div>
               </div>
               {thumb ? <img className="tq-lane-thumb" src={thumb} alt="" onError={e => { e.target.style.display = 'none'; }} /> : <span className="tq-lane-thumb ph" aria-hidden="true" />}
