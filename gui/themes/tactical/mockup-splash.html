@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- Tactical's start screen, mocked up before it was built (the boot sequence's settled frame, and
+     with ?play the whole sequence once). The real one is splash.jsx + the "Splash" block in tactical.css;
+     open this file straight from the repo (it uses the bundled fonts and assets/ art). -->
+<html lang="en" data-theme="tactical">
+<head>
+<meta charset="utf-8">
+<title>Tactical splash: mockup</title>
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="../tactical.css">
+<style>
+  html,body{margin:0;height:100%;background:#0D0E10}
+  /* the mockup holds the settled frame unless ?play */
+  html:not(.play) .tsp *,html:not(.play) .tsp *::before,html:not(.play) .tsp *::after{animation-delay:-10s!important;animation-play-state:paused!important}
+  /* the art straight from assets/ (the app's copy sits next to tactical.css, where the build puts it) */
+  .tsp-art i{-webkit-mask-image:url(../../../assets/military_mellow_halftone.webp)!important;mask-image:url(../../../assets/military_mellow_halftone.webp)!important}
+  .tsp-stage.s1 i{-webkit-mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 4.9px,#000 5.5px)!important;mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 4.9px,#000 5.5px)!important}
+  .tsp-stage.s2 i{-webkit-mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 3.6px,#000 4.2px)!important;mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 3.6px,#000 4.2px)!important}
+  .tsp-stage.s3 i{-webkit-mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 2.5px,#000 3.1px)!important;mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 2.5px,#000 3.1px)!important}
+  .tsp-stage.s4 i{-webkit-mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 1.4px,#000 2.0px)!important;mask-image:url(../../../assets/military_mellow_halftone.webp),radial-gradient(circle,transparent 1.4px,#000 2.0px)!important}
+</style>
+</head>
+<body>
+<div class="tsp ready">
+  <div class="tsp-power"></div>
+  <svg class="tsp-grid" aria-hidden="true"><defs><pattern id="tsp-grid" width="120" height="120" patternUnits="userSpaceOnUse">
+    <g class="tsp-grid-dots"></g><path d="M0 -6V6M-6 0H6M120 -6V6M114 0H126M0 114V126M-6 120H6M120 114V126M114 120H126" /></pattern></defs>
+    <rect width="100%" height="100%" fill="url(#tsp-grid)" /></svg>
+  <div class="tsp-corners"><i class="tsp-corner tl"></i><i class="tsp-corner tr"></i><i class="tsp-corner bl"></i><i class="tsp-corner br"></i></div>
+  <figure class="tsp-op">
+    <div class="tsp-ring"></div>
+    <div class="tsp-art">
+      <span class="tsp-stage s1"><i></i></span><span class="tsp-stage s2"><i></i></span><span class="tsp-stage s3"><i></i></span>
+      <span class="tsp-stage s4"><i></i></span><span class="tsp-stage s5"><i></i></span>
+      <span class="tsp-win"><span class="tsp-hold"><i class="tsp-ink"></i></span></span>
+    </div>
+    <span class="tsp-scan"></span>
+    <span class="tsp-lock"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><b>LOCK</b></span>
+    <svg class="tsp-leader" viewBox="52 44 396 84"><path d="M440 120 L380 56 L64 56" pathLength="1" /><rect x="58" y="50" width="12" height="12" /></svg>
+    <div class="tsp-tag">
+      <div class="tsp-tag-jp">作戦要員</div>
+      <div><span>OPERATOR</span><b>MELLOW</b></div>
+      <div><span>UNIT</span><b>DLP-01</b></div>
+      <div><span>STATUS</span><b class="ok">READY</b></div>
+    </div>
+  </figure>
+  <header class="tsp-band top">
+    <span>MELLOWDLP <em>//</em> OPS CONSOLE</span>
+    <span class="tsp-band-jp">起動シークエンス <em>·</em> BOOT SEQUENCE</span>
+    <span class="tsp-clock">T+<b>1.26</b> S</span>
+  </header>
+  <section class="tsp-console">
+    <div class="tsp-kicker"><span>SYS//BOOT</span><i></i><span>DLP-01</span></div>
+    <div class="tsp-head">
+      <div>
+        <div class="tsp-title">MELLOW<span>DLP</span></div>
+        <div class="tsp-sub">汎用ダウンロード機 <em>·</em> v2.15.0</div>
+      </div>
+      <div class="tsp-count"><b>06</b><span>SYSTEMS<br>ONLINE</span></div>
+    </div>
+    <div class="tsp-hazard"><span class="tsp-hz wait">STANDBY <em>待機中</em></span><span class="tsp-hz go">LAUNCH READY <em>発進可能</em></span></div>
+    <ol class="tsp-log">
+      <li class="ok" style="--i:0"><span>01</span><span>INTERFACE</span><i></i><b>LOADED</b><u></u></li>
+      <li class="ok" style="--i:1"><span>02</span><span>BACKEND</span><i></i><b>v2.15.0 ONLINE</b><u></u></li>
+      <li class="ok" style="--i:2"><span>03</span><span>FFMPEG</span><i></i><b>FOUND</b><u></u></li>
+      <li class="ok" style="--i:3"><span>04</span><span>YT-DLP</span><i></i><b>2026.03.17</b><u></u></li>
+      <li class="warn" style="--i:4"><span>05</span><span>JS RUNTIME</span><i></i><b>NONE</b><u></u></li>
+      <li class="ok" style="--i:5"><span>06</span><span>LIBRARY DB</span><i></i><b>2.4 MB OPEN</b><u></u></li>
+    </ol>
+    <div class="tsp-seg"></div>
+    <div class="tsp-foot"><span>CLICK ANYWHERE TO SKIP</span><span>LINK 127.0.0.1:52190</span></div>
+  </section>
+  <footer class="tsp-band bottom">
+    <span>UNIT DLP-01 <em>·</em> LOCAL SERVER</span>
+    <span class="tsp-ruler"><svg viewBox="0 0 400 14" preserveAspectRatio="none"></svg><span class="tsp-ruler-run"><i></i></span></span>
+    <span>0.0 — 2.0 S</span>
+  </footer>
+</div>
+<script>
+  if (location.search.includes('play')) document.documentElement.classList.add('play');
+  const ns = 'http://www.w3.org/2000/svg';
+  const dots = document.querySelector('.tsp-grid-dots');
+  for (let x = 24; x < 120; x += 24) for (let y = 24; y < 120; y += 24) {
+    const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 0.9); dots.appendChild(c);
+  }
+  // the ring, as splash.jsx draws it (one SVG per moving part)
+  const box = 'viewBox="-300 -300 600 600"';
+  let marks = '';
+  for (let d = 0; d < 360; d += 30) {
+    const a = (d - 90) * Math.PI / 180, x = Math.cos(a) * 286, y = Math.sin(a) * 286;
+    marks += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${String(d).padStart(3, '0')}</text>`;
+  }
+  for (const d of [0, 90, 180, 270]) marks += `<path class="tsp-r-tri" d="M0 -246 L-7 -232 L7 -232 Z" transform="rotate(${d})"/>`;
+  document.querySelector('.tsp-ring').innerHTML =
+    `<svg class="tsp-ring-l tsp-ring-ticks" ${box}><circle class="tsp-r-minor" r="262"/><circle class="tsp-r-major" r="263"/></svg>`
+    + `<svg class="tsp-ring-l tsp-ring-in" ${box}><circle class="tsp-r-in" r="214"/></svg>`
+    + `<svg class="tsp-ring-l tsp-ring-out" ${box}><circle class="tsp-r-out" r="250" pathLength="1"/></svg>`
+    + `<svg class="tsp-ring-l tsp-ring-marks" ${box}>${marks}</svg>`
+    + `<svg class="tsp-ring-l tsp-ring-arc" ${box}><circle class="tsp-r-track" r="236"/><circle class="tsp-r-arc" r="236" pathLength="1" style="stroke-dashoffset:0"/></svg>`;
+  const seg = document.querySelector('.tsp-seg');
+  for (let i = 0; i < 24; i++) { const b = document.createElement('i'); b.className = 'on'; b.style.setProperty('--n', i % 4); seg.appendChild(b); }
+  let r = '';
+  for (let i = 0; i <= 40; i++) r += `<line x1="${i * 10}" x2="${i * 10}" y1="${i % 10 ? 9 : 3}" y2="14"/>`;
+  document.querySelector('.tsp-ruler svg').innerHTML = r;
+</script>
+</body>
+</html>

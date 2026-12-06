@@ -3,7 +3,7 @@
 ## Rules now (maestro, 2026-12-06)
 Stop at 40% WEEKLY (owner, relayed by the maestro; replaces 70%): check get_usage before each big step and
 about every 20 minutes. Paid extra usage is OFF, so the 5-hour window is a hard stop: the hourly watch resumes
-after its reset. Before any stop: push, update the PR and this file. Order: 1) Archive #146 (needs-fix), 2) Tactical #112 (PR #175 open), 3) Studio #148 evidence.
+after its reset. Before any stop: push, update the PR and this file. Now: the Tactical start screen, PR #178 (below).
 Detailed line art (sleeping/peace/portrait/flower girl/military Mellow) is never a main UI object: only the
 start/loading screen, a success moment (victory) or an easter egg. Model/effort at the top of each PR.
 
@@ -67,11 +67,27 @@ Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused anim
 Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
 SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
 
-## Then (in progress 2026-12-06 05:40 UTC)
-- Studio #148 (draft, branch `ui/78-studio`, stacked on `ui/71-archive-v2`): first merge ui/71-archive-v2 in;
-  then gallery, motion strips, slop
-  check, critique, browser tests, Classic diff; its Config scroll-spy bottom fix; its empty states use the
-  sleeping line art (Feed blank, Library empty): replace with typographic/ornament states (art only in moments).
+## Done: Archive #146, Tactical #175, Studio #148 merged; 2.15.0 published (Archive and Studio `hidden: true`)
+
+## Tactical start screen (maestro 2026-12-06: "for Tactical we can do better for the animation splash screen")
+Branch `ui/tactical-splash` from origin/main 894ecac; commit 06da70e. LoadingScreen slot = splash.jsx + the
+"Splash: the boot sequence" block (`.tsp-*`) at the end of tactical.css; mockup `gui/themes/tactical/mockup-splash.html`
+(the build skips `mockup*.html`). Sequence: power line, bands part, frame closes in (one scale on `.tsp-corners`),
+the military Mellow prints in (stages s1-s4 = art mask ∩ dot holes, s5 = proof; ink under a scan window), lock-on,
+leader, tag; console rows from /api/system tick (TACTICAL_SPLASH_FIRST_ROW_MS/ROW_MS), ring arc + count + segments
+follow; floor TACTICAL_SPLASH_MIN_MS 1300 (useSplash(onReady, minMs) now also returns `system`).
+Learned: a relative url() in an inline custom property resolves against the stylesheet using it; animating
+children of a masked element re-applies the mask every frame (52 fps) -> masks on static layers inside moving
+wrappers (57.4 fps after the first frame, p95 16.8 ms; 4x CPU 53.8); a theme CSS may not declare its own custom
+properties (test_themes): no per-element --sx/--sy. useSplash restarted its floor at every App render (the App's
+inline onReady), so every splash outlasted its floor: onReady now in a ref (1a230f0); Tactical 1413 ms, Classic
+1029 ms on screen (median); the splash test presses `?` twice mid-splash and fails with the old hook. Playwright's
+paused clock: React commits from a MessageChannel task (not faked), so a MessageChannel round trip in
+page.evaluate lets one land before the clock moves. Two captures of one build can differ by raster-tile noise
+(Archive's big SVG): capture each side twice before calling a diff. Scratch tools: tsp_frames.py (fake-clock
+frames + webp + fps + sizes + reduced; arg `fps` = frame rate only), splash_floor.py (real on-screen time, floor
+timers), same_shots.py + same_cmp.py, gallery_tsp.py. PR #178; gallery
+https://claude.ai/artifact/FpNaJZgTYFZrfF2uhPWg5k. Left: CI, the owner's review.
 
 ## How to work (what this session learned)
 - Shots: `python build_setup.py --frontend-only`, then `python scripts/theme_shots.py <theme> <out>`
@@ -82,4 +98,7 @@ SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactic
 - Shell heredocs with quotes break here: write patch scripts to files (scratchpad) and run them.
 - Shared for themes: `CONFIG_SECTIONS`/`CfgDangerModal`, `VaultRootDialogs`/`VaultFolderDialogs`,
   `WrappedModal`, `SyncReport`, the `Victory` slot.
-- Local test failures that also fail on main here: 14 browser tests and ~27 pytest (no `mutagen`).
+- Local test failures that also fail on main here (2026-12-06): 23 browser tests (POSIX-only `os.geteuid`,
+  Windows file locks, no `mutagen`, Windows paths; the DASH ones because conftest's `_make_dash` gives ffmpeg a
+  backslash path and its segments land in the cwd: delete the stray `*.m4s` after a run) and 29 pytest (no
+  `mutagen`, no `yt_dlp_ejs`).

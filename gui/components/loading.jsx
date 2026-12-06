@@ -14,26 +14,33 @@ const _SPLASH_POOL = [
 ].filter(Boolean);
 
 // What every splash does, whatever it looks like (a theme's own LoadingScreen uses it too): a short
-// floor, click to skip, and waiting for the server. `signedOut` is the 401 answer, once refused.
-export function useSplash(onReady) {
+// floor (`minMs`), click to skip, and waiting for the server. `signedOut` is the 401 answer, once
+// refused; `system` is the server's /api/system answer (versions, ffmpeg, the JS runtime), once there.
+export function useSplash(onReady, minMs = LOADING_MIN_MS) {
   const [attempts, setAttempts] = React.useState(0);
   const [appVersion, setAppVersion] = React.useState('');
+  const [system, setSystem] = React.useState(null);
   const [signedOut, setSignedOut] = React.useState(null);
   const serverReadyRef = React.useRef(false);
   const minElapsedRef = React.useRef(false);
+  // The App hands over a new onReady at each of its renders, and it renders while the splash is up (its
+  // config, stats and event stream arrive): kept in a ref, so the floor and the server check start once,
+  // at mount, not again at each of those renders (which kept the splash up past its floor)
+  const onReadyRef = React.useRef(onReady);
+  React.useLayoutEffect(() => { onReadyRef.current = onReady; });
 
   const tryReady = React.useCallback(() => {
-    if (serverReadyRef.current && minElapsedRef.current) onReady();
-  }, [onReady]);
+    if (serverReadyRef.current && minElapsedRef.current) onReadyRef.current();
+  }, []);
 
   // Minimum display duration — ensures animation completes
   React.useEffect(() => {
     const t = setTimeout(() => {
       minElapsedRef.current = true;
       tryReady();
-    }, LOADING_MIN_MS);
+    }, minMs);
     return () => clearTimeout(t);
-  }, [tryReady]);
+  }, [tryReady, minMs]);
 
   // Server readiness check
   React.useEffect(() => {
@@ -49,6 +56,7 @@ export function useSplash(onReady) {
         })
         .then(d => {
           if (d && d.app_version) setAppVersion(d.app_version);
+          if (d) setSystem(d);
           serverReadyRef.current = true;
           tryReady();
         })
@@ -75,7 +83,7 @@ export function useSplash(onReady) {
     tryReady();
   }, [tryReady]);
 
-  return { attempts, appVersion, signedOut, skip };
+  return { attempts, appVersion, signedOut, skip, system };
 }
 
 export function LoadingScreen({ onReady }) {
