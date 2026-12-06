@@ -26,7 +26,9 @@ Fix (status in brackets):
 10. [x] Splash: the flower girl (`assets/flower_girl_vector.svg`, copy it to static/art/ in the build),
         drawn on once, then still.
 Vault: [x] the ↻ / ⋮ marks sit inside each drawer card.
-Done in commits 196334f and cf2d339 (pushed). Left for #146: a PR comment listing the fixes with screenshots (gallery republish), the full checks, then the maestro removes needs-fix.
+Done in commits 196334f and cf2d339 (pushed); PR comment with the 10 fixes posted; gallery republished
+(https://claude.ai/artifact/1q9bUaMkpXU7UQUHhu5E6o, version 1796535356-bc31) and linked on #146; CI green.
+Left: the maestro removes needs-fix (not us).
 
 ## Tactical #112 (branch `ui/112-tactical`, cut from `ui/71-archive-v2` for the Victory slot; PR base it)
 Owner's notes (comment on #112, 2026-11-30) + the issue. Plan, status in brackets:
@@ -49,8 +51,9 @@ H. [x] Console keys (lamp + tick ruler + hatch when locked), scale scrollbars (r
 I. [x] Intake (feed.jsx) (main already had them): add clip start/end and chapter controls (hook: startTime/setStartTime/endTime/
        setEndTime, videoChapters/chapterSel/toggleChapter/chooseAllChapters/chooseNoChapters).
 J. [x] GUIDE walk of queue/analytics/signal/config (824553c, passes; run with PYTHONUTF8=1 on this Windows),
-       FPS in the PR, PR #175 opened (base ui/71-archive-v2). Left: a screenshot gallery comment on #175, the
-       full browser suite (CI).
+       FPS in the PR, PR #175 opened (base ui/71-archive-v2). CI had 2 browser failures (test_page_state same-node,
+       queue-jobs absent): fixed in 2f8b05e (marks .page-host; absent read from the page). Gallery published and
+       linked on #175: https://claude.ai/artifact/AncvJbbQKRN7gzG2tpmQav (scratchpad/gallery-tac). Left: CI result.
 Done (pushed to ui/112-tactical): 6c834d0 splash (big military Mellow scanned in once: two passes, scan edge,
 lock-on, leader to her tag; bigger console; owner asked "the svg is too small, make a bigger splash screen"),
 Queue TRANSFER BOARD; 8e3e632 Analytics INTEL (ring + 8 readouts, LED day columns, hour dial, payload arcs,
@@ -64,8 +67,9 @@ Scratch tools: scratchpad/splash_motion.py (splash frames by seeking paused anim
 Tactical's kit: gui/themes/tactical/ornaments.jsx (Brackets, Reg, Node, LabelBlock, Hatch, Ruler, RingGauge,
 SegBar, Spark, Caption, ScanLine), classes `tx-*` / `tac-*` in gui/themes/tactical.css.
 
-## Then
-- Studio #148 (draft, branch `ui/78-studio`, stacked on `ui/71-archive-v2`): gallery, motion strips, slop
+## Then (in progress 2026-12-06 05:40 UTC)
+- Studio #148 (draft, branch `ui/78-studio`, stacked on `ui/71-archive-v2`): first merge ui/71-archive-v2 in;
+  then gallery, motion strips, slop
   check, critique, browser tests, Classic diff; its Config scroll-spy bottom fix; its empty states use the
   sleeping line art (Feed blank, Library empty): replace with typographic/ornament states (art only in moments).
 
