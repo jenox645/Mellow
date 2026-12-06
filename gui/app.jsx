@@ -27,7 +27,7 @@ import {
 import { playCompletionChime } from './lib/sound.js';
 import { downloadsReducer, initialDownloads } from './lib/downloads.js';
 import { MASCOT_VICTORY_SAFE } from './lib/mascots.js';
-import { Modal, Notif, Mascot, AppUpdateOverlay, WhatsNewModal } from './components/common.jsx';
+import { Modal, Notif, AppUpdateOverlay, WhatsNewModal } from './components/common.jsx';
 import { themeSlots } from './themes/slots.jsx';
 import { FeedPage } from './pages/feed.jsx';
 import { QueuePage } from './pages/queue.jsx';
@@ -613,42 +613,12 @@ function App() {
         }} />
       )}
 
-      {showVictory && MASCOT_VICTORY_SAFE && (
-        <div className={'victory-overlay' + (victoryDismissing ? ' dismissing' : '')} onClick={() => {
+      {showVictory && (
+        <S.Victory data={victoryData} dismissing={victoryDismissing} onDismiss={() => {
           if (victoryTimer.current) clearTimeout(victoryTimer.current);
           setVictoryDismissing(true);
           setTimeout(() => { setShowVictory(false); setVictoryDismissing(false); }, VICTORY_FADE_MS);
-        }}>
-          {[
-            { delay: '0s',    tx: '80px',   ty: '-60px'  },
-            { delay: '0.1s',  tx: '-70px',  ty: '-80px'  },
-            { delay: '0.15s', tx: '100px',  ty: '20px'   },
-            { delay: '0.2s',  tx: '-90px',  ty: '30px'   },
-            { delay: '0.05s', tx: '40px',   ty: '100px'  },
-            { delay: '0.25s', tx: '-40px',  ty: '90px'   },
-            { delay: '0.3s',  tx: '120px',  ty: '-30px'  },
-            { delay: '0.12s', tx: '-110px', ty: '-20px'  },
-            { delay: '0.18s', tx: '60px',   ty: '-110px' },
-            { delay: '0.22s', tx: '-60px',  ty: '-100px' },
-            { delay: '0.08s', tx: '90px',   ty: '80px'   },
-            { delay: '0.35s', tx: '-80px',  ty: '70px'   },
-          ].map((s, i) => (
-            <div key={i} className="victory-sparkle" style={{ '--delay': s.delay, '--tx': s.tx, '--ty': s.ty, top: '50%', left: '50%' }} />
-          ))}
-          <Mascot src={MASCOT_VICTORY_SAFE} className="victory-mascot" wrapClass="victory-mascot" />
-          <div className="victory-text">✦ PLAYLIST COMPLETE ✦</div>
-          {victoryData && victoryData.playlistName && (
-            <div style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--t-bright)', fontStyle: 'italic', textAlign: 'center', maxWidth: 400 }}>
-              "{victoryData.playlistName}"
-            </div>
-          )}
-          {victoryData && (victoryData.itemCount > 0) && (
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--t-muted)', letterSpacing: '0.1em' }}>
-              {victoryData.itemCount} ITEMS DOWNLOADED
-            </div>
-          )}
-          <div className="victory-dismiss">click anywhere or wait 5s to dismiss</div>
-        </div>
+        }} />
       )}
 
       {addVaultModal && (
