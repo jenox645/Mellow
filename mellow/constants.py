@@ -148,6 +148,11 @@ SEARCH_QUERY_MAX_LEN: int = 200
 # remembered among the last ANALYSIS_CANCELLED_KEEP
 ANALYSIS_ID_MAX_LEN: int = 64
 ANALYSIS_CANCELLED_KEEP: int = 64
+# DOWNLOAD starts from what ANALYZE extracted (downloader.analysed) when it comes
+# within this many seconds, with the same cookie and network settings: the
+# second extraction took seconds on YouTube (the player's JavaScript challenge)
+ANALYSIS_REUSE_SECS: int = 600
+ANALYSIS_REUSE_KEEP: int = 4         # analysed videos kept for that (a YouTube one: ~1 MB)
 # Segment types the "SponsorBlock" option cuts out of a download
 # (https://wiki.sponsor.ajay.app/w/Types)
 SPONSORBLOCK_REMOVE_CATEGORIES: tuple[str, ...] = ("sponsor", "intro", "outro", "selfpromo")

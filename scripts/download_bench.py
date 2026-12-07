@@ -1,6 +1,7 @@
 """Where a download's time goes, from the DOWNLOAD click to the finished file (#179, #145).
 
-    python scripts/download_bench.py [--long-secs 600] [--rate 10] [--runs 1] [--json out.json]
+    python scripts/download_bench.py [--long-secs 600] [--rate 10] [--page-delay 0]
+                                     [--runs 1] [--case NAME] [--json out.json]
 
 Makes a little video site on 127.0.0.1 (DASH: video and audio as separate
 streams, like YouTube, so every video download merges; a poster picture and an
@@ -81,9 +82,17 @@ def make_site(folder: Path, long_secs: int) -> dict[str, int]:
 
 class _Throttled(SimpleHTTPRequestHandler):
     rate = 10 * MB   # bytes per second, per connection
+    page_delay = 0.0  # seconds before a video's page answers
 
     def log_message(self, *args) -> None:
         pass
+
+    def do_GET(self) -> None:
+        if self.path.startswith("/watch/"):
+            # What extracting the video costs: YouTube's page, player and its
+            # JavaScript challenge take seconds; the local site none
+            time.sleep(self.page_delay)
+        super().do_GET()
 
     def copyfile(self, source, outputfile) -> None:
         chunk = 64 * 1024
@@ -96,8 +105,8 @@ class _Throttled(SimpleHTTPRequestHandler):
                 time.sleep(ahead)
 
 
-def serve(folder: Path, rate: float) -> tuple[str, ThreadingHTTPServer]:
-    handler = type("Handler", (_Throttled,), {"rate": rate})
+def serve(folder: Path, rate: float, page_delay: float = 0.0) -> tuple[str, ThreadingHTTPServer]:
+    handler = type("Handler", (_Throttled,), {"rate": rate, "page_delay": page_delay})
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), partial(handler, directory=str(folder)))
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -302,6 +311,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--long-secs", type=int, default=600, help="length of the long video")
     parser.add_argument("--rate", type=float, default=10, help="MB/s per connection")
+    parser.add_argument("--page-delay", type=float, default=0.0,
+                        help="seconds a video's page takes to answer (a slow extraction)")
     parser.add_argument("--runs", type=int, default=1, help="runs per case (the median is shown)")
     parser.add_argument("--case", action="append", help="only these cases (substring)")
     parser.add_argument("--json", help="also write the results here")
@@ -321,7 +332,7 @@ def main() -> int:
         t0 = time.perf_counter()
         make_site(site, args.long_secs)
         print(f"media made in {time.perf_counter() - t0:.0f} s")
-        base, httpd = serve(site, args.rate * MB)
+        base, httpd = serve(site, args.rate * MB, args.page_delay)
 
         sys.path.insert(0, str(ROOT))
         from mellow import analytics, config, jobs, server, session
