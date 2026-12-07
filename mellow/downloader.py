@@ -30,6 +30,7 @@ from .constants import (
     NAME_SUFFIX_RESERVE,
     OWN_FILE_SLACK_SECS,
     PAUSE_POLL_SECS,
+    PROGRESS_EVENT_MIN_SECS,
     SEARCH_QUERY_MAX_LEN,
     SEARCH_RESULTS,
     SOCKET_TIMEOUT_SECS,
@@ -193,6 +194,21 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
                         cancel_event: threading.Event, pause_event: threading.Event,
                         save_sidecar: bool = True, rate_limit: float | None = None) -> Callable:
     received = throttle.ByteCounter()
+    # The last `downloading` event sent: when, and for which file
+    sent: dict[str, Any] = {"at": None, "file": None}
+
+    def due(filename: str, downloaded: int, total: int) -> bool:
+        """Whether this block's progress goes to the page: a file's first and
+        last block always do, the rest at most every PROGRESS_EVENT_MIN_SECS.
+        yt-dlp calls the hook for every block it reads (fragment threads too);
+        the page can show a few a second, and each one is an SSE message, a
+        reducer pass and a redraw there."""
+        now = time.monotonic()
+        if (filename != sent["file"] or sent["at"] is None or (total and downloaded >= total)
+                or now - sent["at"] >= PROGRESS_EVENT_MIN_SECS):
+            sent.update(at=now, file=filename)
+            return True
+        return False
 
     def hook(d: dict) -> None:
         status = d.get("status")
@@ -213,28 +229,24 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
             raise yt_dlp.utils.DownloadCancelled()
         if status == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
-            downloaded = d.get("downloaded_bytes", 0)
-            pct = round((downloaded / total * 100) if total else 0, 1)
+            downloaded = d.get("downloaded_bytes") or 0
             speed = d.get("speed") or 0
-            eta = d.get("eta") or 0
-            filename = Path(d.get("filename", "")).name
-            info_dict = d.get("info_dict") or {}
-            current_title = info_dict.get("title") or Path(d.get("filename", "")).stem
-            current_thumb = info_dict.get("thumbnail")
             if speed:
                 speed_tracker["samples"].append(speed)
-            progress_cb({
-                "status": "downloading",
-                "pct": pct,
-                "downloaded": downloaded,
-                "total": total,
-                "speed": speed,
-                "eta": eta,
-                "filename": filename,
-                "library_id": library_id,
-                "current_item_title": current_title,
-                "current_item_thumb": current_thumb,
-            })
+            if due(d.get("filename", ""), downloaded, total):
+                info_dict = d.get("info_dict") or {}
+                progress_cb({
+                    "status": "downloading",
+                    "pct": round((downloaded / total * 100) if total else 0, 1),
+                    "downloaded": downloaded,
+                    "total": total,
+                    "speed": speed,
+                    "eta": d.get("eta") or 0,
+                    "filename": Path(d.get("filename", "")).name,
+                    "library_id": library_id,
+                    "current_item_title": info_dict.get("title") or Path(d.get("filename", "")).stem,
+                    "current_item_thumb": info_dict.get("thumbnail"),
+                })
             if rate_limit:
                 # Every download's bytes count against the one limit
                 throttle.limiter.take(received.new_bytes(d.get("filename", ""), d.get("downloaded_bytes")),
