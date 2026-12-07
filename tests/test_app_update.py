@@ -19,6 +19,8 @@ from mellow.constants import (
     APP_ASSET_SUMS,
     APP_DOWNLOADS_PREFIX,
     TAURI_ASSET_NAMES,
+    TAURI_UPDATE_BUNDLES,
+    TAURI_UPDATE_MANIFEST,
 )
 from mellow.version import APP_VERSION
 
@@ -152,8 +154,38 @@ def test_release_workflow_publishes_the_names_the_app_looks_for():
     workflow = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
     published = set(re.findall(r'"release/(MellowDLP-\$VERSION-[^"]+)"', workflow))
     every = {**APP_ASSET_NAMES, **TAURI_ASSET_NAMES}
-    assert published == {name.format(version='$VERSION') for name in every.values()}
+    # The Tauri app's update: the installer's and the AppImage's signatures, and the manifest
+    signatures = {TAURI_ASSET_NAMES[b] + '.sig' for b in TAURI_UPDATE_BUNDLES.values()}
+    assert published == {name.format(version='$VERSION') for name in [*every.values(), *signatures]}
     assert APP_ASSET_SUMS in workflow
+    assert 'scripts/updater_manifest.py release "$VERSION"' in workflow
+
+
+def test_the_updater_key_reaches_only_the_run_that_publishes():
+    # Pull requests build unsigned (and pass); the key is passed only when the run publishes
+    workflow = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
+    uses = re.findall(r'.*secrets\.TAURI_SIGNING_PRIVATE_KEY.*', workflow)
+    assert len(uses) == 4      # the key and its password, on each of the two Tauri builds
+    assert all("needs.version.outputs.publish == 'true' &&" in line for line in uses)
+
+
+def test_the_updater_manifest(tmp_path):
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import updater_manifest
+    for bundle in TAURI_UPDATE_BUNDLES.values():
+        name = TAURI_ASSET_NAMES[bundle].format(version=NEW)
+        (tmp_path / name).write_bytes(b'bundle')
+        (tmp_path / (name + '.sig')).write_text(f'sig-of-{bundle} ', encoding='utf-8')
+    data = updater_manifest.manifest(tmp_path, NEW, 'https://example.com/v99/', notes='notes')
+    assert data['version'] == NEW and data['notes'] == 'notes'
+    assert data['platforms']['windows-x86_64'] == {
+        'signature': 'sig-of-windows-app-setup',
+        'url': f'https://example.com/v99/MellowDLP-{NEW}-windows-app-setup.exe'}
+    assert data['platforms']['linux-x86_64']['url'].endswith(f'MellowDLP-{NEW}-app-x86_64.AppImage')
+    # An unsigned build never makes a manifest
+    (tmp_path / (TAURI_ASSET_NAMES['app-appimage'].format(version=NEW) + '.sig')).unlink()
+    with pytest.raises(SystemExit, match='was the build signed'):
+        updater_manifest.manifest(tmp_path, NEW, 'https://example.com/v99/', notes='notes')
 
 
 def test_the_tauri_bundles_never_take_a_name_installed_copies_update_from():
@@ -206,26 +238,75 @@ def test_install_kind(tmp_path, monkeypatch):
     assert app_update.install_kind()[0] is None
 
 
-def test_the_tauri_bundle_never_has_its_backend_swapped(tmp_path, monkeypatch):
-    # The Tauri app's backend sits in its bundle's resources, a writable folder
-    # with no Inno uninstaller next to it: "windows-portable" would replace the
-    # backend exe alone with the FlaskWebGUI app's portable exe
+def _tauri_release(platform_bundle, manifest=True):
+    """A fake GitHub serving release NEW with the Tauri bundles (and the updater's latest.json)."""
+    names = [TAURI_ASSET_NAMES[platform_bundle].format(version=NEW)] + ([TAURI_UPDATE_MANIFEST] if manifest else [])
+    assets = [_asset_entry(n, 1234) for n in names]
+    return lambda req, timeout=None: _Resp(_release('v' + NEW, assets=assets).getvalue())
+
+
+def test_the_tauri_app_updates_as_one_bundle_through_its_shell(tmp_path, monkeypatch):
+    # The Tauri app's backend sits in its bundle's resources, a writable folder with no Inno
+    # uninstaller next to it: never "windows-portable" (the backend exe alone swapped for the
+    # FlaskWebGUI app's portable exe). The shell updates shell + backend together
     exe = tmp_path / 'backend' / 'mellowdlp-backend.exe'
     exe.parent.mkdir()
     exe.write_bytes(b'x')
     monkeypatch.setenv('MELLOW_SHELL', 'tauri')
-    for platform in ('win32', 'linux'):
-        _frozen(monkeypatch, exe, platform)
-        monkeypatch.delenv('APPIMAGE', raising=False)
-        kind, note = app_update.install_kind()
-        assert kind is None and 'Tauri' in note, platform
-    # A release that has every download: still none of them is for this copy
-    with patch('mellow.app_update.urlopen', side_effect=_github('windows-portable')):
+    monkeypatch.delenv('APPIMAGE', raising=False)
+    _frozen(monkeypatch, exe, 'win32')
+    assert app_update.install_kind() == ('tauri', None)
+    with patch('mellow.app_update.urlopen', side_effect=_tauri_release('windows-app-setup')):
         data = app_update.check()
-    assert data['update_available'] and data['can_install'] is False and 'Tauri' in data['install_note']
+    assert data['update_available'] and data['can_install'] and data['install_kind'] == 'tauri'
+    assert data['download_size'] == 1234
+    # A release without the updater's manifest (2.16.0 and older): the release page
+    with patch('mellow.app_update.urlopen', side_effect=_tauri_release('windows-app-setup', manifest=False)):
+        data = app_update.check()
+    assert data['update_available'] and not data['can_install'] and 'no download' in data['install_note']
+    # Linux: the AppImage updates itself; a .deb / .rpm install is the package manager's
+    _frozen(monkeypatch, exe, 'linux')
+    kind, note = app_update.install_kind()
+    assert kind is None and 'package manager' in note
+    monkeypatch.setenv('APPIMAGE', str(tmp_path / 'MellowDLP.AppImage'))
+    assert app_update.install_kind() == ('tauri', None)
+    with patch('mellow.app_update.urlopen', side_effect=_tauri_release('app-appimage')):
+        assert app_update.check()['can_install']
+    _frozen(monkeypatch, exe, 'darwin')
+    assert app_update.install_kind()[0] is None
     # Run from source (tauri dev), it's what it was: a checkout
     monkeypatch.setattr(sys, 'frozen', False)
     assert 'source' in app_update.install_kind()[1]
+
+
+def test_the_tauri_update_is_the_shells_and_its_progress_reaches_the_page(tmp_path, monkeypatch):
+    from mellow import shell
+    exe = tmp_path / 'mellowdlp-backend.exe'
+    exe.write_bytes(b'x')
+    monkeypatch.setenv('MELLOW_SHELL', 'tauri')
+    _frozen(monkeypatch, exe, 'win32')
+    events, sent = [], []
+    monkeypatch.setattr(shell, 'send', lambda kind, **data: sent.append((kind, data)) or True)
+    with patch('mellow.app_update.urlopen', side_effect=_tauri_release('windows-app-setup')):
+        app_update.install(events.append)
+    # Nothing downloaded here: the shell does it (its signature check, its installer, its restart)
+    assert sent == [('install_update', {'version': NEW})]
+    assert events == [{'status': 'app_update', 'stage': 'downloading', 'pct': 0, 'version': NEW}]
+    assert app_update.installing()
+    # The shell's reports become the page's app_update events
+    app_update.shell_progress({'cmd': 'app_update', 'stage': 'downloading', 'pct': 140}, events.append)
+    app_update.shell_progress({'cmd': 'app_update', 'stage': 'nonsense'}, events.append)
+    app_update.shell_progress({'cmd': 'app_update', 'stage': 'error', 'message': 'bad signature'}, events.append)
+    assert events[1:] == [{'status': 'app_update', 'stage': 'downloading', 'pct': 100},
+                          {'status': 'app_update', 'stage': 'error', 'message': 'bad signature'}]
+    assert not app_update.installing()
+    # No shell listening: an error, not a hang
+    monkeypatch.setattr(shell, 'send', lambda kind, **data: False)
+    events.clear()
+    with patch('mellow.app_update.urlopen', side_effect=_tauri_release('windows-app-setup')):
+        app_update.install(events.append)
+    assert events[-1]['stage'] == 'error' and 'restart MellowDLP' in events[-1]['message']
+    assert not app_update.installing()
 
 
 # ── Install ───────────────────────────────────────────────────────────────────

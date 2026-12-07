@@ -53,6 +53,10 @@ pub enum Event {
     Clipboard {
         id: u64,
     },
+    /// UPDATE in the page (mellow/app_update.py "tauri"): download, verify, install, restart (update.rs)
+    InstallUpdate {
+        version: String,
+    },
     /// A newer backend's message this shell doesn't know: ignored
     #[serde(other)]
     Unknown,

@@ -25,6 +25,15 @@
     ]
   },
   "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdBMzlCQ0E1MEUwNUI3RUMKUldUc3R3VU9wYnc1ZW5XcHdLcExlLzBuWmFjZzhldDZyQVJjRGZabHNzWTdBUDFQVHNnQk9wYm0K",
+      "endpoints": [
+        "https://github.com/jenox645/Mellow/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    },
     "deep-link": {
       "desktop": {
         "schemes": [

@@ -3,6 +3,9 @@
   "mainBinaryName": "mellowdlp-shell-test",
   "identifier": "io.github.jenox645.mellowdlp.test",
   "plugins": {
+    "updater": {
+      "dangerousInsecureTransportProtocol": true
+    },
     "deep-link": {
       "desktop": {
         "schemes": [

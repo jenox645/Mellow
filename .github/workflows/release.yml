@@ -186,6 +186,12 @@ jobs:
         working-directory: src-tauri
         run: cargo test --locked
       - name: Build
+        env:
+          # The updater's key (docs/TAURI_SWITCH.md, section 5): only on the run that publishes, so each
+          # bundle gets its <bundle>.sig for latest.json. Pull requests (and forks, which get no
+          # secrets) build unsigned
+          TAURI_SIGNING_PRIVATE_KEY: ${{ needs.version.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.version.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: python build_setup.py --tauri
       - name: Smoke-test the bundled backend (as the shell starts it)
         run: python scripts/smoke_binary.py --shell dist/MellowDLP-backend/mellowdlp-backend.exe
@@ -207,7 +213,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-tauri
-          path: dist/tauri/*-setup.exe
+          path: |
+            dist/tauri/*-setup.exe
+            dist/tauri/*-setup.exe.sig
           if-no-files-found: error
           retention-days: 14
 
@@ -244,6 +252,11 @@ jobs:
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'   # linuxdeploy is an AppImage itself: no FUSE on the runner
+          # The updater's key (docs/TAURI_SWITCH.md, section 5): only on the run that publishes, so each
+          # bundle gets its <bundle>.sig for latest.json. Pull requests (and forks, which get no
+          # secrets) build unsigned
+          TAURI_SIGNING_PRIVATE_KEY: ${{ needs.version.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.version.outputs.publish == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: python3 build_setup.py --tauri
       - name: Smoke-test the bundled backend, and the one the AppImage carries
         run: |
@@ -279,6 +292,7 @@ jobs:
           name: linux-tauri
           path: |
             dist/tauri/*.AppImage
+            dist/tauri/*.AppImage.sig
             dist/tauri/*.deb
             dist/tauri/*.rpm
           if-no-files-found: error
@@ -416,6 +430,7 @@ jobs:
       - name: Name the files and write checksums
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           mkdir release
           cp artifacts/windows/MellowDLP_Setup.exe "release/MellowDLP-$VERSION-windows-setup.exe"
@@ -428,6 +443,11 @@ jobs:
           cp "$(one artifacts/linux-tauri/*.AppImage)" "release/MellowDLP-$VERSION-app-x86_64.AppImage"
           cp "$(one artifacts/linux-tauri/*.deb)" "release/MellowDLP-$VERSION-linux-amd64.deb"
           cp "$(one artifacts/linux-tauri/*.rpm)" "release/MellowDLP-$VERSION-linux-x86_64.rpm"
+          # The Tauri app updates itself from the installer and the AppImage: their signatures (made
+          # with the updater's key) and latest.json, the manifest installed copies read
+          cp "$(one artifacts/windows-tauri/*-setup.exe.sig)" "release/MellowDLP-$VERSION-windows-app-setup.exe.sig"
+          cp "$(one artifacts/linux-tauri/*.AppImage.sig)" "release/MellowDLP-$VERSION-app-x86_64.AppImage.sig"
+          python3 scripts/updater_manifest.py release "$VERSION"             "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/"
           chmod +x release/MellowDLP-*-linux-x86_64 release/*.AppImage
           (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
       # Signed build provenance for every file: anyone can check it was built

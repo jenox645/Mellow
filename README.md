@@ -219,7 +219,7 @@ Without ffmpeg the app still works, with limits it tells you about: audio stays 
 ## Staying up to date
 
 - **MellowDLP** (the classic builds) looks for a new release at launch and every 6 hours, and keeps an **UPDATE** button in the status bar. One click downloads it, checks it against the release's checksums, installs it and restarts; downloads that were running are offered again afterwards. This works for the installer, the portable exe (including one you built with SETUP.bat), the AppImage and the Linux binary. A copy that can't replace itself (say, installed system-wide) says why and links the release page.
-- **The native app** is updated by installing the new release over it for now; its own one-click updater is coming.
+- **The native app** updates itself the same way, from the version after 2.16.1 on: UPDATE downloads the new installer (Windows) or AppImage (Linux), checks its signature and restarts into it. Installed from a `.deb` or `.rpm`, your package manager (or the new file from the release page) updates it.
 - **What's new**: after an update the app shows that release's notes once. Config → WHAT'S NEW lists every release ([CHANGELOG.md](CHANGELOG.md)).
 - **yt-dlp** changes as often as the sites do. Config → yt-dlp Version → UPDATE downloads yt-dlp's official release (checksum-verified) and uses it from the next start, in the installed app too.
 

@@ -173,14 +173,21 @@ APP_ASSET_NAMES: dict = {
 APP_ASSET_SUMS: str = "SHA256SUMS.txt"
 # The Tauri app's bundles (docs/TAURI_SWITCH.md), published next to the files above under names of
 # their own: installed copies of today's app update only from APP_ASSET_NAMES (an NSIS installer under
-# the Inno installer's name would open a wizard and install a second copy), so these are installed by
-# hand until the Tauri app updates itself. release.yml publishes exactly these (tests/test_app_update.py)
+# the Inno installer's name would open a wizard and install a second copy). The Tauri app updates itself
+# from the Windows installer and the AppImage (tauri-plugin-updater, app_update "tauri"): each has a
+# `<name>.sig` next to it, listed in TAURI_UPDATE_MANIFEST. release.yml publishes exactly these
+# (tests/test_app_update.py)
 TAURI_ASSET_NAMES: dict = {
     "windows-app-setup": "MellowDLP-{version}-windows-app-setup.exe",
     "app-appimage": "MellowDLP-{version}-app-x86_64.AppImage",
     "deb": "MellowDLP-{version}-linux-amd64.deb",
     "rpm": "MellowDLP-{version}-linux-x86_64.rpm",
 }
+# The bundles the Tauri app updates itself from, by tauri-plugin-updater's platform key
+TAURI_UPDATE_BUNDLES: dict = {"windows-x86_64": "windows-app-setup", "linux-x86_64": "app-appimage"}
+# The updater's manifest (scripts/updater_manifest.py writes it; src-tauri's tauri.bundle.conf.json
+# points the shell at the latest release's copy)
+TAURI_UPDATE_MANIFEST: str = "latest.json"
 DOWNLOAD_READ_TIMEOUT_SECS: int = 60    # per read while downloading an update or ffmpeg
 DOWNLOAD_CHUNK_BYTES: int = 256 * 1024
 APP_UPDATE_EXIT_DELAY_SECS: float = 1.0  # lets the "restarting" event reach the page
