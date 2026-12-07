@@ -19,6 +19,7 @@ from mellow.constants import (
     APP_ASSET_SUMS,
     APP_DOWNLOADS_PREFIX,
     TAURI_ASSET_NAMES,
+    TAURI_UPDATE_BUNDLES,
     TAURI_UPDATE_MANIFEST,
 )
 from mellow.version import APP_VERSION
@@ -153,8 +154,38 @@ def test_release_workflow_publishes_the_names_the_app_looks_for():
     workflow = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
     published = set(re.findall(r'"release/(MellowDLP-\$VERSION-[^"]+)"', workflow))
     every = {**APP_ASSET_NAMES, **TAURI_ASSET_NAMES}
-    assert published == {name.format(version='$VERSION') for name in every.values()}
+    # The Tauri app's update: the installer's and the AppImage's signatures, and the manifest
+    signatures = {TAURI_ASSET_NAMES[b] + '.sig' for b in TAURI_UPDATE_BUNDLES.values()}
+    assert published == {name.format(version='$VERSION') for name in [*every.values(), *signatures]}
     assert APP_ASSET_SUMS in workflow
+    assert 'scripts/updater_manifest.py release "$VERSION"' in workflow
+
+
+def test_the_updater_key_reaches_only_the_run_that_publishes():
+    # Pull requests build unsigned (and pass); the key is passed only when the run publishes
+    workflow = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
+    uses = re.findall(r'.*secrets\.TAURI_SIGNING_PRIVATE_KEY.*', workflow)
+    assert len(uses) == 4      # the key and its password, on each of the two Tauri builds
+    assert all("needs.version.outputs.publish == 'true' &&" in line for line in uses)
+
+
+def test_the_updater_manifest(tmp_path):
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import updater_manifest
+    for bundle in TAURI_UPDATE_BUNDLES.values():
+        name = TAURI_ASSET_NAMES[bundle].format(version=NEW)
+        (tmp_path / name).write_bytes(b'bundle')
+        (tmp_path / (name + '.sig')).write_text(f'sig-of-{bundle} ', encoding='utf-8')
+    data = updater_manifest.manifest(tmp_path, NEW, 'https://example.com/v99/', notes='notes')
+    assert data['version'] == NEW and data['notes'] == 'notes'
+    assert data['platforms']['windows-x86_64'] == {
+        'signature': 'sig-of-windows-app-setup',
+        'url': f'https://example.com/v99/MellowDLP-{NEW}-windows-app-setup.exe'}
+    assert data['platforms']['linux-x86_64']['url'].endswith(f'MellowDLP-{NEW}-app-x86_64.AppImage')
+    # An unsigned build never makes a manifest
+    (tmp_path / (TAURI_ASSET_NAMES['app-appimage'].format(version=NEW) + '.sig')).unlink()
+    with pytest.raises(SystemExit, match='was the build signed'):
+        updater_manifest.manifest(tmp_path, NEW, 'https://example.com/v99/', notes='notes')
 
 
 def test_the_tauri_bundles_never_take_a_name_installed_copies_update_from():

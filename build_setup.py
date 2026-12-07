@@ -448,11 +448,20 @@ def build_tauri() -> list[Path]:
     bundles = "nsis" if IS_WINDOWS else "deb,rpm,appimage" if IS_LINUX else "app,dmg"
     # Bundles of an earlier build (another version, or the test identity) aren't this build's
     for stale in (TAURI_DIR / "target" / "release" / "bundle").glob("*/*"):
-        if stale.is_file() and stale.suffix.lower() in (".exe", ".deb", ".rpm", ".appimage", ".dmg"):
+        if stale.is_file() and stale.suffix.lower() in (".exe", ".deb", ".rpm", ".appimage", ".dmg", ".sig"):
             stale.unlink()
     configs = ["--config", str(TAURI_DIR / "tauri.bundle.conf.json"), "--config", str(version_conf)]
     if TEST_IDENTITY:
         configs += ["--config", str(TAURI_DIR / "tauri.test-identity.conf.json")]
+    # With the updater's private key (release.yml's release run; TAURI_SIGNING_PRIVATE_KEY and its
+    # _PASSWORD, which tauri build reads itself) each bundle gets its signature, <bundle>.sig, for
+    # latest.json. Without it (pull requests, a local build) the bundles are built unsigned
+    signing = bool(os.environ.get("TAURI_SIGNING_PRIVATE_KEY"))
+    if signing:
+        signed_conf = HERE / "build" / "tauri-updater.conf.json"
+        signed_conf.write_text(json.dumps({"bundle": {"createUpdaterArtifacts": True}}), encoding="utf-8")
+        configs += ["--config", str(signed_conf)]
+    print(f"  updater signatures: {'yes' if signing else 'no (no TAURI_SIGNING_PRIVATE_KEY)'}")
     run([str(tauri_cli), "build", "--bundles", bundles, *configs], cwd=str(HERE))
 
     bundle_dir = TAURI_DIR / "target" / "release" / "bundle"
@@ -467,6 +476,12 @@ def build_tauri() -> list[Path]:
         shutil.copy2(bundle, TAURI_OUT / bundle.name)
         out.append(TAURI_OUT / bundle.name)
         print(f"  dist/tauri/{bundle.name} ({bundle.stat().st_size:,} bytes) — OK")
+        sig = bundle.with_name(bundle.name + ".sig")
+        if sig.is_file():
+            shutil.copy2(sig, TAURI_OUT / sig.name)
+            print(f"  dist/tauri/{sig.name} (its updater signature) — OK")
+        elif signing and bundle.suffix.lower() in (".exe", ".appimage"):
+            fail(f"tauri build signed nothing for {bundle.name}: no {sig.name}")
     return out
 
 

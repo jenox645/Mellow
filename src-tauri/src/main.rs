@@ -38,6 +38,7 @@ mod links;
 mod system;
 mod theme;
 mod tray;
+mod update;
 
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
@@ -478,7 +479,7 @@ fn hand_over_link(app: &AppHandle, url: &str) {
 // ── The backend ─────────────────────────────────────────────────────────────
 
 fn go_to(app: &AppHandle, url: &str) {
-    let Ok(mut url) = Url::parse(url) else { return };
+    let Ok(url) = Url::parse(url) else { return };
     if !(is_local(&url) && backend_origin(&url).is_some()) {
         show_error(app, &format!("unexpected sign-in link: {url}"));
         return;
@@ -548,6 +549,7 @@ fn start_backend(app: &AppHandle, background: bool) -> Result<(), String> {
                         send(&app, "answer", json!({ "id": id, "text": text }));
                     });
                 }
+                Line::Event(Event::InstallUpdate { version }) => update::install(&app, version),
                 Line::Event(Event::Unknown) => {}
                 _ => println!("{line}"),
             }
@@ -596,6 +598,8 @@ fn main() {
         // mellowdlp:// links (the installer registers the scheme; a second launch
         // with one hands it over through the single-instance plugin)
         .plugin(tauri_plugin_deep_link::init())
+        // Updating itself (update.rs): the release's latest.json, each bundle signed
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // Config's "Start with Windows": the system starts it with --background
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
