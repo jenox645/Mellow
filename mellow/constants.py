@@ -34,6 +34,12 @@ UI_THEMES: tuple[str, ...] = ("classic", "classic-light", "archive", "tactical",
 # Ids a saved config may still hold, and the theme each became (config.load_config, index.html's early
 # script): "whitetech" (picked in a build of the theme foundation) is Classic Light now
 UI_THEME_RENAMED: dict[str, str] = {"whitetech": "classic-light"}
+# Each theme's --bg (gui/index.html for Classic, gui/themes/<id>.css; tests/test_shell_channel.py
+# checks them, and the desktop app's src-tauri/src/theme.rs): what /launch paints before the page
+UI_THEME_BACKGROUNDS: dict[str, str] = {
+    "classic": "#07090F", "classic-light": "#ECEEF1", "archive": "#F6F8FB", "tactical": "#0D0E10",
+    "studio": "#F4F4F1",
+}
 
 # MIME types for streaming/preview
 MEDIA_MIME: dict[str, str] = {

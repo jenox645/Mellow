@@ -515,10 +515,27 @@ The window on Windows draws its own frame; the page still gets **no IPC**:
   badge at every size: GNOME's dock, Alt-Tab and app grid, see [Install on Fedora](#install-on-fedora)). To swap
   the badge: replace the masters (any square transparent PNG) and run the script. The installer keeps
   `assets/mellow.ico`.
-- **Splash**: the window's background is Classic's from the first frame (no white flash before a page paints);
-  the bundled page **is Classic's loading screen** (the same mascots, fonts and animation, copied in by
-  `build_setup.py`), and the page skips its own when it opens from it (`/launch?splash=1`): one loading
-  screen, no restart. It drags the window; its two buttons are links the shell catches (`links::splash_op`).
+- **Start screen**: the theme's own. While the backend starts the window draws nothing of its own: it is the
+  saved theme's background from the first frame (`src-tauri/src/theme.rs` reads `ui_theme` from
+  `~/.mellow_dlp.json`, Classic when there's none: Classic #07090F, Classic Light #ECEEF1, Tactical #0D0E10,
+  Archive #F6F8FB, Studio #F4F4F1, each theme's `--bg`; `tests/test_shell_channel.py` checks the three tables
+  agree), so there is no white flash. Then the page loads and plays its theme's LoadingScreen once (Classic's,
+  Tactical's boot sequence…): exactly one loading screen. `/launch` paints the same colour and remembers the
+  theme in the page's localStorage, which index.html's early script reads before the first paint (each start
+  serves on a new port, a new origin with nothing in it: without that the first paint was Classic's). The
+  bundled page (`src-tauri/ui/index.html`) is empty and drags the window; only when the backend can't start does
+  it show the error and two buttons, links the shell catches (`links::start_page_op`). Until 2.15 the bundled
+  page was a copy of Classic's loading screen and the page skipped its own (`/launch?splash=1`): every theme
+  started on Classic's.
+
+  Measured from the build folder (test identity, throwaway home with the theme saved, one warm-up, 3 runs;
+  `ready` = the app's own UI is in the page): the window is on screen at 0.5-0.6 s either way. App ready, before
+  → after: Classic 1.77 / 1.76 / 1.89 → 2.83 / 2.84 / 2.79 s, Classic Light 1.79 / 2.13 / 2.16 → 2.78 / 3.19 /
+  2.85 s, Tactical 2.94 / 2.78 / 2.93 → 3.31 / 3.28 / 3.29 s. That is about **1 s more** (0.4 s for Tactical):
+  the theme's loading screen keeps its minimum time (`LOADING_MIN_MS`, Tactical's `TACTICAL_SPLASH_MIN_MS`),
+  which the shell's copy didn't wait for. Before, Classic Light showed Classic's dark splash for ~1 s and every
+  theme's first paint was Classic; after, every frame until the app is the theme's background or its own
+  loading screen.
 - **Native dialogs**: BROWSE and IMPORT FILE ask the shell over the pipe (`shell.ask("dialog")` →
   `{"cmd": "answer"}`); it shows the system's dialog owned by the window (`rfd`, what tauri-plugin-dialog wraps,
   without the script that plugin puts in every page). The PASTE button and the Feed's copied-link offer
@@ -542,7 +559,7 @@ window by exactly the drag (120, 80 px), the right edge resized it, double-click
 buttons did what they say, BROWSE opened the system's folder dialog **owned by the window** (and a cancel came
 back empty), the close button quit with nothing running; a `mellowdlp://` link started from the system brought
 the Feed up with the link analyzed; Ctrl+Alt+D downloaded the copied link; uninstalling removed the scheme.
-Screenshots (outside the repo): the band on Classic, Tactical and Classic Light, maximized, the splash, the
+Screenshots (outside the repo): the band on Classic, Tactical and Classic Light, maximized, the start screen, the
 folder dialog, the Feed after a link.
 
 ## Numbers
