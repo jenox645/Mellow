@@ -8,6 +8,9 @@ Each release is a `## X.Y.Z` heading followed by `- **Title**: what it does`
 lines. A pull request that raises `APP_VERSION` adds its section here: CI
 fails without one.
 
+## 2.16.1
+- **The native app updates itself**: MellowDLP's native app (Windows installer and AppImage) now checks for a new version, downloads it, verifies it was signed by MellowDLP and installs it by itself, then restarts. Install this version by hand once (`MellowDLP-2.16.1-windows-app-setup.exe` or the AppImage); every later one arrives from inside the app. Copies installed as a `.deb` or `.rpm` are updated through the package manager and still point to the release page.
+
 ## 2.16.0
 - **MellowDLP is now a native app (Tauri)**: a real window of its own instead of a browser window, installable on Windows (`MellowDLP-2.16.0-windows-app-setup.exe`) and Linux (AppImage, `.deb` and `.rpm` for Fedora). It lives in the tray, keeps downloading and syncing every day with the window closed, uses the desktop's own file and folder dialogs, takes dropped links and files, has a shortcut that downloads the link on your clipboard, opens `mellowdlp://` links, and uses far less memory than a browser window. The normal installer and portable builds are still published, and update themselves as before; the native app is updated by hand for now.
 - **Your theme's own start screen**: the app's window shows a plain background while it starts, then the theme's own start screen plays once (in Tactical, a calm three-second boot sequence: the console powers on, Mellow's operator file prints in slowly, the gauge and ring draw themselves, and the start-up checks tick through before the app opens).
