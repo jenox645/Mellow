@@ -288,6 +288,36 @@ def test_merged_download_reports_item_done_once():
     assert [e['status'] for e in events].count('processing') == 3
 
 
+def test_the_hook_sends_a_few_progress_events_a_second(monkeypatch):
+    """yt-dlp calls the hook for every block (350 a second on a fast DASH
+    download): the page gets a file's first and last block and at most one
+    event every PROGRESS_EVENT_MIN_SECS in between (#145). The speed average
+    still sees every block."""
+    clock = [100.0]
+    monkeypatch.setattr(downloader.time, 'monotonic', lambda: clock[0])
+    events = []
+    tracker = {'samples': [], 't0': 0, 'item_t0': 0, 'item_sample_start': 0, 'items': {}}
+    hook = downloader._make_progress_hook(
+        events.append, None, tracker, threading.Event(), threading.Event(), save_sidecar=False)
+
+    def block(name, done, total=1000, speed=50):
+        hook({'status': 'downloading', 'filename': f'/x/{name}', 'downloaded_bytes': done,
+              'total_bytes': total, 'speed': speed, 'info_dict': {'title': 'T'}})
+
+    for done in range(10, 1000, 10):            # 99 blocks in no time: only the first goes out
+        block('T.f137.mp4', done)
+    assert [e['downloaded'] for e in events] == [10]
+    clock[0] += downloader.PROGRESS_EVENT_MIN_SECS
+    block('T.f137.mp4', 995)                    # the interval has passed
+    block('T.f137.mp4', 1000)                   # the file's last block
+    block('T.f140.m4a', 5, total=100)           # the next file's first block
+    assert [(e['filename'], e['downloaded'], e['pct']) for e in events] == [
+        ('T.f137.mp4', 10, 1.0), ('T.f137.mp4', 995, 99.5),
+        ('T.f137.mp4', 1000, 100.0), ('T.f140.m4a', 5, 5.0)]
+    assert events[0]['current_item_title'] == 'T' and events[0]['speed'] == 50
+    assert len(tracker['samples']) == 102
+
+
 def test_hook_leaves_the_thumbnail_to_ytdlp_when_embedding():
     now = time.monotonic()
     tracker = {'samples': [], 't0': now, 'item_t0': now, 'item_sample_start': 0, 'items': {}}
