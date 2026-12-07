@@ -238,6 +238,34 @@ def test_tactical_index_dialogs_work_beside_an_open_bay(page, downloads, isolate
     expect(page.locator(".modal-box")).to_have_count(0)
 
 
+def test_a_new_window_opens_on_the_saved_themes_start_screen(browser, app_url, downloads):
+    """The desktop app's window has nothing in its storage (each run serves on a new port, a new origin)
+    and draws no start screen of its own: /launch remembers the saved theme, so the page's first paint is
+    already Tactical and its loading screen is Tactical's, never Classic's first."""
+    from mellow import config, session
+    expect = pytest.importorskip("playwright.sync_api").expect
+    config.update_config(lambda c: c.update(ui_theme="tactical"))
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.add_init_script("""
+        document.addEventListener('DOMContentLoaded', () => {
+          if (location.pathname !== '/') return;
+          window.__firstTheme = document.documentElement.dataset.theme;
+          window.__classicSplash = false;
+          new MutationObserver(() => { if (document.querySelector('.loading-screen')) window.__classicSplash = true; })
+            .observe(document.documentElement, { childList: true, subtree: true });
+        });""")
+    page = context.new_page()
+    try:
+        page.goto(f"{app_url}/launch?t={session.launch_token()}")
+        page.locator(".tsp").wait_for()
+        assert page.evaluate("window.__firstTheme") == "tactical"
+        page.locator(".tac-tab.on").wait_for(timeout=15000)
+        assert page.evaluate("window.__classicSplash") is False
+        expect(page.locator("html")).to_have_attribute("data-theme", "tactical")
+    finally:
+        context.close()
+
+
 def test_tactical_start_screen_reads_the_real_boot_then_opens(page, downloads):
     """The start screen (gui/themes/tactical/splash.jsx) on Playwright's clock: its log is the server's
     own answer (this version, ffmpeg, yt-dlp, the database), every row ticks in, the bar fills one segment
