@@ -8,6 +8,10 @@ Each release is a `## X.Y.Z` heading followed by `- **Title**: what it does`
 lines. A pull request that raises `APP_VERSION` adds its section here: CI
 fails without one.
 
+## 2.16.0
+- **MellowDLP is now a native app (Tauri)**: a real window of its own instead of a browser window, installable on Windows (`MellowDLP-2.16.0-windows-app-setup.exe`) and Linux (AppImage, `.deb` and `.rpm` for Fedora). It lives in the tray, keeps downloading and syncing every day with the window closed, uses the desktop's own file and folder dialogs, takes dropped links and files, has a shortcut that downloads the link on your clipboard, opens `mellowdlp://` links, and uses far less memory than a browser window. The normal installer and portable builds are still published, and update themselves as before; the native app is updated by hand for now.
+- **Your theme's own start screen**: the app's window shows a plain background while it starts, then the theme's own start screen plays once (in Tactical, a calm three-second boot sequence: the console powers on, Mellow's operator file prints in slowly, the gauge and ring draw themselves, and the start-up checks tick through before the app opens).
+- **Mellow's face on everything**: the tray, the title bar and the taskbar use Mellow's sheep badge.
 ## 2.15.1
 - **A new start screen for Tactical**: the console powers on, Mellow's operator file prints in, and its lines tick through the real start-up (backend, ffmpeg, yt-dlp, JavaScript runtime, library). Every theme's start screen now ends after its minimum time instead of restarting when the app redraws.
 - **Thumbnails show up faster**: the Vault keeps small cached copies of covers and frames, and ffmpeg makes the missing ones in the background (what's on screen first) instead of making the page wait.
