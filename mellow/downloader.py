@@ -496,6 +496,119 @@ def _build_postprocessors(opts: dict, *, embed_subs: bool = False,
     return pps
 
 
+# Set on a merged item's info by _MergerPP when the merge also wrote what
+# FFmpegMetadata adds; _MetadataPP then has nothing left to do
+_METADATA_MERGED = "__mellow_metadata_merged"
+
+
+class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
+    """FFmpegMetadata (title, artist, date… and chapters) that a merge can do
+    instead: one ffmpeg pass writes the merged file with its metadata (#179).
+
+    Separately, merging and then adding metadata each rewrote the whole file,
+    the second twice over (a copy, then `-movflags +faststart` moving the index
+    to the front): 3 full writes of a 2 GB video where 1 does.
+    """
+
+    @classmethod
+    def replacing(cls, ydl: yt_dlp.YoutubeDL) -> bool:
+        """Swap the FFmpegMetadata that `postprocessors` set up for this one."""
+        pps = ydl._pps["post_process"]
+        for i, pp in enumerate(pps):
+            if type(pp) is yt_dlp.postprocessor.FFmpegMetadataPP:
+                pps[i] = cls(ydl, add_metadata=pp._add_metadata, add_chapters=pp._add_chapters,
+                             add_infojson=pp._add_infojson)
+                return True
+        return False
+
+    def run(self, info: dict) -> tuple[list, dict]:
+        if info.pop(_METADATA_MERGED, False):
+            self.to_screen(f'Metadata already added while merging "{info["filepath"]}"')
+            return [], info
+        return super().run(info)
+
+    def merge_options(self, info: dict, files: list[str]) -> tuple[list[str], str | None] | None:
+        """(the ffmpeg options this step would add, its chapters file or None)
+        for a merge of `files`, or None when it has to run on its own."""
+        pps = self._downloader._pps["post_process"]
+        if any(isinstance(pp, yt_dlp.postprocessor.ModifyChaptersPP) for pp in pps[:pps.index(self)]):
+            return None   # SponsorBlock cuts the merged file and moves the chapters first
+        if info.get("ext") in ("mkv", "mka") and (self._add_infojson is True or info.get("infojson_filename")):
+            return None   # an info.json attachment: its stream numbers are the merged file's
+        chapters = info.get("chapters") if self._add_chapters else None
+        if chapters and not chapters[-1].get("end_time"):
+            return None   # its end is the merged file's length
+        options: list[str] = []
+        meta_file = None
+        if chapters:
+            meta_file = yt_dlp.utils.replace_extension(info["filepath"], "meta")
+            for opt in self._get_chapter_opts(chapters, meta_file):
+                if tuple(opt) != ("-map_metadata", "1"):
+                    _remove_quietly(meta_file)
+                    return None   # not what this was written for (another yt-dlp)
+                # The chapters file comes after the merged streams
+                options += ["-map_metadata", str(len(files))]
+        if self._add_metadata:
+            for opt in self._get_metadata_opts(info):
+                options += list(opt)
+        return options, meta_file
+
+
+class _MergerPP(yt_dlp.postprocessor.FFmpegMergerPP):
+    """FFmpegMerger that also adds the metadata, when _MetadataPP runs later
+    for this download (_run_ydl attaches it); else yt-dlp's own merge."""
+
+    def run(self, info: dict):
+        meta = next((pp for pp in getattr(self._downloader, "_pps", {}).get("post_process", [])
+                     if isinstance(pp, _MetadataPP)), None)
+        files = info.get("__files_to_merge") or []
+        folded = None
+        if meta is not None and files:
+            try:
+                folded = meta.merge_options(info, files)
+            except Exception as exc:
+                log.debug(f"metadata left to its own step: {exc}")
+        if folded is None:
+            return super().run(info)
+        options, meta_file = folded
+        add_args = self.run_ffmpeg_multiple_files
+
+        def with_metadata(input_paths, out_path, opts, **kwargs):
+            return add_args([*input_paths, *([meta_file] if meta_file else [])], out_path,
+                            [*opts, *options], **kwargs)
+        self.run_ffmpeg_multiple_files = with_metadata
+        try:
+            result = super().run(info)
+        finally:
+            del self.run_ffmpeg_multiple_files
+            if meta_file:
+                _remove_quietly(meta_file)
+        result[1][_METADATA_MERGED] = True
+        return result
+
+
+def _remove_quietly(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _install_merger() -> None:
+    """yt-dlp makes its merger (FFmpegMergerPP(self)) by name in YoutubeDL.py:
+    point that name at _MergerPP, which is yt-dlp's own merge unless the run
+    has a _MetadataPP. Like ffmpeg_watch.install, once, at import."""
+    import sys
+    module = sys.modules.get("yt_dlp.YoutubeDL")
+    if module is not None and getattr(module, "FFmpegMergerPP", None) is yt_dlp.postprocessor.FFmpegMergerPP:
+        module.FFmpegMergerPP = _MergerPP
+    elif not (module is not None and getattr(module, "FFmpegMergerPP", None) is _MergerPP):
+        log.warning("yt-dlp's merger wasn't found: metadata is added in a pass of its own")
+
+
+_install_merger()
+
+
 class _EmbedThumbnailBestEffort(yt_dlp.postprocessor.EmbedThumbnailPP):
     """Cover art is a nicety: a container that can't hold one (webm, wav) or a
     missing mutagen (opus/flac) must not turn a finished download into an error."""
@@ -1377,6 +1490,8 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
                 log.warning("normalize_audio: no audio extraction step to attach to")
         else:
             _ExtractAudioWhole.replacing(ydl)
+        # The merge adds the metadata too (_MergerPP): one pass over the file, not two
+        _MetadataPP.replacing(ydl)
         if tag_music:
             # Album, track and artist for FFmpegMetadata, decided per item
             ydl.add_post_processor(music_tags.MusicTagsPP(ydl), when="pre_process")
