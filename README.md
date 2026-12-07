@@ -117,15 +117,25 @@ No account, no telemetry: your history stays on your computer. Every release is 
 
 Get the newest release from the [Releases page](https://github.com/jenox645/Mellow/releases/latest):
 
+**The native app** (from 2.16.0): a window of its own, in the tray, with the desktop's own dialogs ([more](#the-native-app)).
+
 | File | For |
 |---|---|
-| `MellowDLP-X.Y.Z-windows-setup.exe` | Windows installer: Start menu entry, uninstaller. **Recommended on Windows** |
+| `MellowDLP-X.Y.Z-windows-app-setup.exe` | **Windows**: the native app, with an installer (Start menu entry, uninstaller) |
+| `MellowDLP-X.Y.Z-app-x86_64.AppImage` | **Linux, any distro**: the native app. `chmod +x` it and run it (on Fedora, `sudo dnf install fuse-libs` first; on Ubuntu 22.04+, `libfuse2`) |
+| `MellowDLP-X.Y.Z-linux-x86_64.rpm` | **Fedora and friends**: the native app, `sudo dnf install ./MellowDLP-*.rpm` |
+| `MellowDLP-X.Y.Z-linux-amd64.deb` | **Debian and Ubuntu**: the native app, `sudo apt install ./MellowDLP-*.deb` |
+
+**The classic builds** (the same app in a Chrome, Edge, Brave or Chromium window) are still published, and update themselves from inside the app:
+
+| File | For |
+|---|---|
+| `MellowDLP-X.Y.Z-windows-setup.exe` | Windows installer: Start menu entry, uninstaller |
 | `MellowDLP-X.Y.Z-windows-portable.exe` | Windows, no install: one exe you keep anywhere |
 | `MellowDLP-X.Y.Z-x86_64.AppImage` | Linux, any distro: `chmod +x` it and run it |
 | `MellowDLP-X.Y.Z-linux-x86_64` | Linux, a plain binary |
-| `SHA256SUMS.txt` | Checksums of the files above |
 
-You only download once: every copy updates itself from inside the app ([more](#staying-up-to-date)).
+`SHA256SUMS.txt` has the checksums of every file.
 
 **Windows says "Windows protected your PC"?** The exe isn't code-signed, and SmartScreen warns about unsigned downloads it hasn't seen many times. Click **More info → Run anyway**.
 
@@ -147,7 +157,11 @@ gh attestation verify MellowDLP-2.10.1-windows-setup.exe --repo jenox645/Mellow
 Updates installed by the app check their checksums themselves and don't trigger the SmartScreen warning.
 </details>
 
-The window is a Chrome, Edge, Brave or Chromium app window (Windows always has Edge). A Linux system with none of them opens MellowDLP in your default browser instead.
+### The native app
+
+The native app is a real window of its own, not a browser window: it sits in the **tray** and keeps downloading and syncing (daily, if you like) with the window closed, uses your desktop's own file and folder dialogs, takes links and files dropped on it, has a shortcut that downloads the link on your clipboard, opens `mellowdlp://` links, and uses much less memory. It needs **WebView2** on Windows (already there on Windows 10/11) and **WebKitGTK** on Linux (the `.deb` and `.rpm` pull it in; the AppImage carries what it needs). Settings, history and your library are shared with the classic build, so you can switch between them.
+
+The classic build's window is a Chrome, Edge, Brave or Chromium app window (Windows always has Edge). A Linux system with none of them opens it in your default browser instead.
 
 ---
 
@@ -204,7 +218,8 @@ Without ffmpeg the app still works, with limits it tells you about: audio stays 
 
 ## Staying up to date
 
-- **MellowDLP** looks for a new release at launch and every 6 hours, and keeps an **UPDATE** button in the status bar. One click downloads it, checks it against the release's checksums, installs it and restarts; downloads that were running are offered again afterwards. This works for the installer, the portable exe (including one you built with SETUP.bat), the AppImage and the Linux binary. A copy that can't replace itself (say, installed system-wide) says why and links the release page.
+- **MellowDLP** (the classic builds) looks for a new release at launch and every 6 hours, and keeps an **UPDATE** button in the status bar. One click downloads it, checks it against the release's checksums, installs it and restarts; downloads that were running are offered again afterwards. This works for the installer, the portable exe (including one you built with SETUP.bat), the AppImage and the Linux binary. A copy that can't replace itself (say, installed system-wide) says why and links the release page.
+- **The native app** is updated by installing the new release over it for now; its own one-click updater is coming.
 - **What's new**: after an update the app shows that release's notes once. Config → WHAT'S NEW lists every release ([CHANGELOG.md](CHANGELOG.md)).
 - **yt-dlp** changes as often as the sites do. Config → yt-dlp Version → UPDATE downloads yt-dlp's official release (checksum-verified) and uses it from the next start, in the installed app too.
 
@@ -267,7 +282,7 @@ Downloads go to `Downloads/MellowDLP` unless you choose another folder. Uninstal
 
 ## Build it yourself
 
-Windows: run `SETUP.bat`. Linux: `bash setup.sh`. Both need Python 3.12+ and Node.js 20+. [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) has the details, how to run the tests, how the code is organized, and how a release is made.
+Windows: run `SETUP.bat`. Linux: `bash setup.sh`. Both need Python 3.12+ and Node.js 20+. The native app: `python build_setup.py --tauri` (also needs Rust; Linux needs the WebKitGTK development packages). [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) has the details, how to run the tests, how the code is organized, and how a release is made.
 
 ---
 
