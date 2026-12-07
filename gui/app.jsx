@@ -7,7 +7,7 @@
 'use strict';
 
 import { API } from './lib/api.js';
-import { applyTheme, takeShellSplash } from './lib/util.js';
+import { applyTheme } from './lib/util.js';
 import {
   CLIPBOARD_URL_RE,
   NOTIF_ACTION_TIMEOUT_MS,
@@ -89,8 +89,9 @@ function PageSlot({ host }) {
 }
 
 function App() {
-  // The desktop app's splash already was the loading screen: no second one
-  const [loading, setLoading] = React.useState(() => !takeShellSplash());
+  // The theme's loading screen is the one start screen, in the desktop app too (its window
+  // only shows the theme's background while the backend starts: src-tauri/src/theme.rs)
+  const [loading, setLoading] = React.useState(true);
   const [page, setPage] = React.useState('feed');
   const pageHost = React.useMemo(() => {
     const el = document.createElement('div');

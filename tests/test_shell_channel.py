@@ -356,12 +356,35 @@ def test_the_shell_gets_the_global_shortcut(channel):
     assert shell.state({"jobs": []}, paused=False)["global_shortcut"] == "Ctrl+Alt+M"
 
 
-def test_the_shells_splash_hands_over_without_a_second_loading_screen(anon_client):
+def test_the_window_opens_in_the_saved_themes_colour_and_plays_its_loading_screen(anon_client):
+    """The desktop app draws no start screen of its own: its window is the saved theme's
+    background (theme.rs) until the page plays that theme's loading screen, the one start screen."""
     from mellow import session
     session.start_instance(5123, publish=False)
+    for theme, background in (("tactical", "#0D0E10"), ("classic-light", "#ECEEF1"), (None, "#07090F")):
+        update_config(lambda c, t=theme: c.update(ui_theme=t) if t else c.pop("ui_theme", None))
+        page = anon_client.get("/launch?t=" + session.launch_token()).get_data(as_text=True)
+        assert f"background:{background}" in page
+        # Remembered for index.html's early script (a new port is a new origin, with nothing in it)
+        assert f'localStorage.setItem("mellow-theme", "{theme or "classic"}")' in page
+        assert "mellow-splash-done" not in page
+    # An old flag changes nothing: no handover, the page plays its own loading screen
     page = anon_client.get("/launch?t=" + session.launch_token() + "&splash=1").get_data(as_text=True)
-    assert 'sessionStorage.setItem("mellow-splash-done", "1")' in page
-    plain = anon_client.get("/launch?t=" + session.launch_token()).get_data(as_text=True)
-    assert "mellow-splash-done" not in plain
-    # Classic's background on both: nothing flashes white between the splash and the app
-    assert "background:#07090F" in page and "background:#07090F" in plain
+    assert "mellow-splash-done" not in page
+
+
+def test_the_theme_backgrounds_agree_everywhere():
+    """constants.UI_THEME_BACKGROUNDS, the shell's table (src-tauri/src/theme.rs) and each theme's --bg."""
+    import re
+    from pathlib import Path
+
+    from mellow.constants import UI_THEME_BACKGROUNDS, UI_THEMES
+    root = Path(__file__).resolve().parent.parent
+    assert set(UI_THEME_BACKGROUNDS) == set(UI_THEMES)
+    css = {"classic": (root / "gui" / "index.html").read_text(encoding="utf-8")}
+    css.update({t: (root / "gui" / "themes" / f"{t}.css").read_text(encoding="utf-8") for t in UI_THEMES if t != "classic"})
+    rust = (root / "src-tauri" / "src" / "theme.rs").read_text(encoding="utf-8")
+    for theme, background in UI_THEME_BACKGROUNDS.items():
+        assert re.search(r"--bg:\s*" + background + r"(?![0-9A-F])", css[theme], re.I), theme
+        r, g, b = (background[i:i + 2].upper() for i in (1, 3, 5))
+        assert f'("{theme}", (0x{r}, 0x{g}, 0x{b}),' in rust, theme

@@ -4,82 +4,42 @@
 <meta charset="utf-8">
 <title>MellowDLP</title>
 <style>
-  /* Classic's LoadingScreen (gui/components/loading.jsx + gui/index.html), drawn by the
-     shell while the backend starts. Its mascots and fonts are the app's own, copied here
-     by build_setup.py. The page doesn't play its own afterwards (/launch?splash=1). */
-  @font-face { font-family: 'Oxanium'; src: url('fonts/oxanium-latin.woff2') format('woff2'); font-weight: 200 800; }
-  @font-face { font-family: 'Share Tech Mono'; src: url('fonts/sharetechmono-latin.woff2') format('woff2'); }
-  html, body { margin: 0; height: 100%; background: #07090F; overflow: hidden; user-select: none; }
-  /* The window has no frame on Windows: the whole splash drags it */
+  /* What the window shows while the backend starts: nothing. The window's background is the
+     saved theme's (src-tauri/src/theme.rs), and the page's own LoadingScreen, the theme's,
+     is the one start screen. Only a failure shows here: its text and the window's buttons. */
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
+    font-family: system-ui, sans-serif; color: #D8ECF5; }
+  html.light body { color: #1A2230; }
+  /* The window has no frame on Windows: the whole page drags it */
   body { -webkit-app-region: drag; app-region: drag; }
-  .loading-screen { position: fixed; inset: 0; background: #07090F; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 20px; }
-  .loading-mascot { width: 280px; height: auto; color: #00D8FF; animation: mascot-float 3.5s ease-in-out infinite; }
-  .loading-mascot svg { display: block; width: 100%; height: auto; }
-  .loading-title { font-family: 'Oxanium', sans-serif; font-size: 22px; font-weight: 700; color: #00D8FF;
-    letter-spacing: 0.12em; text-shadow: 0 0 12px rgba(0, 216, 255, 0.3); min-height: 30px; }
-  .loading-title .cursor { opacity: 0.5; animation: pulse 1s infinite; }
-  .loading-sub { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: #8AABB8; letter-spacing: 0.2em;
-    text-transform: uppercase; }
-  .loading-sub.error { color: #ff6b6b; text-transform: none; letter-spacing: 0.02em; max-width: 560px;
-    text-align: center; white-space: pre-wrap; }
-  .loading-bar { width: 260px; height: 2px; background: #162035; overflow: hidden; }
-  .loading-bar-fill { height: 100%; background: #00D8FF; animation: loading-fill 4.5s ease-in-out infinite; }
-  @keyframes loading-fill { 0% { width: 0; margin-left: 0; } 50% { width: 80%; margin-left: 10%; } 100% { width: 0; margin-left: 100%; } }
-  @keyframes mascot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-  /* Window buttons (the window's, not the loading screen's): links the shell catches */
-  .bar { position: fixed; top: 0; right: 0; display: flex; z-index: 1; }
+  .failed { display: none; }
+  body.error .failed { display: flex; }
+  .message { position: fixed; inset: 0; align-items: center; justify-content: center; padding: 48px;
+    font-size: 13px; line-height: 1.5; white-space: pre-wrap; text-align: center; }
+  .bar { position: fixed; top: 0; right: 0; z-index: 1; }
   .bar a { -webkit-app-region: no-drag; app-region: no-drag; width: 46px; height: 32px; display: flex;
-    align-items: center; justify-content: center; color: #709DB1; }
-  .bar a:hover { background: rgba(0, 216, 255, 0.10); color: #D8ECF5; }
-  .bar a.close:hover { background: #E5484D; color: #D8ECF5; }
-  @media (prefers-reduced-motion: reduce) { .loading-mascot, .loading-bar-fill, .loading-title .cursor { animation: none; } }
+    align-items: center; justify-content: center; color: inherit; opacity: 0.75; }
+  .bar a:hover { opacity: 1; background: rgba(128, 128, 128, 0.18); }
+  .bar a.close:hover { background: #E5484D; color: #FFFFFF; }
 </style>
 </head>
 <body>
-<div class="bar">
+<div class="bar failed">
   <a href="/__window/minimize" title="Minimize"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5.5h10" stroke="currentColor"/></svg></a>
   <a class="close" href="/__window/close" title="Close"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor"/></svg></a>
 </div>
-<div class="loading-screen">
-  <div id="mascot" class="loading-mascot"></div>
-  <div class="loading-title"><span id="typed"></span><span class="cursor">_</span></div>
-  <div class="loading-sub" id="sub">MELLOW // DATA LAKE COMMANDER</div>
-  <div class="loading-bar"><div class="loading-bar-fill"></div></div>
-</div>
-<script src="mascots.js"></script>
+<div class="message failed" id="message"></div>
 <script>
-  (function () {
-    // The same pool as loading.jsx
-    var pool = ['MASCOT_DJ', 'MASCOT_VIBING', 'MASCOT_CHILLING', 'MASCOT_TIRED', 'MASCOT_COMFY', 'MASCOT_SUCCESS',
-      'MASCOT_TROUBLESHOOTING', 'MASCOT_VICTORY'].map(function (n) { return window[n]; }).filter(Boolean);
-    var art = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-    var holder = document.getElementById('mascot');
-    if (art && /^\s*<(\?xml|svg)/i.test(art)) {
-      holder.innerHTML = art.replace(/^<\?xml[^?]*\?>\s*/i, '');
-      holder.style.filter = 'drop-shadow(0 0 24px rgba(0, 216, 255, 0.35))';
-    } else if (art) {
-      var img = document.createElement('img');
-      img.src = art;
-      img.alt = '';
-      img.className = 'loading-mascot';
-      img.style.filter = 'sepia(1) saturate(6.7) hue-rotate(151deg) brightness(0.87) drop-shadow(0 0 24px rgba(0, 216, 255, 0.35))';
-      img.style.mixBlendMode = 'screen';
-      holder.replaceWith(img);
-    }
-    var target = 'WELCOME, ADMINISTRATOR', i = 0, typed = document.getElementById('typed');
-    var timer = setInterval(function () {
-      typed.textContent = target.slice(0, ++i);
-      if (i >= target.length) clearInterval(timer);
-    }, 60);
-    var sub = document.getElementById('sub');
-    window.mellowSplashVersion = function (v) { if (!sub.classList.contains('error')) sub.textContent = 'MELLOW // DATA LAKE COMMANDER v' + v; };
-    window.mellowShellError = function (text) {
-      sub.className = 'loading-sub error';
-      sub.textContent = text;
-    };
-  })();
+  // The shell (main.rs) hands over the theme's colours once the page has loaded…
+  window.mellowStartColours = function (background, light) {
+    document.documentElement.style.background = background;
+    document.documentElement.classList.toggle('light', !!light);
+  };
+  // …and, when the backend can't start, what went wrong
+  window.mellowShellError = function (text) {
+    document.getElementById('message').textContent = text;
+    document.body.classList.add('error');
+  };
 </script>
 </body>
 </html>
