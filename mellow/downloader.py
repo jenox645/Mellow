@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import copy
 import glob
+import json
 import logging
 import os
 import re
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable
 
@@ -17,6 +20,8 @@ from . import analytics, errors, ffmpeg_locate, ffmpeg_watch, js_runtime, music_
 from .constants import (
     ANALYSIS_CANCELLED_KEEP,
     ANALYSIS_ID_MAX_LEN,
+    ANALYSIS_REUSE_KEEP,
+    ANALYSIS_REUSE_SECS,
     AUDIO_FORMATS,
     CLIP_SHORT_TOLERANCE_FRAC,
     CLIP_SHORT_TOLERANCE_SECS,
@@ -30,6 +35,7 @@ from .constants import (
     NAME_SUFFIX_RESERVE,
     OWN_FILE_SLACK_SECS,
     PAUSE_POLL_SECS,
+    PROGRESS_EVENT_MIN_SECS,
     SEARCH_QUERY_MAX_LEN,
     SEARCH_RESULTS,
     SOCKET_TIMEOUT_SECS,
@@ -193,6 +199,21 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
                         cancel_event: threading.Event, pause_event: threading.Event,
                         save_sidecar: bool = True, rate_limit: float | None = None) -> Callable:
     received = throttle.ByteCounter()
+    # The last `downloading` event sent: when, and for which file
+    sent: dict[str, Any] = {"at": None, "file": None}
+
+    def due(filename: str, downloaded: int, total: int) -> bool:
+        """Whether this block's progress goes to the page: a file's first and
+        last block always do, the rest at most every PROGRESS_EVENT_MIN_SECS.
+        yt-dlp calls the hook for every block it reads (fragment threads too);
+        the page can show a few a second, and each one is an SSE message, a
+        reducer pass and a redraw there."""
+        now = time.monotonic()
+        if (filename != sent["file"] or sent["at"] is None or (total and downloaded >= total)
+                or now - sent["at"] >= PROGRESS_EVENT_MIN_SECS):
+            sent.update(at=now, file=filename)
+            return True
+        return False
 
     def hook(d: dict) -> None:
         status = d.get("status")
@@ -213,28 +234,24 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
             raise yt_dlp.utils.DownloadCancelled()
         if status == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
-            downloaded = d.get("downloaded_bytes", 0)
-            pct = round((downloaded / total * 100) if total else 0, 1)
+            downloaded = d.get("downloaded_bytes") or 0
             speed = d.get("speed") or 0
-            eta = d.get("eta") or 0
-            filename = Path(d.get("filename", "")).name
-            info_dict = d.get("info_dict") or {}
-            current_title = info_dict.get("title") or Path(d.get("filename", "")).stem
-            current_thumb = info_dict.get("thumbnail")
             if speed:
                 speed_tracker["samples"].append(speed)
-            progress_cb({
-                "status": "downloading",
-                "pct": pct,
-                "downloaded": downloaded,
-                "total": total,
-                "speed": speed,
-                "eta": eta,
-                "filename": filename,
-                "library_id": library_id,
-                "current_item_title": current_title,
-                "current_item_thumb": current_thumb,
-            })
+            if due(d.get("filename", ""), downloaded, total):
+                info_dict = d.get("info_dict") or {}
+                progress_cb({
+                    "status": "downloading",
+                    "pct": round((downloaded / total * 100) if total else 0, 1),
+                    "downloaded": downloaded,
+                    "total": total,
+                    "speed": speed,
+                    "eta": d.get("eta") or 0,
+                    "filename": Path(d.get("filename", "")).name,
+                    "library_id": library_id,
+                    "current_item_title": info_dict.get("title") or Path(d.get("filename", "")).stem,
+                    "current_item_thumb": info_dict.get("thumbnail"),
+                })
             if rate_limit:
                 # Every download's bytes count against the one limit
                 throttle.limiter.take(received.new_bytes(d.get("filename", ""), d.get("downloaded_bytes")),
@@ -1343,8 +1360,13 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
              speed_tracker: dict, logger: _GeoBlockLogger | None,
              tag_music: bool = False, record_item: Callable[[dict], None] | None = None,
              current_item: dict | None = None,
-             own_since: float | None = None) -> dict | None:
-    """Run yt-dlp for one download; raises DownloadError when nothing could be had."""
+             own_since: float | None = None,
+             analysed_info: tuple[dict, list] | None = None) -> dict | None:
+    """Run yt-dlp for one download; raises DownloadError when nothing could be had.
+
+    analysed_info: (what ANALYZE extracted, its cookies) to start from instead of
+    extracting the video again (Analysed.take).
+    """
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         if current_item is not None:
             ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
@@ -1368,7 +1390,10 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
             ydl.add_post_processor(
                 _EmbedThumbnailBestEffort(ydl, already_have_thumbnail=True),
                 when="post_process")
-        info = ydl.extract_info(url, download=True)
+        if analysed_info is not None:
+            info = _download_analysed(ydl, *analysed_info)
+        else:
+            info = ydl.extract_info(url, download=True)
         if (getattr(ydl, "_download_retcode", 0) and not speed_tracker.get("finished")
                 and not (logger and logger.skipped)):
             # ignoreerrors swallowed every failure (dead or private playlist,
@@ -1514,10 +1539,27 @@ def _download_video(
         # yt-dlp's ffmpeg (a clip, a merge, a conversion) stops on CANCEL too
         with ffmpeg_watch.watching(cancel_event, _make_ffmpeg_progress(
                 progress_cb, library_id, speed_tracker, current_item), pause_event):
-            info = _run_ydl(url, ydl_opts, normalize_audio=normalize_audio, embed_thumb=embed_thumb,
-                            speed_tracker=speed_tracker, logger=logger, tag_music=tag_music,
-                            record_item=_record_item, current_item=current_item,
-                            own_since=own_files_since(opts))
+            run = partial(_run_ydl, url, ydl_opts, normalize_audio=normalize_audio,
+                          embed_thumb=embed_thumb, speed_tracker=speed_tracker, logger=logger,
+                          tag_music=tag_music, record_item=_record_item, current_item=current_item,
+                          own_since=own_files_since(opts))
+            # ANALYZE already extracted this video: no second extraction (#179).
+            # Not with ignoreerrors (a vault folder's archive run): the logger
+            # would report a first try's stale link as a failed item
+            reused = (None if _is_playlist_like(opts, url) or ydl_opts.get("ignoreerrors")
+                      else analysed.take(url, ydl_opts))
+            try:
+                info = run(analysed_info=reused)
+            except Exception as exc:
+                if (reused is None or cancel_event.is_set() or speed_tracker.get("finished")
+                        or isinstance(exc, yt_dlp.utils.DownloadCancelled)):
+                    raise
+                # Its links went stale (a site whose links last minutes) or it
+                # didn't suit this download: as it always was, from the URL
+                log.info(f"the analysed video didn't download ({errors.printable(str(exc))}); "
+                         f"extracting it again")
+                analysed.forget(url, ydl_opts)
+                info = run()
         saved = _saved_file(info)
         if "download_ranges" in ydl_opts and saved["path"] and Path(saved["path"]).is_file() \
                 and saved["size"] < EMPTY_CLIP_MAX_BYTES:
@@ -1780,13 +1822,23 @@ def _stoppable(ydl: yt_dlp.YoutubeDL, stop: threading.Event | None) -> None:
     ydl.urlopen = checked
 
 
-def _extract(ydl: yt_dlp.YoutubeDL, url: str, stop: threading.Event | None) -> dict | None:
-    """ydl.extract_info(url) without downloading, stopped by `stop` (AnalysisStoppedError)."""
+def _extract(ydl: yt_dlp.YoutubeDL, url: str, stop: threading.Event | None,
+             keep: bool = False) -> dict | None:
+    """ydl.extract_info(url) without downloading, stopped by `stop` (AnalysisStoppedError).
+
+    keep: a single video's extraction is also kept for its DOWNLOAD (`analysed`).
+    """
     if stop is not None and stop.is_set():
         raise AnalysisStoppedError()
     _stoppable(ydl, stop)
     try:
-        info = ydl.extract_info(url, download=False)
+        if keep:
+            info = ydl.extract_info(url, download=False, process=False)
+            if info is not None:
+                analysed.put(url, ydl.params, info, ydl.cookiejar)
+                info = ydl.process_ie_result(info, download=False)
+        else:
+            info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadCancelled:
         if stop is not None and stop.is_set():
             raise AnalysisStoppedError() from None
@@ -1794,6 +1846,107 @@ def _extract(ydl: yt_dlp.YoutubeDL, url: str, stop: threading.Event | None) -> d
     if stop is not None and stop.is_set():
         raise AnalysisStoppedError()
     return info
+
+
+def _request_key(params: dict) -> str:
+    """The yt-dlp options an extraction depends on (cookies, network, JS
+    runtimes), as one string: an analysis is reused only by a download that
+    asks with the same ones. A cookie file counts with its size and time."""
+    key = {k: params.get(k) for k in ("cookiesfrombrowser", "cookiefile", "proxy",
+                                      "source_address", "socket_timeout", "js_runtimes")}
+    if params.get("cookiefile"):
+        try:
+            st = os.stat(params["cookiefile"])
+            key["cookiefile_stat"] = (st.st_size, st.st_mtime_ns)
+        except OSError:
+            key["cookiefile_stat"] = None
+    return json.dumps(key, sort_keys=True, default=str)
+
+
+def _reusable(info: dict) -> bool:
+    """A single video with its formats, not live (a live stream's links and
+    fragments change as it goes; a playlist's items are extracted one by one)."""
+    return (isinstance(info, dict) and info.get("_type", "video") == "video"
+            and bool(info.get("formats") or info.get("url"))
+            and not info.get("is_live")
+            and info.get("live_status") not in ("is_live", "is_upcoming", "post_live"))
+
+
+class Analysed:
+    """What ANALYZE extracted, for that video's DOWNLOAD to start from (#179).
+
+    DOWNLOAD used to extract the video a second time: the same requests, and on
+    YouTube the player's JavaScript challenge solved again, seconds before the
+    first byte. A video's extraction (before format selection, which is the
+    download's own) is kept for ANALYSIS_REUSE_SECS, keyed by its URL and the
+    request options (_request_key), with the cookies the site set while it was
+    read. Each download gets its own copy. A download that fails with it before
+    any file finished extracts again from the URL (_download_video), and that
+    entry is forgotten.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._items: OrderedDict[tuple[str, str], tuple[float, dict, list]] = OrderedDict()
+
+    def put(self, url: str, params: dict, info: dict, cookiejar: Any = None) -> None:
+        if not _reusable(info):
+            return
+        try:
+            kept = copy.deepcopy(info)
+            cookies = list(cookiejar or [])
+        except Exception as exc:   # something in it can't be copied: extract again then
+            log.debug(f"analysis not kept for reuse: {exc}")
+            return
+        with self._lock:
+            key = (url, _request_key(params))
+            self._items.pop(key, None)
+            self._items[key] = (time.monotonic(), kept, cookies)
+            while len(self._items) > ANALYSIS_REUSE_KEEP:
+                self._items.popitem(last=False)
+
+    def take(self, url: str, params: dict) -> tuple[dict, list] | None:
+        """(a copy of the analysed info, its cookies), or None."""
+        key = (url, _request_key(params))
+        with self._lock:
+            item = self._items.get(key)
+            if item is None:
+                return None
+            if time.monotonic() - item[0] > ANALYSIS_REUSE_SECS:
+                del self._items[key]
+                return None
+            info, cookies = item[1], item[2]
+            try:
+                return copy.deepcopy(info), list(cookies)
+            except Exception:
+                del self._items[key]
+                return None
+
+    def forget(self, url: str, params: dict) -> None:
+        with self._lock:
+            self._items.pop((url, _request_key(params)), None)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
+
+analysed = Analysed()
+
+
+def _download_analysed(ydl: yt_dlp.YoutubeDL, info: dict, cookies: list) -> dict | None:
+    """Download from an analysed (not yet processed) info: what
+    ydl.extract_info(url, download=True) does once the extractor has answered."""
+    for cookie in cookies:
+        ydl.cookiejar.set_cookie(cookie)
+    try:
+        return ydl.process_ie_result(info, download=True)
+    except (yt_dlp.utils.DownloadCancelled, yt_dlp.utils.DownloadError):
+        raise
+    except yt_dlp.utils.ExtractorError as exc:
+        # As extract_info reports it (a format that isn't there, a geo block)
+        ydl.report_error(str(exc), exc.format_traceback())
+        raise
 
 
 def get_video_info(url: str, cookie_opts: dict | None = None, filename_template: str = "",
@@ -1809,7 +1962,7 @@ def get_video_info(url: str, cookie_opts: dict | None = None, filename_template:
         _apply_cookie_opts(ydl_opts, cookie_opts)
         _apply_network_opts(ydl_opts, cookie_opts)
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = _extract(ydl, url, stop)
+        info = _extract(ydl, url, stop, keep=True)
         if not info:
             return {}
         is_playlist = info.get("_type") == "playlist" or "entries" in info
