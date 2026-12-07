@@ -47,7 +47,7 @@ release** of today's app:
 | `MellowDLP-{v}-app-x86_64.AppImage` | Linux AppImage (the bridge may later publish it under the old name: the old updater's swap works) |
 | `MellowDLP-{v}-linux-amd64.deb` | Debian/Ubuntu (installed by hand) |
 | `MellowDLP-{v}-linux-x86_64.rpm` | Fedora (installed by hand) |
-| `latest.json` + one `.sig` per bundle | the Tauri updater (below; not yet) |
+| `latest.json` + the installer's and the AppImage's `.sig` | the Tauri updater (below) |
 
 **Done (step 2 of section 8):** `release.yml` builds and publishes the first four next to today's files
 (`constants.TAURI_ASSET_NAMES`; `tests/test_app_update.py` checks the workflow publishes exactly the old
@@ -76,8 +76,10 @@ AppImage users need nothing special. deb users install the new `.deb` (it replac
 
 ## 3. Self-update in the Tauri app: `tauri-plugin-updater`
 
-The bundle is one install (shell + backend), so it must update as one: the backend's own updater
-is already off in the bundle (#99: `MELLOW_SHELL=tauri` → release page).
+**Done** (the key is the owner's; the first release with it is the one after 2.16.0). The bundle is
+one install (shell + backend), so it updates as one: the backend's own updater never swaps its exe
+under the shell (`install_kind()` = `tauri`) and hands UPDATE to the shell (`src-tauri/src/update.rs`).
+A `.deb` / `.rpm` install is its package manager's (release page).
 
 - **Owner:** make the updater's key pair, once, on your own machine (in the repository folder, after
   `npm ci`):
@@ -93,17 +95,24 @@ is already off in the bundle (#99: `MELLOW_SHELL=tauri` → release page).
   - `TAURI_SIGNING_PRIVATE_KEY`: the private key file's whole content;
   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password.
 
-  Give the **public** key's content to the maestro (it isn't secret): it goes into
-  `tauri.bundle.conf.json` (`plugins.updater.pubkey`). This key signs update files only; it is not
+  Give the **public** key's content to the maestro (it isn't secret): it is in
+  `tauri.conf.json` (`plugins.updater.pubkey`; every build needs it: the plugin refuses to start without one). This key signs update files only; it is not
   code signing.
-- Build: `bundle.createUpdaterArtifacts: true` makes a `.sig` per bundle; a release step writes
-  `latest.json` (version, notes = the CHANGELOG section, per-platform URL + signature) and uploads
-  it with the bundles; the endpoint is `https://github.com/jenox645/Mellow/releases/latest/download/latest.json`.
-- In the app: the shell checks at launch and every 6 h (today's `APP_UPDATE_POLL_MS`), tells the
-  backend over the pipe (`MELLOW_EVENT update_available`); the page shows today's offer (status
-  bar, toast); UPDATE goes page → backend → shell (`{"cmd": "install_update"}`), which downloads,
-  checks the signature, runs the NSIS installer in passive mode and restarts (Windows), or swaps the
-  AppImage (Linux). Running downloads: the same "saved and offered again" rule as today.
+- Build: with the key in the environment (release.yml's publishing run only) `build_setup.py --tauri`
+  sets `bundle.createUpdaterArtifacts`, so each bundle gets its `.sig`; the publish job writes
+  `latest.json` (`scripts/updater_manifest.py`: version, notes = the CHANGELOG section, the installer's
+  and the AppImage's URL + signature) and uploads it and the two `.sig` with the bundles; the
+  endpoint is `https://github.com/jenox645/Mellow/releases/latest/download/latest.json`. Pull
+  requests build unsigned.
+- In the app: the backend checks as it does today (launch and every 6 h, the GitHub release) and the
+  page shows today's offer (status bar, toast) when the release has `latest.json`; UPDATE goes page →
+  backend → shell (`{"type": "install_update"}`), which reads `latest.json`, downloads, checks the
+  signature, stops the backend, runs the NSIS installer in passive mode (Windows) or swaps the
+  AppImage (Linux) and restarts; its progress comes back as `{"cmd": "app_update", …}`, the page's
+  `app_update` events. Running downloads: the same "saved and offered again" rule as today.
+- Testing (the test identity only, never an installed app): `MELLOW_UPDATE_FEED` (a local release;
+  the shell reads the `latest.json` next to it), `MELLOW_UPDATE_PUBKEY` (a test key's public key),
+  `MELLOW_UPDATE_DRY_RUN` (download and verify, install nothing); its config allows http feeds.
 - yt-dlp's own update (the overlay zip in the home folder) doesn't change.
 
 ## 4. `release.yml`
