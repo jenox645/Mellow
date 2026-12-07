@@ -268,10 +268,11 @@ def test_a_new_window_opens_on_the_saved_themes_start_screen(browser, app_url, d
 
 def test_tactical_start_screen_reads_the_real_boot_then_opens(page, downloads):
     """The start screen (gui/themes/tactical/splash.jsx) on Playwright's clock: its log is the server's
-    own answer (this version, ffmpeg, yt-dlp, the database), every row ticks in, the console ends on
-    LAUNCH READY, and once its floor has passed the app opens by itself: no click, nothing held. The App
-    renders while the splash is up (its config, stats and event stream arrive, a key is pressed); none of
-    that starts the floor again (useSplash used to, which kept every splash up past its floor)."""
+    own answer (this version, ffmpeg, yt-dlp, the database), every row ticks in, the bar fills one segment
+    at a time (half way through it is neither full nor ready), the console ends on LAUNCH READY and holds
+    it until the 3 s floor, then the app opens by itself: no click, nothing held. The App renders while the
+    splash is up (its config, stats and event stream arrive, a key is pressed); none of that starts the
+    floor again (useSplash used to, which kept every splash up past its floor)."""
     import re
 
     from mellow import config
@@ -286,7 +287,10 @@ def test_tactical_start_screen_reads_the_real_boot_then_opens(page, downloads):
     page.locator(".tsp").wait_for()
     page.clock.run_for(1)                        # the first server check
     expect(page.locator(".tsp-sub")).to_contain_text(f"v{APP_VERSION}")
-    page.clock.run_for(1000)                     # every answer is in: the rows have ticked
+    page.clock.run_for(1500)                     # half way: rows ticking, the bar filling
+    expect(page.locator(".tsp.ready")).to_have_count(0)
+    assert page.locator(".tsp-seg i.on").count() < 24   # never full before the sequence is
+    page.clock.run_for(1200)                     # 2.7 s: every answer in, every row ticked, the bar full
     rows = page.locator(".tsp-log li")
     expect(rows).to_have_count(6)
     expect(page.locator(".tsp-log li.wait")).to_have_count(0)
@@ -294,11 +298,13 @@ def test_tactical_start_screen_reads_the_real_boot_then_opens(page, downloads):
     expect(rows.nth(2)).to_contain_text(re.compile(r"FOUND|MISSING"))
     expect(rows.nth(3)).to_contain_text(re.compile(r"\d"))
     expect(rows.nth(5)).to_contain_text("OPEN")
+    expect(page.locator(".tsp-seg i.on")).to_have_count(24)
     expect(page.locator(".tsp.ready .tsp-count b")).to_have_text("06")
     page.keyboard.press("?")                     # the App's shortcut help, on and off: two App renders
     page.keyboard.press("?")
     # React commits from a MessageChannel task (not on the fake clock): let it run before the clock moves
     page.evaluate("new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); })")
-    page.clock.run_for(400)                      # past its 1.3 s floor, counted from the start
+    expect(page.locator(".tsp")).to_have_count(1)   # LAUNCH READY holds until the floor
+    page.clock.run_for(400)                      # past its 3 s floor, counted from the start
     page.locator(".tac-tab.on").wait_for(timeout=10000)
     expect(page.locator(".tsp")).to_have_count(0)

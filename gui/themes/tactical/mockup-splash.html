@@ -73,7 +73,7 @@
   <footer class="tsp-band bottom">
     <span>UNIT DLP-01 <em>·</em> LOCAL SERVER</span>
     <span class="tsp-ruler"><svg viewBox="0 0 400 14" preserveAspectRatio="none"></svg><span class="tsp-ruler-run"><i></i></span></span>
-    <span>0.0 — 2.0 S</span>
+    <span>0.0 — 3.0 S</span>
   </footer>
 </div>
 <script>
@@ -85,22 +85,25 @@
   }
   // the ring, as splash.jsx draws it (one SVG per moving part)
   const box = 'viewBox="-300 -300 600 600"';
+  // the tick rings' dash patterns: their ticks (in degrees, pathLength 360) then a 360° gap
+  const tickDashes = (count, dash) => Array.from({ length: count }, (_, k) =>
+    [dash, 360 / count - dash + (k === count - 1 ? 360 : 0)]).flat().map(v => +v.toFixed(3)).join(' ');
   let marks = '';
   for (let d = 0; d < 360; d += 30) {
     const a = (d - 90) * Math.PI / 180, x = Math.cos(a) * 286, y = Math.sin(a) * 286;
-    marks += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${String(d).padStart(3, '0')}</text>`;
+    marks += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" style="--i:${d / 30}">${String(d).padStart(3, '0')}</text>`;
   }
-  for (const d of [0, 90, 180, 270]) marks += `<path class="tsp-r-tri" d="M0 -246 L-7 -232 L7 -232 Z" transform="rotate(${d})"/>`;
+  for (const d of [0, 90, 180, 270]) marks += `<path class="tsp-r-tri" d="M0 -246 L-7 -232 L7 -232 Z" transform="rotate(${d})" style="--i:${d / 30}"/>`;
   document.querySelector('.tsp-ring').innerHTML =
-    `<svg class="tsp-ring-l tsp-ring-ticks" ${box}><circle class="tsp-r-minor" r="262"/><circle class="tsp-r-major" r="263"/></svg>`
+    `<svg class="tsp-ring-l tsp-ring-ticks" ${box}><circle class="tsp-r-minor" r="262" pathLength="360" stroke-dasharray="${tickDashes(72, 0.24)}" transform="rotate(-90.12)"/><circle class="tsp-r-major" r="263" pathLength="360" stroke-dasharray="${tickDashes(12, 0.35)}" transform="rotate(-90.17)"/></svg>`
     + `<svg class="tsp-ring-l tsp-ring-in" ${box}><circle class="tsp-r-in" r="214"/></svg>`
     + `<svg class="tsp-ring-l tsp-ring-out" ${box}><circle class="tsp-r-out" r="250" pathLength="1"/></svg>`
     + `<svg class="tsp-ring-l tsp-ring-marks" ${box}>${marks}</svg>`
-    + `<svg class="tsp-ring-l tsp-ring-arc" ${box}><circle class="tsp-r-track" r="236"/><circle class="tsp-r-arc" r="236" pathLength="1" style="stroke-dashoffset:0"/></svg>`;
+    + `<svg class="tsp-ring-l tsp-ring-arc" ${box}><circle class="tsp-r-track" r="236" pathLength="1"/><circle class="tsp-r-arc" r="236" pathLength="1" style="stroke-dashoffset:0"/></svg>`;
   const seg = document.querySelector('.tsp-seg');
   for (let i = 0; i < 24; i++) { const b = document.createElement('i'); b.className = 'on'; b.style.setProperty('--n', i % 4); seg.appendChild(b); }
   let r = '';
-  for (let i = 0; i <= 40; i++) r += `<line x1="${i * 10}" x2="${i * 10}" y1="${i % 10 ? 9 : 3}" y2="14"/>`;
+  for (let i = 0; i <= 30; i++) { const x = +(i * 400 / 30).toFixed(2); r += `<line x1="${x}" x2="${x}" y1="${i % 10 ? 9 : 3}" y2="14"/>`; }
   document.querySelector('.tsp-ruler svg').innerHTML = r;
 </script>
 </body>
