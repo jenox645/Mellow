@@ -11,6 +11,13 @@ whether this copy can replace itself (`install_kind`):
   once this process has exited.
 - "appimage": the AppImage file ($APPIMAGE) is replaced by the new one.
 - "linux-binary": the frozen binary itself is replaced.
+- "tauri": the Tauri app (src-tauri/), from its Windows installer or its
+  AppImage. Shell and backend are one bundle and update as one: the shell
+  does it with tauri-plugin-updater (the release's latest.json, each bundle's
+  minisign signature), asked over its pipe ({"type": "install_update"}), and
+  reports back {"cmd": "app_update", "stage", …}, which becomes the same
+  `app_update` events. Installed from a .deb or .rpm, the package manager
+  updates it.
 
 Anything else (running from source, a package under /usr, macOS) gets the
 release page, and `install_note` says why.
@@ -37,7 +44,7 @@ from typing import Callable
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from . import analytics, fetch
+from . import analytics, fetch, shell
 from .constants import (
     APP_ASSET_NAMES,
     APP_ASSET_SUMS,
@@ -45,6 +52,9 @@ from .constants import (
     APP_RELEASES_API,
     APP_RELEASES_PAGE,
     APP_UPDATE_EXIT_DELAY_SECS,
+    TAURI_ASSET_NAMES,
+    TAURI_UPDATE_BUNDLES,
+    TAURI_UPDATE_MANIFEST,
     UPDATE_CHECK_TIMEOUT_SECS,
 )
 from .version import APP_VERSION
@@ -59,6 +69,8 @@ TAURI_SHELL_ENV = "MELLOW_SHELL"
 _HEADERS = {"User-Agent": f"MellowDLP/{APP_VERSION}"}
 
 _installing = threading.Lock()
+# The shell is installing an update ("tauri"): set from the hand-over until it reports an error
+_shell_installing = threading.Event()
 
 
 class UpdateError(Exception):
@@ -73,9 +85,15 @@ def install_kind() -> tuple[str | None, str | None]:
         return None, "Running from source: pull the new version and rebuild."
     if os.environ.get(TAURI_SHELL_ENV) == "tauri":
         # The Tauri app (src-tauri/) carries this backend inside its bundle, next to
-        # its shell: swapping this exe alone would leave a shell of one version
-        # around a backend of another. Its own updater isn't there yet
-        return None, "The Tauri desktop app doesn't update itself yet: download the new version."
+        # its shell: never this exe alone (a shell of one version around a backend of
+        # another). The shell updates the whole bundle
+        if sys.platform == "win32":
+            return "tauri", None
+        if sys.platform.startswith("linux") and os.environ.get("APPIMAGE"):
+            return "tauri", None
+        if sys.platform.startswith("linux"):
+            return None, "Installed from a .deb or .rpm: your package manager updates it, or download the new version."
+        return None, "Updating itself isn't available on this system: download the new version."
     exe = Path(sys.executable)
     if sys.platform == "win32":
         if any(exe.parent.glob("unins*.exe")):
@@ -163,6 +181,12 @@ def _asset(release: dict, name: str) -> dict | None:
 
 
 def _release_assets(release: dict, kind: str) -> tuple[dict | None, dict | None]:
+    """(this kind's download, what checks it): SHA256SUMS.txt, or for "tauri" the updater's
+    manifest (its bundle's own signature is checked by the shell)."""
+    if kind == "tauri":
+        platform = "windows-x86_64" if sys.platform == "win32" else "linux-x86_64"
+        name = TAURI_ASSET_NAMES[TAURI_UPDATE_BUNDLES[platform]].format(version=_version_of(release))
+        return _asset(release, name), _asset(release, TAURI_UPDATE_MANIFEST)
     name = APP_ASSET_NAMES[kind].format(version=_version_of(release))
     return _asset(release, name), _asset(release, APP_ASSET_SUMS)
 
@@ -298,7 +322,36 @@ def _hand_over(cmd: list[str], env: dict) -> None:
 # ── Install ──────────────────────────────────────────────────────────────────
 
 def installing() -> bool:
-    return _installing.locked()
+    return _installing.locked() or _shell_installing.is_set()
+
+
+def shell_progress(message: dict, push: Callable[[dict], None]) -> None:
+    """The shell's {"cmd": "app_update", "stage", "pct" | "message"}: the page's `app_update` event."""
+    stage = message.get("stage")
+    if stage not in ("downloading", "installing", "restarting", "error"):
+        return
+    event = {"status": "app_update", "stage": stage}
+    if stage == "downloading":
+        event["pct"] = max(0, min(100, int(message.get("pct") or 0)))
+    if message.get("version"):
+        event["version"] = str(message["version"])
+    if stage == "error":
+        _shell_installing.clear()
+        event["message"] = str(message.get("message") or "Update failed.")[:500]
+        log.warning(f"app update (desktop shell) failed: {event['message']}")
+    else:
+        log.info(f"app update (desktop shell): {stage} {event.get('pct', '')}")
+    push(event)
+
+
+def _shell_install(version: str, push: Callable[[dict], None]) -> None:
+    """Hand the update to the Tauri shell, which downloads, verifies, installs and restarts."""
+    push({"status": "app_update", "stage": "downloading", "pct": 0, "version": version})
+    _shell_installing.set()
+    if not shell.send("install_update", version=version):
+        _shell_installing.clear()
+        raise UpdateError("The desktop app isn't listening: restart MellowDLP and try again.")
+    log.info(f"app update: {APP_VERSION} → {version} handed to the desktop shell")
 
 
 def install(push: Callable[[dict], None]) -> None:
@@ -322,6 +375,9 @@ def install(push: Callable[[dict], None]) -> None:
         asset, sums = _release_assets(release, kind)
         if not (asset and sums):
             raise UpdateError("This release has no download for this system.")
+        if kind == "tauri":
+            _shell_install(version, push)
+            return
         expected = _expected_sha256(sums["url"], asset["name"])
 
         def progress(pct: int) -> None:

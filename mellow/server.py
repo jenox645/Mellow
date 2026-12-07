@@ -338,6 +338,8 @@ def _shell_open_link(message: dict) -> None:
 
 
 shell.register("open_link", _shell_open_link)
+# The Tauri app installing an update (app_update "tauri"): its progress, as the page's app_update events
+shell.register("app_update", lambda message: app_update.shell_progress(message, _push_progress))
 shell.register("pause", _pause_all)
 shell.register("resume", _resume_all)
 shell.register("download", _shell_download)
