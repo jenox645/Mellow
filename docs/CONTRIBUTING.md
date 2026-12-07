@@ -57,7 +57,7 @@ cd src-tauri && cargo run        # the shell from source: it starts `python main
 |---|---|
 | Backend | Python 3.12+, Flask, yt-dlp (Python API), DuckDB |
 | Frontend | React 18 (UMD) in ES modules, bundled by esbuild; fonts bundled, no CDN |
-| Window | [FlaskWebGUI](https://github.com/ClimenteA/flaskwebgui): a Chromium-based browser in app mode |
+| Window | The native app: a [Tauri](https://tauri.app/) shell (`src-tauri/`, `build_setup.py --tauri`, see `docs/TAURI_*.md`). The classic build: [FlaskWebGUI](https://github.com/ClimenteA/flaskwebgui), a Chromium-based browser in app mode |
 | Packaging | PyInstaller (`packaging/MellowDLP.spec`: one file and one folder), Inno Setup (`packaging/installer.iss`), appimagetool |
 
 `main.py` starts the app, the backend is in `mellow/` (`server.py` is the routes only), the frontend source in `gui/`. [CLAUDE.md](../CLAUDE.md) is the detailed developer guide: architecture, events, and the rules the code keeps.
