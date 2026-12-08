@@ -689,6 +689,58 @@ def _install_merger() -> None:
 _install_merger()
 
 
+def _install_quiet_console() -> None:
+    """Skip the console text yt-dlp builds for nobody (#145).
+
+    yt-dlp renders its --print fields at every stage of every item (the file
+    name, and the formats, thumbnails and subtitles tables) whether or not a
+    --print asks for them, and formats its progress bar and window title at
+    every progress callback (two output templates evaluated each time) even
+    with noprogress and no console title. In a 1,000-item sync that was 13 %
+    of the app's CPU. A run that does print (forceprint, print_to_file, a
+    progress template, consoletitle) keeps yt-dlp's own behaviour. Like
+    _install_merger, once, at import.
+    """
+    from yt_dlp.downloader.common import FileDownloader
+    from yt_dlp.minicurses import QuietMultilinePrinter
+    from yt_dlp.postprocessor.common import PostProcessor
+
+    ydl_class = yt_dlp.YoutubeDL
+    if getattr(ydl_class._forceprint, "_mellow", False):
+        return   # installed already (the three go together)
+    forceprint = ydl_class._forceprint
+
+    def _forceprint(self, key, info_dict):
+        if key != "video" and not (self.params.get("forceprint", {}).get(key)
+                                   or self.params.get("print_to_file", {}).get(key)):
+            return None   # run_all_pps ignores what it returns
+        return forceprint(self, key, info_dict)
+    _forceprint._mellow = True
+    ydl_class._forceprint = _forceprint
+
+    report_status = FileDownloader._report_progress_status
+
+    def _report_progress_status(self, s, default_template):
+        if (isinstance(getattr(self, "_multiline", None), QuietMultilinePrinter)
+                and not self.params.get("consoletitle")):
+            return   # noprogress: the bar is printed nowhere, the title not set
+        return report_status(self, s, default_template)
+    FileDownloader._report_progress_status = _report_progress_status
+
+    pp_report = PostProcessor.report_progress
+
+    def report_progress(self, s):
+        if not (self.get_param("progress_template", {}).get("postprocess")
+                or self.get_param("consoletitle")):
+            s["_default_template"] = "%(postprocessor)s %(status)s" % s  # noqa: UP031
+            return   # neither a line nor a window title to show it in
+        return pp_report(self, s)
+    PostProcessor.report_progress = report_progress
+
+
+_install_quiet_console()
+
+
 class _EmbedThumbnailBestEffort(yt_dlp.postprocessor.EmbedThumbnailPP):
     """Cover art is a nicety: a container that can't hold one (webm, wav) or a
     missing mutagen (opus/flac) must not turn a finished download into an error."""
@@ -1111,7 +1163,9 @@ def _build_ydl_opts(url: str, out_dir: Path, opts: dict, *, ffmpeg: str | None,
               f"audio_format={_opt_str(opts, 'audio_format', 'mp3').lower()} "
               f"quality={_opt_str(opts, 'quality', 'best')} container={_opt_str(opts, 'container', 'mp4').lower()}")
 
-    ydl_opts: dict[str, Any] = {"outtmpl": outtmpl, "windows_filenames": True}
+    # noprogress: the page shows the progress (our progress hook); yt-dlp's
+    # own bar went to a console the app doesn't have (_install_quiet_console)
+    ydl_opts: dict[str, Any] = {"outtmpl": outtmpl, "windows_filenames": True, "noprogress": True}
     trimmed = bool(start_time or end_time or chapters)
     if ffmpeg:
         ydl_opts["ffmpeg_location"] = ffmpeg
