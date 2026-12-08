@@ -12,7 +12,7 @@ from collections import OrderedDict, deque
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 import yt_dlp
 
@@ -496,9 +496,81 @@ def _build_postprocessors(opts: dict, *, embed_subs: bool = False,
     return pps
 
 
-# Set on a merged item's info by _MergerPP when the merge also wrote what
-# FFmpegMetadata adds; _MetadataPP then has nothing left to do
-_METADATA_MERGED = "__mellow_metadata_merged"
+class _Fold(NamedTuple):
+    """What a step after the merge hands the merge to do in the same ffmpeg run."""
+    inputs: list[str]        # added after the merged streams (and the folds before it)
+    options: list[str]
+    temp_files: list[str]    # removed once the merge ran
+    marker: Any              # set on the info under the step's MERGED key
+
+
+def _merge_folds(info: dict, ydl, first_input: int) -> list[tuple[Any, _Fold]]:
+    """The steps of this run that the merge of `first_input` files can do too,
+    in their order, each with its _Fold."""
+    folds = []
+    for pp in getattr(ydl, "_pps", {}).get("post_process", []):
+        if not isinstance(pp, (_EmbedSubtitlePP, _MetadataPP)):
+            continue
+        try:
+            fold = pp.merge_options(info, first_input)
+        except Exception as exc:
+            log.debug(f"{pp.pp_key()} left to its own step: {exc}")
+            fold = None
+        if fold is not None:
+            folds.append((pp, fold))
+            first_input += len(fold.inputs)
+    return folds
+
+
+class _EmbedSubtitlePP(yt_dlp.postprocessor.FFmpegEmbedSubtitlePP):
+    """FFmpegEmbedSubtitle that a merge can do instead (#179): the subtitles go
+    into the merged file as it is written. Separately, embedding them rewrote
+    the whole file once more (a 2 GB video: 2 GB written for a few kB of text)."""
+
+    # Set on a merged item's info by _MergerPP: the subtitle files it embedded
+    MERGED = "__mellow_subs_merged"
+
+    @classmethod
+    def replacing(cls, ydl: yt_dlp.YoutubeDL) -> bool:
+        """Swap the FFmpegEmbedSubtitle that `postprocessors` set up for this one."""
+        pps = ydl._pps["post_process"]
+        for i, pp in enumerate(pps):
+            if type(pp) is yt_dlp.postprocessor.FFmpegEmbedSubtitlePP:
+                pps[i] = cls(ydl, already_have_subtitle=pp._already_have_subtitle)
+                return True
+        return False
+
+    def run(self, info: dict) -> tuple[list, dict]:
+        embedded = info.pop(self.MERGED, None)
+        if embedded is not None:
+            self.to_screen(f'Subtitles already embedded while merging "{info["filepath"]}"')
+            # The files go (or stay, kept) as yt-dlp's step leaves them
+            return ([] if self._already_have_subtitle else embedded), info
+        return super().run(info)
+
+    def merge_options(self, info: dict, first_input: int) -> _Fold | None:
+        """The subtitles as more inputs of a merge whose own inputs come first,
+        or None when this step has to run on its own."""
+        pps = self._downloader._pps["post_process"]
+        if any(isinstance(pp, yt_dlp.postprocessor.FFmpegPostProcessor) for pp in pps[:pps.index(self)]):
+            return None   # something changes the merged file before the subtitles go in
+        ext = info.get("ext")
+        subtitles = info.get("requested_subtitles")
+        if ext not in self.SUPPORTED_EXTS or not subtitles:
+            return None
+        files, options = [], (["-c:s", "mov_text"] if ext in ("mp4", "mov", "m4a") else [])
+        for i, (lang, sub) in enumerate(subtitles.items()):
+            path, sub_ext = sub.get("filepath") or "", sub.get("ext")
+            if (not os.path.exists(path) or sub_ext == "json" or (ext == "webm" and sub_ext != "vtt")
+                    or (ext == "mp4" and sub_ext == "ass")):
+                return None   # the step's own warnings (and what it leaves out) say why
+            files.append(path)
+            lang_code = yt_dlp.utils.ISO639Utils.short2long(lang) or lang
+            options += ["-map", f"{first_input + i}:0", f"-metadata:s:s:{i}", f"language={lang_code}"]
+            if sub.get("name"):
+                options += [f"-metadata:s:s:{i}", f"handler_name={sub['name']}",
+                            f"-metadata:s:s:{i}", f"title={sub['name']}"]
+        return _Fold(files, options, [], files)
 
 
 class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
@@ -509,6 +581,10 @@ class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
     the second twice over (a copy, then `-movflags +faststart` moving the index
     to the front): 3 full writes of a 2 GB video where 1 does.
     """
+
+    # Set on a merged item's info by _MergerPP when the merge also wrote what
+    # FFmpegMetadata adds; this step then has nothing left to do
+    MERGED = "__mellow_metadata_merged"
 
     @classmethod
     def replacing(cls, ydl: yt_dlp.YoutubeDL) -> bool:
@@ -522,14 +598,14 @@ class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
         return False
 
     def run(self, info: dict) -> tuple[list, dict]:
-        if info.pop(_METADATA_MERGED, False):
+        if info.pop(self.MERGED, False):
             self.to_screen(f'Metadata already added while merging "{info["filepath"]}"')
             return [], info
         return super().run(info)
 
-    def merge_options(self, info: dict, files: list[str]) -> tuple[list[str], str | None] | None:
-        """(the ffmpeg options this step would add, its chapters file or None)
-        for a merge of `files`, or None when it has to run on its own."""
+    def merge_options(self, info: dict, first_input: int) -> _Fold | None:
+        """The ffmpeg options (and chapters file, as input `first_input`) this
+        step adds to a merge, or None when it has to run on its own."""
         pps = self._downloader._pps["post_process"]
         if any(isinstance(pp, yt_dlp.postprocessor.ModifyChaptersPP) for pp in pps[:pps.index(self)]):
             return None   # SponsorBlock cuts the merged file and moves the chapters first
@@ -547,43 +623,47 @@ class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
                     _remove_quietly(meta_file)
                     return None   # not what this was written for (another yt-dlp)
                 # The chapters file comes after the merged streams
-                options += ["-map_metadata", str(len(files))]
+                options += ["-map_metadata", str(first_input)]
         if self._add_metadata:
             for opt in self._get_metadata_opts(info):
                 options += list(opt)
-        return options, meta_file
+        extra = [meta_file] if meta_file else []
+        return _Fold(extra, options, extra, True)
 
 
 class _MergerPP(yt_dlp.postprocessor.FFmpegMergerPP):
-    """FFmpegMerger that also adds the metadata, when _MetadataPP runs later
-    for this download (_run_ydl attaches it); else yt-dlp's own merge."""
+    """FFmpegMerger that also embeds the subtitles and adds the metadata, when
+    _EmbedSubtitlePP / _MetadataPP run later for this download (_run_ydl
+    attaches them): one pass over the file. Else yt-dlp's own merge."""
 
     def run(self, info: dict):
-        meta = next((pp for pp in getattr(self._downloader, "_pps", {}).get("post_process", [])
-                     if isinstance(pp, _MetadataPP)), None)
         files = info.get("__files_to_merge") or []
-        folded = None
-        if meta is not None and files:
-            try:
-                folded = meta.merge_options(info, files)
-            except Exception as exc:
-                log.debug(f"metadata left to its own step: {exc}")
-        if folded is None:
+        folds = _merge_folds(info, self._downloader, len(files)) if files else []
+        if not folds:
             return super().run(info)
-        options, meta_file = folded
+        inputs = [path for _, fold in folds for path in fold.inputs]
+        options = [opt for _, fold in folds for opt in fold.options]
         add_args = self.run_ffmpeg_multiple_files
 
-        def with_metadata(input_paths, out_path, opts, **kwargs):
-            return add_args([*input_paths, *([meta_file] if meta_file else [])], out_path,
-                            [*opts, *options], **kwargs)
-        self.run_ffmpeg_multiple_files = with_metadata
+        def with_folds(input_paths, out_path, opts, **kwargs):
+            return add_args([*input_paths, *inputs], out_path, [*opts, *options], **kwargs)
+        self.run_ffmpeg_multiple_files = with_folds
         try:
             result = super().run(info)
-        finally:
+        except yt_dlp.postprocessor.ffmpeg.FFmpegPostProcessorError as exc:
+            # The steps on their own, as yt-dlp runs them: one that fails then
+            # fails the way it always did (never a CANCEL: that isn't this error)
+            log.warning(f"merge with {', '.join(pp.pp_key() for pp, _ in folds)} failed, "
+                        f"merging alone: {exc}")
             del self.run_ffmpeg_multiple_files
-            if meta_file:
-                _remove_quietly(meta_file)
-        result[1][_METADATA_MERGED] = True
+            return super().run(info)
+        finally:
+            self.__dict__.pop("run_ffmpeg_multiple_files", None)
+            for _, fold in folds:
+                for path in fold.temp_files:
+                    _remove_quietly(path)
+        for pp, fold in folds:
+            result[1][pp.MERGED] = fold.marker
         return result
 
 
@@ -597,13 +677,13 @@ def _remove_quietly(path: str) -> None:
 def _install_merger() -> None:
     """yt-dlp makes its merger (FFmpegMergerPP(self)) by name in YoutubeDL.py:
     point that name at _MergerPP, which is yt-dlp's own merge unless the run
-    has a _MetadataPP. Like ffmpeg_watch.install, once, at import."""
+    has an _EmbedSubtitlePP or a _MetadataPP. Like ffmpeg_watch.install, once, at import."""
     import sys
     module = sys.modules.get("yt_dlp.YoutubeDL")
     if module is not None and getattr(module, "FFmpegMergerPP", None) is yt_dlp.postprocessor.FFmpegMergerPP:
         module.FFmpegMergerPP = _MergerPP
     elif not (module is not None and getattr(module, "FFmpegMergerPP", None) is _MergerPP):
-        log.warning("yt-dlp's merger wasn't found: metadata is added in a pass of its own")
+        log.warning("yt-dlp's merger wasn't found: subtitles and metadata are added in passes of their own")
 
 
 _install_merger()
@@ -1490,7 +1570,9 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
                 log.warning("normalize_audio: no audio extraction step to attach to")
         else:
             _ExtractAudioWhole.replacing(ydl)
-        # The merge adds the metadata too (_MergerPP): one pass over the file, not two
+        # The merge embeds the subtitles and adds the metadata too (_MergerPP):
+        # one pass over the file, not three
+        _EmbedSubtitlePP.replacing(ydl)
         _MetadataPP.replacing(ydl)
         if tag_music:
             # Album, track and artist for FFmpegMetadata, decided per item
