@@ -42,6 +42,10 @@ export function downloadsReducer(state, action) {
   switch (action.type) {
     case 'event':
       return applyEvent(state, action.data, action.now);
+    case 'events':
+      // The messages that came since the last batch, in order: one render for
+      // all of them (a sync sends five per item, ninety a second)
+      return action.list.reduce((s, data) => applyEvent(s, data, action.now), state);
     case 'resync':
       return resync(state, action.jobs || [], action.now);
     case 'set': {

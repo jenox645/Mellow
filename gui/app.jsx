@@ -16,6 +16,7 @@ import {
   NOTIF_TIMEOUT_MS,
   PAGE_ORDER,
   RESYNC_POLL_MS,
+  EVENT_BATCH_MS,
   STATS_POLL_ACTIVE_MS,
   STATS_POLL_IDLE_MS,
   APP_UPDATE_POLL_MS,
@@ -427,22 +428,42 @@ function App() {
   // Events sent while the stream was down are lost: every (re)connect, and a
   // poll while something shows as running, re-reads the job list so a job
   // that ended meanwhile doesn't leave the page on "downloading"
+  // Messages are applied in batches (EVENT_BATCH_MS): a sync sends five per
+  // item, and one render each kept the window busy half the time
+  const eventBatch = React.useRef({ list: [], timer: null });
+  const flushEvents = React.useCallback(() => {
+    const batch = eventBatch.current;
+    clearTimeout(batch.timer);
+    batch.timer = null;
+    if (!batch.list.length) return;
+    const list = batch.list;
+    batch.list = [];
+    dispatch({ type: 'events', list, now: Date.now() });
+  }, []);
   const resyncJobs = React.useCallback(() => {
     API.get('/api/queue/status')
-      .then(d => dispatch({ type: 'resync', jobs: d.jobs || [], now: Date.now() }))
+      .then(d => {
+        flushEvents();   // what came before the list answered goes first
+        dispatch({ type: 'resync', jobs: d.jobs || [], now: Date.now() });
+      })
       .catch(() => {});
-  }, []);
+  }, [flushEvents]);
   React.useEffect(() => {
     const es = new EventSource('/api/progress');
+    const batch = eventBatch.current;
     es.onopen = resyncJobs;
     es.onmessage = (e) => {
       let data;
       try { data = JSON.parse(e.data); } catch { return; }
-      if (data.status !== 'ping') dispatch({ type: 'event', data, now: Date.now() });
+      if (data.status === 'ping') return;
+      batch.list.push(data);
+      // A timer, not an animation frame: a minimised window draws no frames,
+      // and a sync's end must still notify there
+      if (batch.timer === null) batch.timer = setTimeout(flushEvents, EVENT_BATCH_MS);
     };
     es.onerror = () => {};
-    return () => es.close();
-  }, [resyncJobs]);
+    return () => { es.close(); flushEvents(); };
+  }, [resyncJobs, flushEvents]);
   const showsRunning = appState === 'downloading' || appState === 'processing' || Object.keys(activeJobs).length > 0;
   React.useEffect(() => {
     if (!showsRunning) return undefined;
