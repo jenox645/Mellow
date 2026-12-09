@@ -15,6 +15,7 @@ scripts/canary.py  live-site extraction probe; scripts/smoke_binary.py starts a 
                    scripts/release_gate.py decides whether a Release run publishes, and publishes (release.yml);
                    scripts/screenshots.py makes the README's pictures (assets/screenshots/) from made-up demo data;
                    scripts/make_big_library.py makes a made-up 20,000-file library, scripts/route_bench.py times routes on it
+                   scripts/page_bench.py: what a big sync costs the window's main thread (Chromium)
 build_setup.py     the build (SETUP.bat / setup.sh call it); packaging/ holds its inputs: MellowDLP.spec
                    (absolute paths from the repo root, built into dist/ and build/ wherever it's started),
                    installer.iss (SourceDir=..) and build_linux_deb.py
@@ -85,6 +86,8 @@ pyproject.toml     ruff and pytest settings (the app isn't a pip package)
 All job-originated events carry `job_id`, `job_type`, `job_label` (multi-worker attribution) and `job_folder` (where it saves: the status bar's OUT follows it; `/api/v1/events` leaves it out).
 The frontend handles them in one place: `gui/lib/downloads.js` `applyEvent(state, event)` is a pure
 reducer over the download state (dlState, activeJobs, playlist/completed/failed items, pause, counts).
+The App applies the messages in batches (`EVENT_BATCH_MS`, a timer: a minimised window draws no frames;
+the reducer's `events` action = `applyEvent` over the list, so one render per batch, not per message).
 Side effects (toasts, chime, desktop notification, refreshes, the victory overlay) are queued in
 `state.effects`, and the App runs them in order and acknowledges them (`effects_done`). Pages change this
 state through setState-style setters (`{type:'set', key, value}`) or `playlist_started`.
