@@ -63,7 +63,8 @@ def test_an_ordinary_ffmpeg_is_left_alone_and_not_run(tmp_path):
 def test_find_ffmpeg_hands_out_the_shims_target(tmp_path):
     real = _file(tmp_path / "scoop" / "apps" / "ffmpeg" / "current" / "bin" / "ffmpeg.exe")
     shim = _scoop(tmp_path, real)
-    with patch("mellow.ffmpeg_locate.load_config", return_value={"ffmpeg_location": str(shim)}):
+    with patch("mellow.ffmpeg_locate.load_config", return_value={"ffmpeg_location": str(shim)}), \
+            patch("mellow.ffmpeg_locate._wont_start", return_value=None):   # a 2-byte stand-in can't start
         assert ffmpeg_locate.find_ffmpeg(refresh=True) == str(real)
 
 

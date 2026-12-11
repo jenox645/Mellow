@@ -137,6 +137,25 @@ def test_progress_lines_are_read_whole_and_newest_last(tmp_path):
     assert ffmpeg_watch.read_progress(str(tmp_path / "gone"), 0) == ({}, 0)
 
 
+def test_a_clip_s_progress_never_steps_back(tmp_path):
+    """ffmpeg's last report can give an earlier media time than the one before
+    (CI: 85.8 %, 88.1 %, 91.3 %, 94.2 %, 97.0 %, then 88.0 % as ffmpeg ended):
+    the panel's bar went back before COMPLETE. A process's time only goes forward."""
+    f = tmp_path / "p"
+    f.write_bytes(b"")
+    reports = []
+    with ffmpeg_watch.watching(threading.Event(), lambda done, clip, size: reports.append(done)):
+        proc = object.__new__(ffmpeg_watch.DownloaderPopen)   # its progress bookkeeping alone
+        proc._mellow_watch = ffmpeg_watch.current()
+        proc._mellow_progress, proc._mellow_offset, proc._mellow_clip = str(f), 0, 30.0
+        proc._mellow_done = None
+        for us, size in ((25_000_000, 100), (29_100_000, 200), (26_400_000, 300)):
+            with open(f, "ab") as fh:
+                fh.write(f"total_size={size}\nout_time_us={us}\nprogress=continue\n".encode())
+            proc._report()
+    assert reports == [25.0, 29.1, 29.1]
+
+
 def _paced_ffmpeg(out: Path, secs: int = 20) -> list[str]:
     """ffmpeg writing `secs` of video at real-time speed (-re): a long clip being cut."""
     return [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-re",

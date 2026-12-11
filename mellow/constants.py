@@ -211,6 +211,7 @@ JS_RUNTIME_RECHECK_SECS: int = 60    # how often Config's JavaScript runtime lin
 # whose files are named differently)
 FFMPEG_BUILDS_URL: str = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
 FFMPEG_PROBE_TIMEOUT_SECS: int = 30   # `ffmpeg -version` after installing it
+FFMPEG_START_TIMEOUT_SECS: int = 10   # does a found ffmpeg start? (slower isn't held against it)
 FFMPEG_SWAP_ATTEMPTS: int = 20       # moving the new ffmpeg into place: an antivirus scan
 FFMPEG_SWAP_RETRY_SECS: float = 0.5  # can hold its folder for a few seconds on Windows
 LOG_MAX_BYTES: int = 1024 * 1024     # ~/.mellow_dlp.log rotates at this size
