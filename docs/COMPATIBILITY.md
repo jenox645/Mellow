@@ -25,7 +25,8 @@ test or PR that pins it) · ⚠️ works with a caveat · ❌ broken (issue) · 
 | Fedora 40+ (the Tauri rpm) | ⚠️ installs and starts in a container; GNOME naming and icon in #135 | `tauri.yml` dnf check, #135 |
 | Windows 10 / 11 | ✅ CI tests and builds; — HiDPI, real paths | CI (`windows-latest`) |
 | Debian, Arch, a KDE desktop, Wayland, HiDPI 125–200 % | — | owner: see below |
-| A network drive / NAS folder, an unplugged external drive | — | owner: see below |
+| An unplugged external drive (simulated: the folder removed) | ✅ its card stays, marked NOT FOUND (it vanished, its links still set); auto-sync and SYNC ALL leave it out until it's back (they made the folder again wherever its path led: another drive given its letter, an empty mount point, and downloaded its whole playlist into it) | `tests/test_unplugged_drive.py`, `tests/browser/test_unplugged_folder.py` |
+| A network drive / NAS folder; a real unplugged drive | — | owner: see below |
 
 The cloud sandbox can run Fedora, Debian and Arch images, but its proxy refuses their package mirrors
 (`mirrors.fedoraproject.org`, `deb.debian.org`: 403). Nothing distro-specific, Fedora's `ffmpeg-free` included,
@@ -51,8 +52,11 @@ The app started as a desktop launcher starts it: `PATH=/usr/bin:/bin`, a home fo
 1. **Windows paths**: put a folder at `C:\Users\<you>\Musique\日本 été #1` (Explorer accepts it), set it as SAVE TO,
    download one video, open it from the Vault, delete it. Then mark a file read-only (Properties → Read-only) and
    delete it from the Vault: it should go.
-2. **An unplugged drive**: link a vault folder on a USB drive, close MellowDLP, unplug the drive, start it: the
-   Vault should open, the folder card show 0 items, and nothing else stop working. Plug it back, REFRESH.
+2. **An unplugged drive**: link a vault folder on a USB drive (+ WATCH, then link a playlist) and sync it once. Close
+   MellowDLP, unplug the drive, start it: the Vault should open, the folder card show 0 MEDIA and NOT FOUND, and
+   SYNC ALL say `1 not found: is the drive plugged in?` without creating the folder anywhere. On Windows, plug in
+   another USB drive that takes the same letter: still NOT FOUND, nothing written to it. Plug the first one back,
+   REFRESH: its files are back, and SYNC ALL syncs it.
 3. **A NAS folder** (`\\nas\music` or an SMB mount): add it with + WATCH, open it, play a file, sync into it.
 4. **HiDPI**: Windows display scaling at 125 %, 150 % and 200 %: the window, the status bar and the dialogs
    should be sharp and nothing cut off.

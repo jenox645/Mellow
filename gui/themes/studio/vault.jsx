@@ -6,7 +6,7 @@
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
 import { MediaMark } from '../../components/media-mark.jsx';
-import { isVideoExt } from '../../pages/vault-logic.js';
+import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { BlankSheet, Dot, Readout, Rule, SectionHead } from './ornaments.jsx';
 
@@ -100,7 +100,9 @@ export function StudioVaultView(props) {
                       {fmtBytes(folder.size_bytes)}{budgets[folder.path] ? ' / ' + fmtBytes(budgets[folder.path]) : ''}
                     </td>
                     <td className="mono">
-                      {folder.sync_failures > 0 ? (
+                      {folder.missing ? (
+                        <span className="bad" title={MISSING_HINT}>Not found</span>
+                      ) : folder.sync_failures > 0 ? (
                         <span className="bad" title="Open the folder to see the last sync's report">
                           {folder.sync_failures > 1 ? folder.sync_failures + ' syncs failed' : 'Last sync failed'}{folder.sync_retry_in > 0 ? ' · retry in ' + fmtWait(folder.sync_retry_in) : ''}
                         </span>
