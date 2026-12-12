@@ -19,6 +19,8 @@ export const BYTES_PER_GB = 1024 ** 3;
 const NO_FILES = [];
 
 export const isVideoExt = (ext) => VIDEO_EXTS.includes((ext || '').toLowerCase());
+// A folder card marked `missing` (vault.folder_gone): it was there, it isn't now
+export const MISSING_HINT = "The folder isn't there: is its drive plugged in? Auto-sync and SYNC ALL wait until it's back.";
 // In-app preview: streams through /api/vault/stream (Range-aware, seekable)
 export const mediaStreamUrl = (path) => '/api/vault/stream?path=' + encodeURIComponent(path);
 
@@ -468,7 +470,14 @@ export function useVaultPage(props) {
 
   const syncAll = React.useCallback(() => {
     API.post('/api/vault/sync-all', {})
-      .then(d => showNotif('Sync All Queued', d.count + ' folder(s) queued', 'success'))
+      .then(d => {
+        // A folder whose drive is unplugged waits until it's back (vault.folder_gone)
+        const missing = (d.missing || []).length;
+        if (!missing) showNotif('Sync All Queued', d.count + ' folder(s) queued', 'success');
+        else showNotif(d.count ? 'Sync All Queued' : 'Nothing Synced',
+          (d.count ? d.count + ' folder(s) queued. ' : '') + missing + ' not found: is the drive plugged in?',
+          d.count ? 'info' : 'error');
+      })
       .catch(e => showNotif('Sync Error', e.message, 'error'));
   }, [showNotif]);
 

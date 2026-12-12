@@ -15,7 +15,7 @@ import {
   LinkPlaylistModal, SyncPlaylistModal,
   RenameVaultModal, DuplicatesModal,
 } from '../components/vault-modals.jsx';
-import { isVideoExt, mediaStreamUrl, useVaultPage } from './vault-logic.js';
+import { MISSING_HINT, isVideoExt, mediaStreamUrl, useVaultPage } from './vault-logic.js';
 
 // In-app preview: the file streamed by the server (seekable)
 function MediaPreviewModal({ file, onClose }) {
@@ -206,6 +206,9 @@ export function ClassicVaultView(v) {
                     )}
                     {folder.last_synced && (
                       <div className="vfc-synced">SYNCED {timeAgo(folder.last_synced)}</div>
+                    )}
+                    {folder.missing && (
+                      <div className="vfc-sync-failed" title={MISSING_HINT}>⚠ NOT FOUND</div>
                     )}
                     {folder.sync_failures > 0 && (
                       <div className="vfc-sync-failed" title="Open the folder to see the last sync's report">

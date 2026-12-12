@@ -1,17 +1,22 @@
 """Auto-sync after failures and cancels: from the folder's own sync reports,
 which survive restarts (scheduler.hold_off)."""
+from pathlib import Path
+
 import pytest
 
 from mellow import analytics, scheduler, vault
 from mellow.config import load_config, update_config
 from mellow.constants import SYNC_RETRY_BACKOFF_MAX_SECS, SYNC_RETRY_BACKOFF_SECS
 
-FOLDER = "/music/Chill"
+FOLDER = "/music/Chill"     # a folder that exists: set per test (one that synced and isn't there waits)
 H = 3600
 
 
 @pytest.fixture(autouse=True)
 def linked(tmp_path):
+    global FOLDER
+    FOLDER = str(tmp_path / "music" / "Chill")
+    Path(FOLDER).mkdir(parents=True)
     update_config(lambda c: c.update(auto_sync_enabled=True, auto_sync_default_interval="daily",
                                      vault_playlists={FOLDER: ["https://x/pl"]},
                                      vault_sync_times={FOLDER: "2020-01-01T00:00:00"}))

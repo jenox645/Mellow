@@ -298,11 +298,29 @@ def _shell_download(message: dict) -> None:
     shell.notify("Downloading", url)
 
 
+def _sync_folders(paths: list[str]) -> tuple[list[str], list[str]]:
+    """SYNC ALL (the Vault's, the tray's): (the folders queued, the folders
+    left out because they aren't there). A sync would make such a folder again
+    wherever its path now leads (another drive given its letter, an empty mount
+    point) and download its whole playlist into it."""
+    cfg = load_config()
+    missing = [path for path in paths if _vault.folder_gone(path, cfg)]
+    queued = [path for path in paths if path not in missing and _try_vault_sync(path) is not None]
+    return queued, missing
+
+
 def _shell_sync_all(_message: dict) -> None:
     linked = [path for path, urls in (load_config().get("vault_playlists") or {}).items() if urls]
-    queued = [path for path in linked if _enqueue_vault_sync(path) is not None]
-    if not queued:
+    queued, missing = _sync_folders(linked)
+    if missing and not queued:
+        shell.notify("Nothing synced", f"{_folders_not_found(missing)}. Plug the drive back in, then SYNC ALL.")
+    elif not queued:
         shell.notify("Nothing to sync", "Link a playlist to a vault folder first (Vault → a folder → SYNC).")
+
+
+def _folders_not_found(paths: list[str]) -> str:
+    names = ", ".join(Path(p).name for p in paths[:3]) + ("…" if len(paths) > 3 else "")
+    return f"Not found: {names}"
 
 
 def _shell_open_vault(_message: dict) -> None:
@@ -1499,8 +1517,8 @@ def api_vault_sync_all() -> Response:
     ]
     if not folders_to_sync:
         return jsonify({"error": "No linked folders to sync"}), 400
-    queued = [path for path in folders_to_sync if _try_vault_sync(path) is not None]
-    return jsonify({"ok": True, "queued": queued, "count": len(queued)})
+    queued, missing = _sync_folders(folders_to_sync)
+    return jsonify({"ok": True, "queued": queued, "count": len(queued), "missing": missing})
 
 
 @app.route("/api/vault/mirror-preview", methods=["POST"])

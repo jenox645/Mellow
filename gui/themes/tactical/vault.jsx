@@ -7,7 +7,7 @@
 'use strict';
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
-import { isVideoExt } from '../../pages/vault-logic.js';
+import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { Ico } from '../../components/icons.jsx';
 import { ThumbImg } from '../../components/thumb-img.jsx';
@@ -18,6 +18,7 @@ const CARD_MIN = { sm: '130px', md: '175px', lg: '240px' };
 const pad2 = n => String(n).padStart(2, '0');
 
 function lampOf(folder) {
+  if (folder.missing) return ['err', 'NOT FOUND'];
   if (folder.sync_failures > 0) return ['err', folder.sync_failures > 1 ? folder.sync_failures + ' FAILED' : 'FAILED'];
   if (folder.last_synced) return ['ok', 'SYNCED ' + timeAgo(folder.last_synced).toUpperCase().replace(' AGO', '')];
   if (folder.playlist_count > 0 || folder.library_id) return ['link', 'LINKED'];
@@ -93,7 +94,8 @@ export function TacticalVaultView(v) {
                       </div>
                       <div className="tv-bay-side">
                         <span className={'tv-lamp ' + lamp}
-                          title={folder.sync_failures > 0 && folder.sync_retry_in > 0 ? 'Retry in ' + fmtWait(folder.sync_retry_in) : undefined}>
+                          title={folder.missing ? MISSING_HINT
+                            : folder.sync_failures > 0 && folder.sync_retry_in > 0 ? 'Retry in ' + fmtWait(folder.sync_retry_in) : undefined}>
                           <i aria-hidden="true" />{over ? 'OVER BUDGET' : lampText}
                         </span>
                         <span className="tv-bay-tools">
