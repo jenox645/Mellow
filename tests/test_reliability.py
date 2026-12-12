@@ -344,6 +344,31 @@ print(getattr(yt_dlp, 'MARKER', 'bundled'), yt_dlp.version.__version__)
     assert run('2099.01.01', '2026.08.19') == ['2099.01.01', 'overlay', '2099.01.01']
     # A newer app bundles a newer yt-dlp than the old download: the bundled one runs
     assert run('2020.01.01', '2026.08.19')[:2] == ['None', 'bundled']
+    # A nightly from PyPI (pip install --pre yt-dlp): an older download doesn't replace it (#128)
+    assert run('2026.08.19', '2026.9.27.232945.dev0')[:2] == ['None', 'bundled']
+    assert run('2026.09.28', '2026.9.27.232945.dev0')[:2] == ['2026.09.28', 'overlay']
+    # A newer download that won't import (cut short, or needs a newer Python): the bundled one runs
+    import zipfile
+    with zipfile.ZipFile(tmp_path / 'o.zip', 'w') as zf:
+        zf.writestr('yt_dlp/__init__.py', 'raise ImportError("needs Python 3.99")\n')
+        zf.writestr('yt_dlp/version.py', "__version__ = '2099.01.01'\n")
+    out = subprocess.run([sys.executable, '-c', code, str(tmp_path / 'o.zip'), '2026.08.19'],
+                         cwd=root, capture_output=True, text=True, timeout=60)
+    assert out.stdout.split()[:2] == ['None', 'bundled'], out.stderr
+    # Not a zip at all
+    (tmp_path / 'o.zip').write_bytes(b'<html>Not Found</html>')
+    out = subprocess.run([sys.executable, '-c', code, str(tmp_path / 'o.zip'), '2026.08.19'],
+                         cwd=root, capture_output=True, text=True, timeout=60)
+    assert out.stdout.split()[:2] == ['None', 'bundled'], out.stderr
+
+
+def test_versions_compare_as_numbers_nightlies_included():
+    parse = ytdlp_update.parse_version
+    assert parse('2026.09.27') == parse('2026.9.27') == (2026, 9, 27)
+    # A nightly's PyPI name and its own version.py: the build after that day's release
+    assert parse('2026.9.27.232945.dev0') == parse('2026.09.27.232945') == (2026, 9, 27, 232945)
+    assert parse('2026.9.27') < parse('2026.9.27.232945.dev0') < parse('2026.9.28')
+    assert parse('unknown') == parse('') == parse(None) == (0, 0, 0)
 
 
 def test_worker_pushes_error_when_job_crashes(tmp_dir):

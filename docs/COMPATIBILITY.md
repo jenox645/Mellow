@@ -46,6 +46,18 @@ The app started as a desktop launcher starts it: `PATH=/usr/bin:/bin`, a home fo
 | None | ✅ Config: GET NODE.JS | `tests/test_js_runtime.py` |
 | Solving a real YouTube challenge with each engine | — | the sandbox can't reach YouTube: owner, see below |
 
+## yt-dlp (the in-app update)
+
+UPDATE downloads yt-dlp's release zipapp; the next start runs it when it is newer than the yt-dlp the app was
+built with. Real zipapps from yt-dlp's releases, then a video, an MP3 and a clip downloaded through the app.
+
+| Built with | Downloaded | Runs | How |
+|---|---|---|---|
+| 2026.8.19 (the oldest `requirements.txt` takes) | 2026.12.06 | ✅ the download; video, MP3 and clip work | real downloads |
+| 2026.12.6 | 2026.08.19 (an old update, then a newer app) | ✅ the built-in one | real downloads; `tests/test_reliability.py` |
+| A nightly (`pip install --pre yt-dlp`: `2026.9.27.232945.dev0`, running from source) | 2026.08.19 | ✅ the nightly (the older download replaced it: the nightly's version read as 0) | real downloads; `tests/test_reliability.py` |
+| A download that won't import, or isn't a zip | — | ✅ the built-in one | `tests/test_reliability.py` |
+
 ## To try on a real machine
 
 1. **Windows paths**: put a folder at `C:\Users\<you>\Musique\日本 été #1` (Explorer accepts it), set it as SAVE TO,
