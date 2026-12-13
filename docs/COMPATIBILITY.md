@@ -10,6 +10,9 @@ test or PR that pins it) · ⚠️ works with a caveat · ❌ broken (issue) · 
 | Emoji, `#`, `%`, `+`, `;`, `,`, quotes, non-Latin (`Ünïcödé — дорога 日本`) | ✅ | ✅ sidecar served | ✅ | ✅ | `tests/test_odd_files.py` |
 | Folder named `Musique d'été 日本 #1 100%` | ✅ | ✅ | ✅ | ✅ | `tests/test_odd_files.py` |
 | Very long name (200 characters) | ✅ | — | ✅ | ✅ | `tests/test_odd_files.py` |
+| A download with a very long id (a site with no ids: the link's 230-character slug), template `%(title)s [%(id)s]` | ✅ the id is cut too (was "File name too long") | — | — | — | `tests/browser/test_long_names.py`, `tests/test_downloader_units.py` |
+| A deep folder: a path near Linux's 4095-byte limit (macOS: 1023), then a long title | ✅ the title is cut to the room left (was "File name too long") | — | ✅ | ✅ | `tests/browser/test_long_names.py` (real download, listing, delete), `tests/test_downloader_units.py` (macOS) |
+| Windows: a folder near 259 characters | ✅ a download's title is cut to the room left; — a file another program put past 259 characters is not checked | — | — | — | `tests/test_downloader_units.py`; owner: step 7 below |
 | A newline in the name (Linux, macOS) | ✅ | — | ✅ (was a 500) | ✅ | `tests/test_odd_files.py` |
 | Zero-byte and broken files | ✅ counted, smallest = 0 B | ✅ the ▶ / ♫ placeholder | ✅ | ✅ | `tests/test_odd_files.py` |
 | Hidden files (`.name.mp3`), yt-dlp parts (`.f399.mp4`) | ✅ left out | — | — | — | `tests/test_vault_scan.py` |
@@ -96,3 +99,7 @@ built with. Real zipapps from yt-dlp's releases, then a video, an MP3 and a clip
 6. **Fedora's ffmpeg** (`sudo dnf install ffmpeg-free`, then RPM Fusion's `ffmpeg` with `--allowerasing`): with each,
    Config → FFmpeg should say `Found — /usr/bin/ffmpeg`; download a video at 1080p (a merge), as MP3, and a clip
    (START 0:10, END 0:40). With `ffmpeg-free` the clip warns that it was cut at keyframes.
+7. **A long path on Windows**: make `C:\Users\<you>\Music\` + a few folders until the path is about 200
+   characters, set it as SAVE TO, download a video with a long title: it should be saved with the title cut.
+   Then, in Explorer, put a file deeper so its whole path passes 260 characters, open the folder in the Vault
+   and try to play and delete it: say what happens.
