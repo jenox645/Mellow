@@ -1,6 +1,6 @@
 ; AppVersion is normally injected by build_setup.py via /DAppVersion=x.y.z
 #ifndef AppVersion
-  #define AppVersion "2.16.1"
+  #define AppVersion "2.17.0"
 #endif
 
 [Setup]
