@@ -6,7 +6,7 @@
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
 import { MediaMark } from '../../components/media-mark.jsx';
-import { isVideoExt } from '../../pages/vault-logic.js';
+import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { Crops, DrawerPull, Hatch, LabelBlock, Reticle, Slant } from './ornaments.jsx';
 
@@ -92,7 +92,9 @@ export function ArchiveVaultView(props) {
                       <span className="ar-drawer-name">{folder.name}</span>
                       <span className="ar-drawer-path">{folder.path}</span>
                       <span className="ar-drawer-state">
-                        {folder.sync_failures > 0 ? (
+                        {folder.missing ? (
+                          <span className="bad" title={MISSING_HINT}><i className="ar-tri" aria-hidden="true" />NOT FOUND</span>
+                        ) : folder.sync_failures > 0 ? (
                           <span className="bad" title="Open the folder to see the last sync's report">
                             <i className="ar-tri" aria-hidden="true" />
                             {folder.sync_failures > 1 ? 'LAST ' + folder.sync_failures + ' SYNCS FAILED' : 'LAST SYNC FAILED'}

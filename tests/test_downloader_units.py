@@ -199,7 +199,9 @@ def test_analyzing_a_playlist_returns_its_items_in_one_extraction():
         None,  # unavailable: keeps its slot, so the next item is position 3
         {'id': 'c', 'title': 'Three', 'url': 'https://x/c', 'thumbnails': [{'url': 't.jpg'}]},
     ]}
-    with patch('yt_dlp.YoutubeDL.YoutubeDL.extract_info', return_value=flat) as extract:
+    # The analysis extracts, then processes what the extractor gave (_extract)
+    with patch('yt_dlp.YoutubeDL.YoutubeDL.extract_info', return_value=flat) as extract, \
+            patch('yt_dlp.YoutubeDL.YoutubeDL.process_ie_result', lambda self, info, *a, **k: info):
         info = downloader.get_video_info('https://x/list')
     assert extract.call_count == 1
     assert info['is_playlist'] and info['playlist_count'] == 3
@@ -213,7 +215,8 @@ def test_a_single_video_has_no_items():
     from unittest.mock import patch
 
     from mellow import downloader
-    with patch('yt_dlp.YoutubeDL.YoutubeDL.extract_info', return_value={'id': 'v', 'title': 'V', 'formats': []}):
+    with patch('yt_dlp.YoutubeDL.YoutubeDL.extract_info', return_value={'id': 'v', 'title': 'V', 'formats': []}), \
+            patch('yt_dlp.YoutubeDL.YoutubeDL.process_ie_result', lambda self, info, *a, **k: info):
         assert downloader.get_video_info('https://x/v')['items'] is None
 
 

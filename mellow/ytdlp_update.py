@@ -36,9 +36,17 @@ OVERLAY_PATH = Path.home() / ".mellow_dlp_ytdlp.zip"
 _VERSION_RE = re.compile(r"""__version__\s*=\s*['"]([^'"]+)['"]""")
 
 
+# A nightly installed from PyPI (`pip install --pre yt-dlp`) is named
+# 2026.9.27.232945.dev0: the build's date and time, then PEP 440's dev mark
+_DEV_SUFFIX_RE = re.compile(r"\.dev\d*$")
+
+
 def parse_version(v: str) -> tuple:
+    """A version as numbers to compare: 2026.09.27 → (2026, 9, 27). (0, 0, 0)
+    when it can't be read. A nightly's .devN mark is dropped: without that a
+    nightly read as (0, 0, 0), and an older downloaded yt-dlp replaced it."""
     try:
-        return tuple(int(x) for x in v.strip().split("."))
+        return tuple(int(x) for x in _DEV_SUFFIX_RE.sub("", v.strip()).split("."))
     except (AttributeError, ValueError):
         return (0, 0, 0)
 

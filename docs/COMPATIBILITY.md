@@ -28,11 +28,30 @@ test or PR that pins it) · ⚠️ works with a caveat · ❌ broken (issue) · 
 | Fedora 40+ (the Tauri rpm) | ⚠️ installs and starts in a container; GNOME naming and icon in #135 | `tauri.yml` dnf check, #135 |
 | Windows 10 / 11 | ✅ CI tests and builds; — HiDPI, real paths | CI (`windows-latest`) |
 | Debian, Arch, a KDE desktop, Wayland, HiDPI 125–200 % | — | owner: see below |
-| A network drive / NAS folder, an unplugged external drive | — | owner: see below |
+| An unplugged external drive (simulated: the folder removed) | ✅ its card stays, marked NOT FOUND (it vanished, its links still set); auto-sync and SYNC ALL leave it out until it's back (they made the folder again wherever its path led: another drive given its letter, an empty mount point, and downloaded its whole playlist into it) | `tests/test_unplugged_drive.py`, `tests/browser/test_unplugged_folder.py` |
+| A network drive / NAS folder; a real unplugged drive | — | owner: see below |
 
 The cloud sandbox can run Fedora, Debian and Arch images, but its proxy refuses their package mirrors
 (`mirrors.fedoraproject.org`, `deb.debian.org`: 403). Nothing distro-specific, Fedora's `ffmpeg-free` included,
 can be installed there, so those checks are on the list below.
+
+## FFmpeg
+
+Real downloads through the app (a local video: conversion to mp3 and opus, a clip, an mp3 clip), with each kind
+of ffmpeg in place.
+
+| ffmpeg | Status | How |
+|---|---|---|
+| The distribution's, on PATH (Ubuntu's 6.1) | ✅ | CI; real downloads |
+| GET FFMPEG's (`~/.mellow_dlp_ffmpeg`) | ✅ installed and used, also when a broken one is on PATH | `tests/test_ffmpeg_install.py`; the real app's GET FFMPEG |
+| One that is there but won't start (a library gone after an upgrade: `libavdevice.so.60`; a missing DLL on Windows) | ✅ passed over for the next one; with none, Config says `Won't start — <path>: <why>` and offers GET FFMPEG (was "Found", and every merge, conversion and clip then failed with "ffmpeg not found") | `tests/test_ffmpeg_wont_start.py`; the real app with a stand-in mounted over `/usr/bin/ffmpeg` |
+| No ffprobe next to it (a folder set in Config holding only `ffmpeg`) | ⚠️ downloads, conversions and clips work; a clip cut short by a dropped connection isn't caught (that check needs ffprobe) | real downloads |
+| Config's `ffmpeg_location` naming one since removed | ✅ the next one is used | real downloads |
+| No libx264 (Fedora's `ffmpeg-free`) | ✅ clips cut at keyframes, with a `clip_keyframes` warning | `tests/test_media_options.py` (#147) |
+| No `-reconnect_on_network_error` (ffmpeg before 5) | ✅ only the options it lists | `tests/test_ffmpeg_watch.py` |
+| Chocolatey's and Scoop's shims (Windows) | ✅ CANCEL and PAUSE reach the real ffmpeg | `tests/test_ffmpeg_shims.py` (#176) |
+| None | ✅ single-file formats, a `ffmpeg_missing` warning, GET FFMPEG | `tests/test_reliability.py` |
+| Fedora's `ffmpeg-free` and RPM Fusion's `ffmpeg` themselves | — | owner: see below |
 
 ## JavaScript runtimes (YouTube's player challenges)
 
@@ -49,20 +68,38 @@ The app started as a desktop launcher starts it: `PATH=/usr/bin:/bin`, a home fo
 | None | ✅ Config: GET NODE.JS | `tests/test_js_runtime.py` |
 | Solving a real YouTube challenge with each engine | — | the sandbox can't reach YouTube: owner, see below |
 
+## yt-dlp (the in-app update)
+
+UPDATE downloads yt-dlp's release zipapp; the next start runs it when it is newer than the yt-dlp the app was
+built with. Real zipapps from yt-dlp's releases, then a video, an MP3 and a clip downloaded through the app.
+
+| Built with | Downloaded | Runs | How |
+|---|---|---|---|
+| 2026.8.19 (the oldest `requirements.txt` takes) | 2026.12.06 | ✅ the download; video, MP3 and clip work | real downloads |
+| 2026.12.6 | 2026.08.19 (an old update, then a newer app) | ✅ the built-in one | real downloads; `tests/test_reliability.py` |
+| A nightly (`pip install --pre yt-dlp`: `2026.9.27.232945.dev0`, running from source) | 2026.08.19 | ✅ the nightly (the older download replaced it: the nightly's version read as 0) | real downloads; `tests/test_reliability.py` |
+| A download that won't import, or isn't a zip | — | ✅ the built-in one | `tests/test_reliability.py` |
+
 ## To try on a real machine
 
 1. **Windows paths**: put a folder at `C:\Users\<you>\Musique\日本 été #1` (Explorer accepts it), set it as SAVE TO,
    download one video, open it from the Vault, delete it. Then mark a file read-only (Properties → Read-only) and
    delete it from the Vault: it should go.
-2. **An unplugged drive**: link a vault folder on a USB drive, close MellowDLP, unplug the drive, start it: the
-   Vault should open, the folder card show 0 items, and nothing else stop working. Plug it back, REFRESH.
+2. **An unplugged drive**: link a vault folder on a USB drive (+ WATCH, then link a playlist) and sync it once. Close
+   MellowDLP, unplug the drive, start it: the Vault should open, the folder card show 0 MEDIA and NOT FOUND, and
+   SYNC ALL say `1 not found: is the drive plugged in?` without creating the folder anywhere. On Windows, plug in
+   another USB drive that takes the same letter: still NOT FOUND, nothing written to it. Plug the first one back,
+   REFRESH: its files are back, and SYNC ALL syncs it.
 3. **A NAS folder** (`\\nas\music` or an SMB mount): add it with + WATCH, open it, play a file, sync into it.
 4. **HiDPI**: Windows display scaling at 125 %, 150 % and 200 %: the window, the status bar and the dialogs
    should be sharp and nothing cut off.
 5. **A JavaScript runtime from nvm (Fedora GNOME)**: install Node with nvm (`nvm install 22`), start MellowDLP from
    the GNOME menu (not a terminal): Config → JavaScript Runtime should name Node 22 at `~/.nvm/…`. Analyze a
    YouTube video: its 1080p formats should be offered.
-6. **A long path on Windows**: make `C:\Users\<you>\Music\` + a few folders until the path is about 200
+6. **Fedora's ffmpeg** (`sudo dnf install ffmpeg-free`, then RPM Fusion's `ffmpeg` with `--allowerasing`): with each,
+   Config → FFmpeg should say `Found — /usr/bin/ffmpeg`; download a video at 1080p (a merge), as MP3, and a clip
+   (START 0:10, END 0:40). With `ffmpeg-free` the clip warns that it was cut at keyframes.
+7. **A long path on Windows**: make `C:\Users\<you>\Music\` + a few folders until the path is about 200
    characters, set it as SAVE TO, download a video with a long title: it should be saved with the title cut.
    Then, in Explorer, put a file deeper so its whole path passes 260 characters, open the folder in the Vault
    and try to play and delete it: say what happens.
