@@ -191,6 +191,7 @@ class WatchedPopen(yt_dlp.utils.Popen):
         self._mellow_progress: str | None = None
         self._mellow_offset = 0
         self._mellow_clip: float | None = None
+        self._mellow_done: float | None = None   # the furthest media time reported
         self._mellow_output: Path | None = None
         watch = self._mellow_watch
         if watch is not None:
@@ -263,8 +264,13 @@ class WatchedPopen(yt_dlp.utils.Popen):
             return
         us = _number(stats.get("out_time_us") or stats.get("out_time_ms"))   # both are µs
         size = _number(stats.get("total_size"))
+        done = us / 1e6 if us is not None and us >= 0 else None
+        if done is not None:
+            # ffmpeg's last report can give an earlier time than the one before
+            # (a clip's 97 %, then 88 % as it ended): the bar never goes back
+            self._mellow_done = done = max(done, self._mellow_done or 0.0)
         try:
-            self._mellow_watch.on_progress(us / 1e6 if us is not None and us >= 0 else None,
+            self._mellow_watch.on_progress(done,
                                            self._mellow_clip,
                                            int(size) if size is not None and size >= 0 else None)
         except Exception:

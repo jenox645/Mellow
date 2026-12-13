@@ -220,6 +220,7 @@ JS_RUNTIME_RECHECK_SECS: int = 60    # how often Config's JavaScript runtime lin
 # whose files are named differently)
 FFMPEG_BUILDS_URL: str = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
 FFMPEG_PROBE_TIMEOUT_SECS: int = 30   # `ffmpeg -version` after installing it
+FFMPEG_START_TIMEOUT_SECS: int = 10   # does a found ffmpeg start? (slower isn't held against it)
 FFMPEG_SWAP_ATTEMPTS: int = 20       # moving the new ffmpeg into place: an antivirus scan
 FFMPEG_SWAP_RETRY_SECS: float = 0.5  # can hold its folder for a few seconds on Windows
 LOG_MAX_BYTES: int = 1024 * 1024     # ~/.mellow_dlp.log rotates at this size
@@ -229,6 +230,8 @@ LOW_DISK_WARN_BYTES: int = 2 * 1024 ** 3  # warn when output drive has < 2 GB fr
 # Free-text fields in the file name template are cut to fit these limits.
 FILENAME_MAX: int = 255              # one file name: bytes on Linux and macOS, characters on Windows
 WINDOWS_MAX_PATH: int = 259          # a whole path without long-path support (260 with the NUL)
+LINUX_MAX_PATH: int = 4095           # bytes: PATH_MAX (4096 with the NUL); open() refuses a longer path
+MACOS_MAX_PATH: int = 1023           # bytes: macOS's PATH_MAX is 1024
 NAME_SUFFIX_RESERVE: int = 48        # what yt-dlp adds while working: .f<format>, .temp, .part, .en.vtt…
 OWN_FILE_SLACK_SECS: float = 2.0     # a resumed job's own leftover was made at most this long before its first start (clock steps)
 NAME_FIELD_RESERVE: int = 24         # any other field (an [id], a date) as it will be expanded
