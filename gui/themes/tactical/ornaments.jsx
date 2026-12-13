@@ -5,6 +5,7 @@
 'use strict';
 
 const clamp01 = v => Math.max(0, Math.min(1, Number(v) || 0));
+const RULER_PAD = '16px';   // .tx-ruler's side margin (tactical.css), which the end stops' buttons take in
 
 // Crop marks on a block's four corners. Put it inside a position:relative block; `inset` pulls the
 // marks out past the block's edge. Hovering the block (.tx-bracketed:hover) closes them in.
@@ -67,11 +68,23 @@ export function Hatch({ children, className = '' }) {
 }
 
 // A tick scale with labelled stops and a marker on the chosen one. `stops` [{key, label}], `value` a key,
-// `onPick(key)` makes each stop a button. `minor` ticks fall between stops.
+// `onPick(key)` makes each stop a button. `minor` ticks fall between stops. A stop's button is its whole
+// share of the scale, top to bottom, not just its label: anywhere near a stop picks it.
 export function Ruler({ stops, value, onPick, minor = 4, disabled = false, className = '', label }) {
   const n = stops.length;
   const at = Math.max(0, stops.findIndex(s => s.key === value));
   const pos = i => (n === 1 ? 50 : (i / (n - 1)) * 100);
+  // A stop's button: half a step either side of it (the end stops reach the scale's margin instead),
+  // with --at, where its label sits inside it
+  const half = n === 1 ? 50 : 50 / (n - 1);
+  const zone = i => {
+    const first = i === 0, last = i === n - 1;
+    return {
+      left: first ? `calc(0% - ${RULER_PAD})` : (pos(i) - half) + '%',
+      width: first || last ? `calc(${half}% + ${RULER_PAD})` : half * 2 + '%',
+      '--at': first ? RULER_PAD : last ? `calc(100% - ${RULER_PAD})` : '50%',
+    };
+  };
   const ticks = [];
   for (let i = 0; i < n - 1; i++) {
     for (let j = 1; j <= minor; j++) ticks.push(pos(i) + (pos(i + 1) - pos(i)) * (j / (minor + 1)));
@@ -89,8 +102,8 @@ export function Ruler({ stops, value, onPick, minor = 4, disabled = false, class
       </span>
       {stops.map((s, i) => (
         <button key={s.key} type="button" role="radio" aria-checked={s.key === value} disabled={disabled}
-          className={'tx-ruler-stop' + (s.key === value ? ' on' : '')} style={{ left: pos(i) + '%' }}
-          onClick={() => onPick && onPick(s.key)}>{s.label}</button>
+          className={'tx-ruler-stop' + (s.key === value ? ' on' : '')} style={zone(i)}
+          onClick={() => onPick && onPick(s.key)}><span>{s.label}</span></button>
       ))}
     </div>
   );
