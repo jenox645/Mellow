@@ -48,6 +48,7 @@ DAILY_SECS = SYNC_INTERVALS["daily"]
 
 _thread: threading.Thread | None = None
 _last_attempt: dict[str, float] = {}  # folder → when auto-sync last queued it
+_gone: set[str] = set()                # folders auto-sync passes over (logged once)
 
 
 def _parse_sync_time(stamp: str | None) -> float | None:
@@ -181,11 +182,28 @@ def tick(sync_fn: Callable[[str], bool],
             continue
         if hold_off(path, interval_for(cfg, path) or 0)[0] > 0:
             continue
+        if _left_for_later(path, cfg):
+            continue
         if sync_fn(path):
             _last_attempt[path] = now
             queued.append(path)
             log.info(f"auto-sync queued: {path}")
     return queued
+
+
+def _left_for_later(path: str, cfg: dict) -> bool:
+    """A folder that isn't there (vault.folder_gone) waits until it's back: its
+    sync would make it again wherever the path now leads (another drive given
+    that letter, an empty mount point, the system disk) and download its whole
+    playlist into it. It syncs at the first tick after its drive is back."""
+    from . import vault
+    if vault.folder_gone(path, cfg):
+        if path not in _gone:
+            _gone.add(path)
+            log.info(f"auto-sync waits for {path}: the folder isn't there (its drive unplugged?)")
+        return True
+    _gone.discard(path)
+    return False
 
 
 def start(sync_fn: Callable[[str], bool],
