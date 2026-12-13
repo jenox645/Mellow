@@ -130,7 +130,9 @@ def test_single_file_format_tiers():
 def test_find_ffmpeg_honours_config_override(tmp_path):
     fake = tmp_path / ffmpeg_locate._EXE
     fake.write_bytes(b'')
-    with patch('mellow.ffmpeg_locate.load_config', return_value={'ffmpeg_location': str(tmp_path)}):
+    # An empty file can't start; whether one starts is tests/test_ffmpeg_wont_start.py's
+    with patch('mellow.ffmpeg_locate.load_config', return_value={'ffmpeg_location': str(tmp_path)}), \
+            patch('mellow.ffmpeg_locate._wont_start', return_value=None):
         assert ffmpeg_locate.find_ffmpeg(refresh=True) == str(fake)
 
 

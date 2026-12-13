@@ -26,6 +26,7 @@ from . import (
     desktop,
     errors,
     ffmpeg_install,
+    ffmpeg_locate,
     folder_move,
     formats,
     jobs,
@@ -656,6 +657,8 @@ def api_system() -> Response:
         "ffmpeg_installable": ffmpeg_install.unavailable_reason() is None,
         "ffmpeg_install_note": ffmpeg_install.unavailable_reason(),
         "ffmpeg_installed_by_app": ffmpeg_install.installed_here(ffmpeg_path),
+        # One was found but won't start (a library it needs is gone): {path, reason}
+        "ffmpeg_unusable": None if ffmpeg_path else ffmpeg_locate.unusable(),
         "ytdlp_version": ytdlp_version,
         # What solves YouTube's player challenges (Config's JavaScript row)
         "js_runtime": js_runtime.found(),
