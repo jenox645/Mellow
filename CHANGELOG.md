@@ -8,6 +8,14 @@ Each release is a `## X.Y.Z` heading followed by `- **Title**: what it does`
 lines. A pull request that raises `APP_VERSION` adds its section here: CI
 fails without one.
 
+## 2.17.0
+- **Downloads finish sooner**: DOWNLOAD starts from what ANALYZE already read instead of reading the link a second time, and a video gets its picture, sound, subtitles, title and chapters in one pass instead of being written to disk again for each step.
+- **Big syncs stay smooth**: progress now reaches the window a few times a second and is drawn in batches, so a sync of a thousand videos no longer keeps the app half busy, and it uses less processor.
+- **A running sync takes the centre of Tactical**: with nothing analyzed, the Feed shows what is being synced, the current item and its thumbnail, a progress bar and the count of new, already there and failed. Each quality and bitrate stop is also much easier to click.
+- **An FFmpeg that won't start is no longer counted as installed**: Config says why, offers GET FFMPEG, and a working copy elsewhere on the computer is used instead.
+- **An unplugged drive's folder stays on the Vault**: its card says NOT FOUND, and auto-sync and SYNC ALL wait for the drive instead of downloading into wherever its path now leads.
+- **Long names and deep folders no longer fail a download**: a very long title or id is cut to what the system can save.
+
 ## 2.16.1
 - **The native app updates itself**: MellowDLP's native app (Windows installer and AppImage) now checks for a new version, downloads it, verifies it was signed by MellowDLP and installs it by itself, then restarts. Install this version by hand once (`MellowDLP-2.16.1-windows-app-setup.exe` or the AppImage); every later one arrives from inside the app. Copies installed as a `.deb` or `.rpm` are updated through the package manager and still point to the release page.
 
