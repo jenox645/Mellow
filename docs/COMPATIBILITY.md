@@ -10,6 +10,9 @@ test or PR that pins it) · ⚠️ works with a caveat · ❌ broken (issue) · 
 | Emoji, `#`, `%`, `+`, `;`, `,`, quotes, non-Latin (`Ünïcödé — дорога 日本`) | ✅ | ✅ sidecar served | ✅ | ✅ | `tests/test_odd_files.py` |
 | Folder named `Musique d'été 日本 #1 100%` | ✅ | ✅ | ✅ | ✅ | `tests/test_odd_files.py` |
 | Very long name (200 characters) | ✅ | — | ✅ | ✅ | `tests/test_odd_files.py` |
+| A download with a very long id (a site with no ids: the link's 230-character slug), template `%(title)s [%(id)s]` | ✅ the id is cut too (was "File name too long") | — | — | — | `tests/browser/test_long_names.py`, `tests/test_downloader_units.py` |
+| A deep folder: a path near Linux's 4095-byte limit (macOS: 1023), then a long title | ✅ the title is cut to the room left (was "File name too long") | — | ✅ | ✅ | `tests/browser/test_long_names.py` (real download, listing, delete), `tests/test_downloader_units.py` (macOS) |
+| Windows: a folder near 259 characters | ✅ a download's title is cut to the room left; — a file another program put past 259 characters is not checked | — | — | — | `tests/test_downloader_units.py`; owner: step 6 below |
 | A newline in the name (Linux, macOS) | ✅ | — | ✅ (was a 500) | ✅ | `tests/test_odd_files.py` |
 | Zero-byte and broken files | ✅ counted, smallest = 0 B | ✅ the ▶ / ♫ placeholder | ✅ | ✅ | `tests/test_odd_files.py` |
 | Hidden files (`.name.mp3`), yt-dlp parts (`.f399.mp4`) | ✅ left out | — | — | — | `tests/test_vault_scan.py` |
@@ -59,3 +62,7 @@ The app started as a desktop launcher starts it: `PATH=/usr/bin:/bin`, a home fo
 5. **A JavaScript runtime from nvm (Fedora GNOME)**: install Node with nvm (`nvm install 22`), start MellowDLP from
    the GNOME menu (not a terminal): Config → JavaScript Runtime should name Node 22 at `~/.nvm/…`. Analyze a
    YouTube video: its 1080p formats should be offered.
+6. **A long path on Windows**: make `C:\Users\<you>\Music\` + a few folders until the path is about 200
+   characters, set it as SAVE TO, download a video with a long title: it should be saved with the title cut.
+   Then, in Explorer, put a file deeper so its whole path passes 260 characters, open the folder in the Vault
+   and try to play and delete it: say what happens.

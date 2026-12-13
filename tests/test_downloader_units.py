@@ -297,10 +297,72 @@ def test_a_short_title_is_left_whole():
         assert ydl.evaluate_outtmpl(fitted, {"title": title, "id": "a", "ext": "mp4"}, True) == title + " [a].mp4"
 
 
-@pytest.mark.parametrize("template", ["%(title).50s.%(ext)s", "%(id)s.%(ext)s", "%(title,id)s.%(ext)s"])
-def test_a_template_without_plain_free_text_is_kept(template):
+@pytest.mark.parametrize("template", ["%(title).50s.%(ext)s", "%(title,id)s.%(ext)s",
+                                      "%(playlist_index)03d - %(upload_date>%Y)s.%(ext)s"])
+def test_a_template_without_plain_fields_is_kept(template):
     from pathlib import Path
     assert downloader._fit_template(template, Path("/x"), windows=False) == template
+
+
+# A site with no ids of its own: yt-dlp's generic extractor takes the link's last part
+_SLUG_ID = "a-very-long-slug-for-a-video-" * 8          # 232 characters
+
+
+@pytest.mark.parametrize("template", [
+    "%(title)s [%(id)s].%(ext)s",                      # was "File name too long": the id wasn't cut
+    "%(id)s.%(ext)s",
+    "%(playlist_id)s/%(id)s - %(title)s.%(ext)s",
+])
+@pytest.mark.parametrize("windows", [False, True])
+def test_a_long_id_still_fits_a_file_name(template, windows):
+    from pathlib import PurePosixPath, PureWindowsPath
+
+    import yt_dlp
+    out_dir = PureWindowsPath(r"C:\Users\someone\Downloads\MellowDLP") if windows \
+        else PurePosixPath("/home/someone/Downloads/MellowDLP")
+    info = {**_LONG_INFO, "id": _SLUG_ID, "playlist_id": _SLUG_ID}
+    fitted = downloader._fit_template(downloader._output_template({"filename_template": template}, []), out_dir,
+                                      windows=windows)
+    with yt_dlp.YoutubeDL({"windows_filenames": True, "quiet": True}) as ydl:
+        path = str(out_dir / ydl.evaluate_outtmpl(fitted, info, True))
+    working = path + ".f251-drc.webm.part"
+    for name in working.replace("\\", "/").split("/"):
+        assert (len(name) if windows else len(name.encode())) <= 255, name
+    if windows:
+        assert len(working) <= 259, working
+    assert _SLUG_ID[:20] in path.replace("\\", "/").rsplit("/", 1)[-1]   # cut, not dropped
+    assert path.endswith(".webm")                                         # the extension stays whole
+
+
+def test_a_short_id_is_left_whole():
+    from pathlib import PurePosixPath
+
+    import yt_dlp
+    fitted = downloader._fit_template("%(title)s [%(id)s].%(ext)s", PurePosixPath("/home/me"), windows=False)
+    with yt_dlp.YoutubeDL({"quiet": True}) as ydl:
+        assert ydl.evaluate_outtmpl(fitted, {"title": "x", "id": "dQw4w9WgXcQ", "ext": "mp4"}, True) == \
+            "x [dQw4w9WgXcQ].mp4"
+
+
+@pytest.mark.parametrize("platform, max_path", [("linux", 4095), ("darwin", 1023)])
+def test_a_deep_folder_leaves_room_on_linux_and_macos(monkeypatch, platform, max_path):
+    """A whole path may be 4095 bytes on Linux and 1023 on macOS: a title that
+    fit a file name still failed a download into a deep folder."""
+    from pathlib import PurePosixPath
+
+    import yt_dlp
+    monkeypatch.setattr(downloader.sys, "platform", platform)
+    deep = PurePosixPath("/home/me/" + "/".join(["ディレクトリ" * 4] * (max_path // 80 - 3)))
+    deep = deep / ("x" * (max_path - 200 - len(str(deep).encode()) - 1))
+    assert len(str(deep).encode()) == max_path - 200     # room for 200 bytes: a 255-byte name would not fit
+    fitted = downloader._fit_template("%(title)s [%(id)s].%(ext)s", deep, windows=False)
+    with yt_dlp.YoutubeDL({"quiet": True}) as ydl:
+        name = ydl.evaluate_outtmpl(fitted, dict(_LONG_INFO), True)
+    assert len(f"{deep}/{name}.f251-drc.webm.part".encode()) <= max_path
+    assert name.startswith("とても長い") and "[dQw4w9WgXcQ]" in name
+    # The Feed's FILE NAME too
+    typed = downloader.custom_file_name("é" * 300, deep, windows=False)
+    assert len(f"{deep}/{typed} [dQw4w9WgXcQ].f251-drc.webm.part".encode()) <= max_path
 
 
 def test_a_deep_folder_still_leaves_a_readable_title():

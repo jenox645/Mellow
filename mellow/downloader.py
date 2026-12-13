@@ -4,6 +4,7 @@ import glob
 import logging
 import os
 import re
+import sys
 import threading
 import time
 from collections import deque
@@ -22,7 +23,9 @@ from .constants import (
     CLIP_SHORT_TOLERANCE_SECS,
     EMPTY_CLIP_MAX_BYTES,
     FILENAME_MAX,
+    LINUX_MAX_PATH,
     LOUDNORM_FILTER,
+    MACOS_MAX_PATH,
     MAX_CHOSEN_CHAPTERS,
     MEDIA_EXTS,
     NAME_FIELD_MIN,
@@ -985,13 +988,24 @@ def custom_file_name(name: str, out_dir: Path, windows: bool | None = None) -> s
         return None
     if name.split(".")[0].upper() in _WINDOWS_RESERVED_NAMES:
         name = "_" + name
+    size = _name_size(windows)
     cap = FILENAME_MAX - NAME_SUFFIX_RESERVE - NAME_FIELD_RESERVE - NAME_FIELD_MIN
-    if windows:
-        room = WINDOWS_MAX_PATH - len(str(out_dir)) - 1 - NAME_SUFFIX_RESERVE - NAME_FIELD_RESERVE
-        name = name[:max(NAME_FIELD_MIN, min(cap, room))]
-    else:
-        name = name.encode()[:cap].decode("utf-8", "ignore")
+    room = _max_path(windows) - size(str(out_dir)) - 1 - NAME_SUFFIX_RESERVE - NAME_FIELD_RESERVE
+    cap = max(NAME_FIELD_MIN, min(cap, room))
+    name = name[:cap] if windows else name.encode()[:cap].decode("utf-8", "ignore")
     return name.rstrip(" .") or None
+
+
+def _name_size(windows: bool) -> Callable[[str], int]:
+    """How a name's length counts: characters on Windows, UTF-8 bytes elsewhere."""
+    return len if windows else (lambda text: len(text.encode("utf-8", "surrogateescape")))
+
+
+def _max_path(windows: bool) -> int:
+    """The longest whole path this system opens (a deep folder leaves less room for the name)."""
+    if windows:
+        return WINDOWS_MAX_PATH
+    return MACOS_MAX_PATH if sys.platform == "darwin" else LINUX_MAX_PATH
 
 
 def default_file_name(ydl: yt_dlp.YoutubeDL, info: dict, template: str = "") -> str | None:
@@ -1009,10 +1023,14 @@ def default_file_name(ydl: yt_dlp.YoutubeDL, info: dict, template: str = "") -> 
 # Fields whose value can be any length; written plainly ("%(title)s") they get
 # a byte limit. A field with its own format ("%(title).50s") is left as it is.
 _FREE_TEXT_FIELD_RE = re.compile(
-    r"%\((title|fulltitle|alt_title|description|playlist|playlist_title|section_title"
+    r"(?<!%)%\((title|fulltitle|alt_title|description|playlist|playlist_title|section_title"
     r"|track|album|artist|creator|uploader|channel)\)s")
 # Any template field: %(name)s, %(name).50B, %(a,b|default)s, %(n)02d…
 _ANY_FIELD_RE = re.compile(r"%\([^)]*\)[-#0 +]*\d*(?:\.\d+)?[a-zA-Z]")
+# Any other field written plainly ("%(id)s"): usually short, but a site
+# without ids of its own gives the link's last part (a 200-character slug),
+# so it gets a limit too. Not the extension, which yt-dlp needs whole.
+_PLAIN_FIELD_RE = re.compile(r"(?<!%)%\((?!ext\))(\w+)\)s")
 
 
 def _template_parts(template: str) -> list[str]:
@@ -1027,36 +1045,55 @@ def _template_parts(template: str) -> list[str]:
 
 
 def _fit_template(template: str, out_dir: Path, windows: bool | None = None) -> str:
-    """The template with its free-text fields cut so the names it makes fit.
+    """The template with its plain fields cut so the names it makes fit.
 
-    A file name may be 255 bytes on Linux and macOS; on Windows 255 characters,
-    and the whole path 259 (without long-path support). A long title otherwise
+    A file name may be 255 bytes on Linux and macOS; on Windows 255 characters.
+    The whole path may be 259 characters on Windows (without long-path
+    support), 1023 bytes on macOS and 4095 on Linux. A long title otherwise
     fails the download with "File name too long" or, on Windows, "No such file
     or directory". yt-dlp cuts a field after replacing the characters a name
     can't hold: ".NB" at N bytes (on a character boundary), ".Ns" at N characters.
+
+    Free-text fields (a title) share what the rest leaves. Any other plain
+    field (an id) is kept to NAME_FIELD_RESERVE beside them, which is what the
+    rest is counted as; in a part without free text (a "%(id)s" name) such
+    fields share the room themselves.
     """
     if windows is None:
         windows = os.name == "nt"
-    size = len if windows else (lambda text: len(text.encode()))
+    size = _name_size(windows)
     parts = _template_parts(template)
-    counts = [len(_FREE_TEXT_FIELD_RE.findall(part)) for part in parts]
-    if not any(counts):
+    free = [len(_FREE_TEXT_FIELD_RE.findall(part)) for part in parts]
+    plain = [len(_PLAIN_FIELD_RE.findall(part)) - n for part, n in zip(parts, free)]
+    if not any(free) and not any(plain):
         return template
 
-    def fixed_size(part: str) -> int:
+    def fixed_size(part: str, n_free: int) -> int:
         """What a path part takes besides its free-text fields."""
-        others = len(_ANY_FIELD_RE.findall(part)) - len(_FREE_TEXT_FIELD_RE.findall(part))
+        others = len(_ANY_FIELD_RE.findall(part)) - n_free
         return size(_ANY_FIELD_RE.sub("", part)) + others * NAME_FIELD_RESERVE
 
-    fixed = [fixed_size(part) for part in parts]
-    caps = [(FILENAME_MAX - NAME_SUFFIX_RESERVE - f) // n if n else 0 for f, n in zip(fixed, counts)]
-    if windows:
-        room = WINDOWS_MAX_PATH - len(str(out_dir)) - len(parts) - NAME_SUFFIX_RESERVE - sum(fixed)
-        caps = [min(cap, room // sum(counts)) for cap in caps]
+    fixed = [fixed_size(part, n) for part, n in zip(parts, free)]
+    room = _max_path(windows) - size(str(out_dir)) - len(parts) - NAME_SUFFIX_RESERVE - sum(fixed)
+    # Who shares the room: every free-text field, and the plain fields of a part without one
+    sharing = sum(free) + sum(k for n, k in zip(free, plain) if not n)
+    path_share = room // sharing if sharing else 0
     unit = "s" if windows else "B"
-    return "/".join(
-        _FREE_TEXT_FIELD_RE.sub(lambda m, cap=cap: f"%({m.group(1)}).{max(NAME_FIELD_MIN, cap)}{unit}", part)
-        for part, cap in zip(parts, caps))
+    fitted = []
+    for part, n, k, f in zip(parts, free, plain, fixed):
+        name_room = FILENAME_MAX - NAME_SUFFIX_RESERVE - f
+        if n:
+            free_cap = max(NAME_FIELD_MIN, min(name_room // n, path_share))
+            plain_cap = NAME_FIELD_RESERVE
+        else:
+            free_cap = 0
+            # They were counted as NAME_FIELD_RESERVE each in `fixed`: theirs again
+            plain_cap = max(NAME_FIELD_RESERVE,
+                            NAME_FIELD_RESERVE + min(name_room // k if k else 0, path_share))
+        part = _FREE_TEXT_FIELD_RE.sub(lambda m, cap=free_cap: f"%({m.group(1)}).{cap}{unit}", part)
+        part = _PLAIN_FIELD_RE.sub(lambda m, cap=plain_cap: f"%({m.group(1)}).{cap}{unit}", part)
+        fitted.append(part)
+    return "/".join(fitted)
 
 
 def _ffmpeg_format(opts: dict, want_audio: bool, embed_subs: bool, trimmed: bool,
