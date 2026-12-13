@@ -97,7 +97,7 @@ def isolated_user_files(tmp_path, request):
             patch('mellow.jobs._sync_plan', _no_sync_plan(request)), \
             patch.dict('os.environ', {}), \
             patch.multiple(ffmpeg_locate, _cached=ffmpeg_locate._cached,
-                           _last_miss=ffmpeg_locate._last_miss):
+                           _last_miss=ffmpeg_locate._last_miss, _unusable=ffmpeg_locate._unusable):
         analytics.init_db()
         downloader.resume()
         scheduler._last_attempt.clear()
