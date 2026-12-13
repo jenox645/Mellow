@@ -593,6 +593,11 @@ export function CfgDatabase(props) {
                 ? <span style={{ color: 'var(--success)' }}>
                     {sysInfo.ffmpeg_installed_by_app ? 'Installed by MellowDLP' : 'Found'} — {sysInfo.ffmpeg_path}
                   </span>
+                : sysInfo.ffmpeg_unusable
+                ? <span style={{ color: 'var(--danger)' }} title={sysInfo.ffmpeg_unusable.path}>
+                    Won't start — {sysInfo.ffmpeg_unusable.path}: {sysInfo.ffmpeg_unusable.reason}
+                    {sysInfo.ffmpeg_installable ? '' : '. ' + (sysInfo.ffmpeg_install_note || '')}
+                  </span>
                 : <span style={{ color: 'var(--danger)' }}>
                     Missing — needed to merge, convert and trim{sysInfo.ffmpeg_installable ? '' : '. ' + (sysInfo.ffmpeg_install_note || '')}
                   </span>}
