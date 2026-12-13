@@ -3,6 +3,7 @@ an open Vault folder scrolled to its end shows its last row above the status bar
 rail holds no mascot squeezed into a box. The Vault is Tactical's own view (gui/themes/tactical/vault.jsx):
 a folder is a bay in the index, its files are .tv-card covers."""
 import pytest
+from conftest import signed_in
 
 pytestmark = pytest.mark.browser
 
@@ -83,6 +84,39 @@ def test_tactical_intake_sends_what_its_loadout_shows(page, downloads):
     assert body["url"] == "https://www.youtube.com/watch?v=abc"
     assert (body["mode"], body["quality"], body["container"]) == ("video", "720p", "mkv")
     assert bool(body["sponsorblock"]) is (not was)
+
+
+def test_tactical_quality_stop_is_clickable_well_beyond_its_label(page, downloads):
+    """A stop's button is its whole share of the ruler: a click near it picks it."""
+    expect = pytest.importorskip("playwright.sync_api").expect
+    _tactical(page)
+    stop = page.get_by_role("radio", name="480p")
+    box = stop.bounding_box()
+    assert box["width"] > 80 and box["height"] > 40, box
+    stop.click(position={"x": 4, "y": 4})          # its far corner, away from the label
+    expect(stop).to_have_attribute("aria-checked", "true")
+
+
+def test_tactical_intake_shows_a_running_sync_where_the_target_would_be(page, downloads, media_site, app_url):
+    """Nothing analyzed and a vault sync runs: the empty target slot shows it (name, item, tally),
+    and goes back to empty when it ends."""
+    from mellow import config, jobs
+    expect = pytest.importorskip("playwright.sync_api").expect
+    folder = downloads / "Slow Mix"
+    folder.mkdir()
+    config.update_config(lambda c: c.update(vault_playlists={str(folder): [f"{media_site}/playlist-slow"]}))
+    _tactical(page)
+    expect(page.locator(".tf-empty")).to_be_visible()
+    res = page.request.post(app_url + "/api/vault/sync", headers=signed_in(),
+                            data={"path": str(folder), "sync_audio": False, "container": "mp4"})
+    assert res.ok, res.text()
+    active = page.locator(".tf-active")
+    expect(active.locator(".tf-active-name")).to_have_text("Slow Mix", timeout=60_000)
+    expect(active).to_contain_text("IN PLAYLIST")
+    expect(active).to_contain_text("RECEIVING", timeout=60_000)
+    expect(page.locator(".tf-empty")).to_have_count(0)
+    assert jobs.manager.wait_idle(120)
+    expect(page.locator(".tf-empty")).to_be_visible(timeout=30_000)
 
 
 def test_tactical_storage_index_opens_a_bay_and_goes_back(page, downloads):

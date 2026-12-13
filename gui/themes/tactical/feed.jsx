@@ -7,6 +7,7 @@
 
 import { fmtAmount, fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
 import { togglesFor } from '../../lib/formats.js';
+import { syncName } from '../../lib/downloads.js';
 import {
   AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, LOSSLESS_AUDIO, QUALITIES, TACTICAL_SPEED_TRACE_SAMPLES as SPEED_SAMPLES,
 } from '../../lib/constants.js';
@@ -14,7 +15,7 @@ import { FileActions, FolderInput, SyncBanner } from '../../components/common.js
 import { PendingList } from '../../components/pending-list.jsx';
 import { VaultLinkPromptModal } from '../../components/vault-modals.jsx';
 import { SearchResults } from '../../pages/feed.jsx';
-import { Brackets, Caption, Hatch, LabelBlock, Node, Reg, RingGauge, Ruler, ScanLine, Spark } from './ornaments.jsx';
+import { Brackets, Caption, Hatch, LabelBlock, Node, Reg, RingGauge, Ruler, ScanLine, SegBar, Spark } from './ornaments.jsx';
 
 const STEPS = ['FETCH', 'META', 'DL', 'MERGE', 'INDEX', 'DB'];
 const QUALITY_STOPS = QUALITIES.slice().reverse().map(q => ({ key: q, label: q }));
@@ -61,7 +62,7 @@ export function TacticalFeedView({
   isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel, pipelineStage, searchResults,
   pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt, closeVaultLinkPrompt,
   promptJustDownload, promptLinkAndDownload, dlState, stats, showNotif, playlistItems, setPlaylistItems,
-  completedItems, playlistTotalCount, playlistCompletedCount, isPaused, syncJobLabel, syncPlan, playlistJobId,
+  completedItems, failedItems, playlistTotalCount, playlistCompletedCount, isPaused, syncJobLabel, syncPlan, playlistJobId,
   onPause, onResume, onClearCompleted,
 }) {
   const live = !!(isDownloading && dlState);
@@ -335,13 +336,19 @@ export function TacticalFeedView({
                   </button>
                 </div>
               </div>
-            ) : !searchResults && (
+            ) : !searchResults && (live || syncPlan || syncJobLabel ? (
+              // Nothing analyzed and something runs (a sync, a retry, a download from the tray): it
+              // takes the target's place, with the transfer column still beside it
+              <ActiveTarget live={live} dlState={dlState} isPaused={isPaused} pipelineStage={pipelineStage}
+                syncPlan={syncPlan} syncJobLabel={syncJobLabel} done={playlistCompletedCount} total={playlistTotalCount}
+                failed={syncPlan ? (failedItems || []).filter(i => i.jobId === syncPlan.jobId).length : 0} />
+            ) : (
               <div className="tx-block tf-empty">
                 <div className="tf-empty-grid tx-bracketed" aria-hidden="true"><Brackets size={8} inset={-3} /><Reg size={13} /></div>
                 <p><b>No target.</b> Paste a link from YouTube or any site yt-dlp knows, or type words to search YouTube.
                   The loadout above is what the download gets.</p>
               </div>
-            )}
+            ))}
 
             {searchResults && (
               <SearchResults results={searchResults} info={info} onClear={clearSearch} onPick={pickSearchResult} onPickMany={pickMany} />
@@ -409,6 +416,56 @@ export function TacticalFeedView({
         <VaultLinkPromptModal info={info} url={url} config={config} opts={currentOpts()} onClose={closeVaultLinkPrompt}
           onJustDownload={promptJustDownload} onLinkAndDownload={promptLinkAndDownload} showNotif={showNotif} />
       )}
+    </div>
+  );
+}
+
+// What is downloading, where an analyzed target would be: the sync's name, the item, its progress
+// and the sync's tally
+function ActiveTarget({ live, dlState, isPaused, pipelineStage, syncPlan, syncJobLabel, done, total, failed }) {
+  const sync = syncPlan ? syncPlan.name : syncJobLabel ? syncName(syncJobLabel) : '';
+  const upToDate = !!syncPlan && syncPlan.new === 0;
+  const pct = live ? Math.floor(dlState.pct || 0) : 0;
+  const processing = live && (pipelineStage === 'processing' || pipelineStage === 'indexing');
+  const itemTitle = live ? dlState.current_item_title || dlState.filename : '';
+  const state = !live ? 'QUEUED' : isPaused ? 'PAUSED' : processing ? 'PROCESSING' : itemTitle ? 'RECEIVING' : 'READING';
+  const title = itemTitle || (upToDate ? 'Everything in the playlist is already in the folder'
+    : live ? (sync ? 'Reading the playlist…' : 'Starting…') : 'The playlist is read when its turn comes');
+  const thumb = live ? dlState.current_item_thumb : null;
+  const nth = String(Math.min(done + 1, total)).padStart(2, '0');
+
+  return (
+    <div className={'tx-block tf-active tx-bracketed' + (isPaused ? ' paused' : '')}>
+      <Brackets />
+      <Caption title={sync ? 'Sync' : 'Download'} jp={sync ? '同期' : '受信'}>
+        <span className={'tf-active-state' + (live ? ' live' : '')}><i aria-hidden="true" />{state}</span>
+      </Caption>
+      <div className="tf-active-body">
+        <div className="tf-thumb tx-bracketed">
+          <Brackets size={9} inset={-5} />
+          {thumb
+            ? <img key={thumb} src={thumb} alt="" onError={e => { e.target.style.display = 'none'; }} />
+            : <Reg size={17} />}
+          {total > 1 && <LabelBlock className="dark sm" value={nth} caption={'OF ' + total} />}
+        </div>
+        <div className="tf-active-info">
+          {sync && <div className="tf-active-name" title={sync}>{sync}</div>}
+          <div className="tf-active-title" title={title}>{title}</div>
+          <div className="tf-active-bar">
+            <SegBar value={pct / 100} segments={48} className="hot" />
+            <b>{live ? pct + '%' : '—'}</b>
+          </div>
+          {syncPlan && (
+            <dl className="tf-facts">
+              <div><dt>NEW DONE</dt><dd>{done} / {syncPlan.new}</dd></div>
+              <div><dt>ALREADY IN FOLDER</dt><dd>{syncPlan.have}</dd></div>
+              <div><dt>IN PLAYLIST</dt><dd>{syncPlan.total}</dd></div>
+              <div><dt>FAILED</dt><dd className={failed ? 'err' : ''}>{failed}</dd></div>
+            </dl>
+          )}
+        </div>
+      </div>
+      <ScanLine active={live && !isPaused} />
     </div>
   );
 }
