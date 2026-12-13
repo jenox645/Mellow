@@ -363,3 +363,31 @@ test('a mellowdlp:// link asks the Feed to analyze it and changes nothing else',
   assert.equal(after.dlState, before.dlState);
   assert.equal(after.appState, before.appState);
 });
+
+test('a batch of messages is the same as applying them one by one, effects in order', () => {
+  const events = [
+    { status: 'starting', job_id: 's', job_type: 'sync', job_label: 'Sync — Mix (1 playlist(s))' },
+    { status: 'sync_plan', job_id: 's', job_label: 'Sync — Mix (1 playlist(s))', total: 2, new: 2, have: 0,
+      items: [{ idx: 1, title: 'A', video_id: 'a' }, { idx: 2, title: 'B', video_id: 'b' }] },
+    { status: 'downloading', job_id: 's', pct: 50, speed: 2e6, current_item_title: 'A' },
+    { status: 'item_done', job_id: 's', video_id: 'a', playlist_index: 1, title: 'A' },
+    { status: 'processing', job_id: 's' },
+    { status: 'item_saved', job_id: 's', file_path: '/m/A.mp4', file_size: 10 },
+    { status: 'item_done', job_id: 's', video_id: 'b', playlist_index: 2, title: 'B' },
+    { status: 'complete', job_id: 's', job_type: 'sync', job_label: 'Sync — Mix (1 playlist(s))',
+      sync_summary: { new: 2, already: 0, failed: 0 } },
+    { status: 'downloading', job_id: 's', pct: 99 },   // late progress of the ended job: ignored either way
+  ];
+  const oneByOne = run(events);
+  const batched = downloadsReducer(initialDownloads(), { type: 'events', list: events, now: 1000 });
+  assert.deepEqual(batched, oneByOne);
+  assert.deepEqual(types(batched), ['notify', 'chime', 'desktop', 'refreshStats', 'refreshVault', 'victory']);
+  assert.equal(batched.appState, 'idle');
+  assert.deepEqual(batched.completedItems.map(i => [i.title, i.file_path || null]), [['B', null], ['A', '/m/A.mp4']]);
+  // Batches split anywhere give the same state
+  const split = downloadsReducer(downloadsReducer(initialDownloads(), { type: 'events', list: events.slice(0, 4), now: 1000 }),
+    { type: 'events', list: events.slice(4), now: 1000 });
+  assert.deepEqual(split, oneByOne);
+  // An empty batch changes nothing
+  assert.equal(downloadsReducer(oneByOne, { type: 'events', list: [], now: 1000 }), oneByOne);
+});

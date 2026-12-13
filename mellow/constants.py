@@ -120,6 +120,10 @@ HISTORY_MAX_AGE_DAYS: int = 36500     # DELETE /api/history older_than_days: at 
 # moves with the clock)
 STATS_CACHE_SECS: float = 60
 PAUSE_POLL_SECS: float = 0.2         # progress-hook pause loop cadence
+# A download's `downloading` events to the page, at most one per this many seconds
+# (plus each file's first and last): yt-dlp calls the progress hook for every
+# block, 350 times a second on a fast DASH download, far more than a page can show
+PROGRESS_EVENT_MIN_SECS: float = 0.25
 # A clip smaller than this holds no media, only a container's header (262 bytes
 # for an mp4 cut after the video's end)
 EMPTY_CLIP_MAX_BYTES: int = 1024
@@ -144,6 +148,11 @@ SEARCH_QUERY_MAX_LEN: int = 200
 # remembered among the last ANALYSIS_CANCELLED_KEEP
 ANALYSIS_ID_MAX_LEN: int = 64
 ANALYSIS_CANCELLED_KEEP: int = 64
+# DOWNLOAD starts from what ANALYZE extracted (downloader.analysed) when it comes
+# within this many seconds, with the same cookie and network settings: the
+# second extraction took seconds on YouTube (the player's JavaScript challenge)
+ANALYSIS_REUSE_SECS: int = 600
+ANALYSIS_REUSE_KEEP: int = 4         # analysed videos kept for that (a YouTube one: ~1 MB)
 # Segment types the "SponsorBlock" option cuts out of a download
 # (https://wiki.sponsor.ajay.app/w/Types)
 SPONSORBLOCK_REMOVE_CATEGORIES: tuple[str, ...] = ("sponsor", "intro", "outro", "selfpromo")
