@@ -176,6 +176,17 @@ def _folder_record(path: str, name: str, counts: bool = True, **extra) -> dict:
     }
 
 
+def folder_gone(path: str, cfg: dict) -> bool:
+    """A vault folder that was there and isn't now: its drive unplugged, a
+    network share not mounted, or moved or deleted outside MellowDLP.
+
+    Known to have been there: added with + WATCH (which makes it) or synced
+    before. A linked folder that never synced isn't gone: its first sync makes it.
+    """
+    known = path in cfg.get("watched_folders", []) or path in cfg.get("vault_sync_times", {})
+    return known and not os.path.isdir(path)
+
+
 def _download_root_folders(base_path: str, counts: bool = True) -> list[dict]:
     """Every subfolder of the download folder."""
     root = Path(base_path)
@@ -195,8 +206,11 @@ def build_folder_list(base_path: str, cfg: dict, counts: bool = True) -> list[di
 
     for wp in cfg.get("watched_folders", []):
         norm = str(Path(wp))
-        if norm not in by_path and Path(norm).is_dir():
-            by_path[norm] = _folder_record(norm, Path(norm).name, counts, watched=True)
+        if norm not in by_path:
+            # One that isn't there (its drive unplugged) still has its card, marked
+            # `missing`: its links and settings are still there, and it comes back
+            extra = {} if Path(norm).is_dir() else {"missing": True}
+            by_path[norm] = _folder_record(norm, Path(norm).name, counts, watched=True, **extra)
             all_folders.append(by_path[norm])
 
     root = download_root(cfg)
@@ -211,6 +225,8 @@ def build_folder_list(base_path: str, cfg: dict, counts: bool = True) -> list[di
                 by_path[norm].setdefault(key, value)
             continue
         # A library folder shows even before its first sync created it
+        if folder_gone(norm, cfg):
+            link["missing"] = True
         by_path[norm] = _folder_record(actual_path, entry.get("folder_name") or Path(actual_path).name,
                                        counts, **link)
         all_folders.append(by_path[norm])
