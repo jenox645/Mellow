@@ -266,6 +266,21 @@ export function cssVar(name, el) {
   return window.getComputedStyle(el || document.documentElement).getPropertyValue(name).trim();
 }
 
+// A canvas drawn at every speed sample (the sidebars' graphs) is fitted to w×h CSS pixels at the screen's
+// pixel ratio only when that changed: setting its width or height clears and reallocates it (#144).
+// Returns its context, scaled to CSS pixels, or null while it has no width
+export function fitCanvas(canvas, w, h, dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1) {
+  if (!w) return null;
+  if (canvas.width !== Math.trunc(w * dpr) || canvas.height !== Math.trunc(h * dpr)) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return ctx;
+}
+
 // rgba() from a channel token: themeRgba('--accent-rgb', 0.85) → 'rgba(0,216,255,0.85)' in Classic
 export function themeRgba(name, alpha) {
   return `rgba(${cssVar(name)},${alpha})`;

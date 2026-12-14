@@ -1,7 +1,7 @@
 """What a big sync costs the page: the window's main thread while the events come (#145).
 
     MELLOW_CHROMIUM=/path/to/chrome python scripts/page_bench.py
-        [--items 1000] [--page queue] [--runs 1] [--json out.json]
+        [--items 1000] [--page queue] [--theme classic] [--runs 1] [--json out.json]
 
 Serves the app (mellow.server, a real HTTP server in this process) and
 sync_bench's site (a playlist page of `--items` one-second clips), opens the
@@ -148,6 +148,7 @@ def main() -> int:
     parser.add_argument("--page", default="queue", help="the page open while it syncs")
     parser.add_argument("--rate", type=float, default=5, help="MB/s per connection")
     parser.add_argument("--runs", type=int, default=1, help="syncs, each into a new folder")
+    parser.add_argument("--theme", default="classic", help="the theme the window shows (config ui_theme)")
     parser.add_argument("--json", help="also write the results here")
     args = parser.parse_args()
     if not shutil.which("ffmpeg"):
@@ -172,7 +173,7 @@ def main() -> int:
         from mellow import config
         from mellow.version import APP_VERSION
         config.update_config(lambda c: c.update(output_dir=str(out), last_seen_version=APP_VERSION,
-                                                update_check_on_launch=False))
+                                                update_check_on_launch=False, ui_theme=args.theme))
         app_url, app_httpd = serve_app()
         results = []
         with sync_playwright() as pw:

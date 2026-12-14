@@ -203,10 +203,18 @@
 /* ---- Pages: shared pieces ---- */
 :root[data-theme="studio"] .st-page{padding:26px 40px 48px;color:var(--t1)}
 :root[data-theme="studio"] .st-page>*{animation:st-rise 260ms var(--ease-out) backwards}
-:root[data-theme="studio"] .st-page>:nth-child(2){animation-delay:25ms}
-:root[data-theme="studio"] .st-page>:nth-child(3){animation-delay:50ms}
-:root[data-theme="studio"] .st-page>:nth-child(4){animation-delay:75ms}
-:root[data-theme="studio"] .st-page>:nth-child(n+5){animation-delay:100ms}
+/* sibling-index(), not :nth-child(): a bare :nth-child() is tested on every element of the window, whatever
+   the theme, and then one row leaving a long list (a sync's pending items) restyled every row after it, at
+   every message (#144). Engines without sibling-index() (WebKitGTK) keep the :nth-child() rules */
+@supports (animation-delay: calc(sibling-index() * 1ms)){
+  :root[data-theme="studio"] .st-page>*{animation-delay:calc(min(sibling-index() - 1, 4) * 25ms)}
+}
+@supports not (animation-delay: calc(sibling-index() * 1ms)){
+  :root[data-theme="studio"] .st-page>:nth-child(2){animation-delay:25ms}
+  :root[data-theme="studio"] .st-page>:nth-child(3){animation-delay:50ms}
+  :root[data-theme="studio"] .st-page>:nth-child(4){animation-delay:75ms}
+  :root[data-theme="studio"] .st-page>:nth-child(n+5){animation-delay:100ms}
+}
 :root[data-theme="studio"] .st-kicker{display:flex;gap:18px;font:500 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
 :root[data-theme="studio"] .st-kicker-hint{margin-left:auto}
 :root[data-theme="studio"] .st-note{margin:10px 0 0;font:400 14px/1.45 var(--font-body);color:var(--t2)}

@@ -769,14 +769,25 @@
 /* ---- Page entrance: the blocks of a screen come in one after the other, 40 ms apart ---- */
 :root[data-theme="archive"] .ar-feed-col>*,:root[data-theme="archive"] .ar-queue>*,:root[data-theme="archive"] .ar-report-page>*,
 :root[data-theme="archive"] .ar-talk>*,:root[data-theme="archive"] .ar-form>*{animation:ar-rise 260ms var(--ease-out) backwards}
-:root[data-theme="archive"] .ar-feed-col>:nth-child(2),:root[data-theme="archive"] .ar-queue>:nth-child(2),:root[data-theme="archive"] .ar-report-page>:nth-child(2),
-:root[data-theme="archive"] .ar-talk>:nth-child(2),:root[data-theme="archive"] .ar-form>:nth-child(2){animation-delay:30ms}
-:root[data-theme="archive"] .ar-feed-col>:nth-child(3),:root[data-theme="archive"] .ar-queue>:nth-child(3),:root[data-theme="archive"] .ar-report-page>:nth-child(3),
-:root[data-theme="archive"] .ar-talk>:nth-child(3),:root[data-theme="archive"] .ar-form>:nth-child(3){animation-delay:60ms}
-:root[data-theme="archive"] .ar-feed-col>:nth-child(4),:root[data-theme="archive"] .ar-queue>:nth-child(4),:root[data-theme="archive"] .ar-report-page>:nth-child(4),
-:root[data-theme="archive"] .ar-form>:nth-child(4){animation-delay:90ms}
-:root[data-theme="archive"] .ar-feed-col>:nth-child(n+5),:root[data-theme="archive"] .ar-report-page>:nth-child(n+5),
-:root[data-theme="archive"] .ar-form>:nth-child(n+5){animation-delay:120ms}
+/* sibling-index(), not :nth-child(): a bare :nth-child() is tested on every element of the window, whatever
+   the theme, and then one row leaving a long list (a sync's pending items) restyled every row after it, at
+   every message (#144). Engines without sibling-index() (WebKitGTK) keep the :nth-child() rules */
+@supports (animation-delay: calc(sibling-index() * 1ms)){
+  :root[data-theme="archive"] .ar-feed-col>*,:root[data-theme="archive"] .ar-report-page>*,:root[data-theme="archive"] .ar-form>*{animation-delay:calc(min(sibling-index() - 1, 4) * 30ms)}
+  /* the queue: blocks 2–4 only; the talk: blocks 2–3 only (clamp() is 1 up to there, then 0) */
+  :root[data-theme="archive"] .ar-queue>*{animation-delay:calc((sibling-index() - 1) * 30ms * clamp(0, 5 - sibling-index(), 1))}
+  :root[data-theme="archive"] .ar-talk>*{animation-delay:calc((sibling-index() - 1) * 30ms * clamp(0, 4 - sibling-index(), 1))}
+}
+@supports not (animation-delay: calc(sibling-index() * 1ms)){
+  :root[data-theme="archive"] .ar-feed-col>:nth-child(2),:root[data-theme="archive"] .ar-queue>:nth-child(2),:root[data-theme="archive"] .ar-report-page>:nth-child(2),
+  :root[data-theme="archive"] .ar-talk>:nth-child(2),:root[data-theme="archive"] .ar-form>:nth-child(2){animation-delay:30ms}
+  :root[data-theme="archive"] .ar-feed-col>:nth-child(3),:root[data-theme="archive"] .ar-queue>:nth-child(3),:root[data-theme="archive"] .ar-report-page>:nth-child(3),
+  :root[data-theme="archive"] .ar-talk>:nth-child(3),:root[data-theme="archive"] .ar-form>:nth-child(3){animation-delay:60ms}
+  :root[data-theme="archive"] .ar-feed-col>:nth-child(4),:root[data-theme="archive"] .ar-queue>:nth-child(4),:root[data-theme="archive"] .ar-report-page>:nth-child(4),
+  :root[data-theme="archive"] .ar-form>:nth-child(4){animation-delay:90ms}
+  :root[data-theme="archive"] .ar-feed-col>:nth-child(n+5),:root[data-theme="archive"] .ar-report-page>:nth-child(n+5),
+  :root[data-theme="archive"] .ar-form>:nth-child(n+5){animation-delay:120ms}
+}
 /* Label blocks: the number plate drops in, then the label slides out of it */
 :root[data-theme="archive"] .ar-label-n{animation:ar-plate-drop 260ms var(--ease-out) backwards}
 :root[data-theme="archive"] .ar-label-t{transform-origin:left;animation:ar-label-out 300ms var(--ease-out) 80ms backwards}

@@ -4,7 +4,8 @@
 // things. Styles: ../tactical.css.
 'use strict';
 
-import { fmtBytes, fmtSpeed, themeRgba } from '../../lib/util.js';
+import { fitCanvas, fmtBytes, fmtSpeed, themeRgba } from '../../lib/util.js';
+import { useCanvasWidth } from '../../lib/hooks.js';
 import { SVG } from '../../components/icons.jsx';
 import { SegBar } from './ornaments.jsx';
 import {
@@ -23,29 +24,22 @@ const PAGES = [
   { id: 'config', label: 'CONFIG', num: '06', icon: 'config', path: 'CONFIG', role: 'SYSTEM SETUP', lake: true },
 ];
 
-// A canvas sized to its box, cleared, with the device's pixel ratio applied
-function prepare(canvas, height) {
-  const w = canvas.offsetWidth;
-  if (!w) return null;
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = w * dpr;
-  canvas.height = height * dpr;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, height);
-  return { ctx, w };
-}
-
 // The Sidebar slot: the header strip (brand, section tabs, system state) and the instrument rail
 export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, theme, sysInfo }) {
   const canvasRef = React.useRef(null);
+  // Drawn at every speed sample, so a redraw reads no layout and no style (#144): the width comes from a
+  // ResizeObserver and the colours are read once per theme (a canvas can't resolve var())
+  const graphWidth = useCanvasWidth(canvasRef);
+  const graphColors = React.useMemo(() => ({
+    live: themeRgba('--accent-rgb', 1), on: themeRgba('--t2-rgb', 0.55), off: themeRgba('--t2-rgb', 0.25),
+  }), [theme]);
 
   // Speed history as bars: the newest on the right, the last one in the accent
   React.useEffect(() => {
     const c = canvasRef.current;
-    const box = c && prepare(c, RAIL_GRAPH_H);
-    if (!box) return;
-    const { ctx, w } = box;
+    const w = graphWidth;
+    const ctx = c && fitCanvas(c, w, RAIL_GRAPH_H);
+    if (!ctx) return;
     const pts = speedHistory.slice(-RAIL_GRAPH_BARS);
     while (pts.length < RAIL_GRAPH_BARS) pts.unshift(0);
     const maxV = Math.max(...pts, 1);
@@ -53,10 +47,10 @@ export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, 
     pts.forEach((v, i) => {
       const h = Math.max(1, Math.round((v / maxV) * (RAIL_GRAPH_H - 2)));
       const live = i === pts.length - 1 && v > 0;
-      ctx.fillStyle = live ? themeRgba('--accent-rgb', 1) : themeRgba('--t2-rgb', v > 0 ? 0.55 : 0.25);   // a canvas can't resolve var()
+      ctx.fillStyle = live ? graphColors.live : v > 0 ? graphColors.on : graphColors.off;
       ctx.fillRect(Math.round(i * step), RAIL_GRAPH_H - h, Math.max(1, Math.floor(step) - 1), h);
     });
-  }, [speedHistory, theme]);   // the bars' colours are the theme's
+  }, [speedHistory, graphColors, graphWidth]);
 
   const currentSpeed = speedHistory.length ? speedHistory[speedHistory.length - 1] : 0;
   const peak = Math.max(...speedHistory, 1);
