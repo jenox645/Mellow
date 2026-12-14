@@ -6,7 +6,7 @@
   "scripts": {
     "lint": "eslint \"gui/**/*.jsx\" \"gui/**/*.js\"",
     "test": "node --test tests/js/*.test.mjs",
-    "bundle": "esbuild gui/app.jsx --bundle --outfile=static/app.bundle.js --loader:.jsx=jsx --target=es2020 --platform=browser --format=iife --global-name=MellowApp --jsx=transform --jsx-factory=React.createElement --jsx-fragment=React.Fragment"
+    "bundle": "esbuild gui/app.jsx --bundle --minify-whitespace --minify-syntax --outfile=static/app.bundle.js --loader:.jsx=jsx --target=es2020 --platform=browser --format=iife --global-name=MellowApp --jsx=transform --jsx-factory=React.createElement --jsx-fragment=React.Fragment"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0",

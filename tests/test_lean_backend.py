@@ -121,6 +121,14 @@ def test_a_shell_that_doesnt_answer_the_clipboard_gives_nothing_on_windows(monke
     assert desktop.clipboard_text() == ""
 
 
+def test_flaskwebgui_is_loaded_only_for_its_window(tmp_path):
+    # It and psutil cost ~60 ms at every start; the shell and --no-window never open its window
+    code = ("import json, sys; import main; "
+            "print(json.dumps(sorted(m for m in ('flaskwebgui', 'psutil') if m in sys.modules)))")
+    assert _run(code, tmp_path, MELLOW_SHELL="tauri") == []
+    assert _run(code, tmp_path) == []
+
+
 # ── DuckDB on first use ──────────────────────────────────────────────────────
 
 def test_starting_the_server_opens_no_database(tmp_path):
