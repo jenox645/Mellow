@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  applyTheme, themeCards, estimateDownloadBytes, fmtAmount, fmtBytes, fmtTotal, savedQuality, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
+  applyTheme, themeCards, estimateDownloadBytes, fitCanvas, fmtAmount, fmtBytes, fmtTotal, savedQuality, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
   logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, thumbRetryDelay, thumbRetryUrl, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
@@ -206,4 +206,30 @@ test('a clip being cut shows its time, not a size guessed from its first bytes',
   assert.equal(fmtTotal(file), '31.0 MB');
   assert.equal(fmtAmount(null), '— / —');
   assert.equal(fmtTotal(null), '—');
+});
+
+test('fitCanvas resizes a canvas only when its size or the pixel ratio changed (#144)', () => {
+  const calls = [];
+  const ctx = {
+    setTransform: (...a) => calls.push(['setTransform', ...a]),
+    clearRect: (...a) => calls.push(['clearRect', ...a]),
+  };
+  // Setting width/height clears and reallocates a real canvas: count them
+  let resizes = 0, width = 300, height = 150;
+  const canvas = {
+    get width() { return width; }, set width(v) { resizes++; width = Math.trunc(v); },
+    get height() { return height; }, set height(v) { resizes++; height = Math.trunc(v); },
+    getContext: () => ctx,
+  };
+  assert.equal(fitCanvas(canvas, 0, 28, 1), null);              // not measured yet: nothing drawn
+  assert.equal(resizes, 0);
+  assert.equal(fitCanvas(canvas, 180, 28, 1.25), ctx);
+  assert.deepEqual([width, height, resizes], [225, 35, 2]);
+  for (let i = 0; i < 50; i++) fitCanvas(canvas, 180, 28, 1.25);  // every speed sample
+  assert.equal(resizes, 2);
+  assert.deepEqual(calls.at(-2), ['setTransform', 1.25, 0, 0, 1.25, 0, 0]);
+  assert.deepEqual(calls.at(-1), ['clearRect', 0, 0, 180, 28]);
+  fitCanvas(canvas, 181, 28, 1.25);                               // a wider window
+  fitCanvas(canvas, 181, 28, 2);                                  // another screen
+  assert.deepEqual([width, height, resizes], [362, 56, 6]);
 });

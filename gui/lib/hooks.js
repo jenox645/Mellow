@@ -89,3 +89,19 @@ export function useProgressiveBlocks(items, resetKey, first, chunk) {
   }, [shown, blocks.length, resetKey]);
   return shown >= blocks.length ? blocks : blocks.slice(0, shown);
 }
+
+// An element's CSS width, kept by a ResizeObserver, for a canvas that redraws often (the sidebars' speed
+// graphs): reading offsetWidth in a redraw, just after React changed the page, makes the browser lay the
+// window out again first, at every sample (#144). 0 until the element has been measured
+export function useCanvasWidth(ref) {
+  const [width, setWidth] = React.useState(0);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (typeof ResizeObserver === 'undefined') { setWidth(el.offsetWidth); return undefined; }
+    const observer = new ResizeObserver(entries => setWidth(Math.round(entries[0].contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}

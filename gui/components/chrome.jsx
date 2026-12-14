@@ -1,7 +1,8 @@
 // App chrome: sidebar navigation, top bar, bottom status bar.
 'use strict';
 
-import { fmtBytes, fmtEta, fmtSpeed, logScale, shortFolder, themeRgba } from '../lib/util.js';
+import { fitCanvas, fmtBytes, fmtEta, fmtSpeed, logScale, shortFolder, themeRgba } from '../lib/util.js';
+import { useCanvasWidth } from '../lib/hooks.js';
 import { DISK_RULER_MAX_BYTES, DISK_RULER_MIN_BYTES, STATUS_SPARK_SAMPLES } from '../lib/constants.js';
 import { SVG } from './icons.jsx';
 import { Mascot } from './common.jsx';
@@ -12,19 +13,19 @@ import {
 
 export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, sysInfo }) {
   const canvasRef = React.useRef(null);
+  // Drawn at every speed sample, so a redraw reads no layout and no style (#144): the width comes from a
+  // ResizeObserver and the colour is read once per theme (a canvas can't resolve var())
+  const graphWidth = useCanvasWidth(canvasRef);
+  const graphColor = React.useMemo(() => themeRgba('--accent-rgb', 0.6), [theme]);
 
   React.useEffect(() => {
     const c = canvasRef.current;
-    if (!c) return;
-    c.width = c.offsetWidth * (window.devicePixelRatio || 1);
-    c.height = 28 * (window.devicePixelRatio || 1);
-    const ctx = c.getContext('2d');
-    const w = c.offsetWidth, h = 28;
-    ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+    const w = graphWidth, h = 28;
+    const ctx = c && fitCanvas(c, w, h);
+    if (!ctx) return;
     const pts = speedHistory.length ? speedHistory.slice(-20) : Array(20).fill(0);
     const maxV = Math.max(...pts, 1);
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = themeRgba('--accent-rgb', 0.6);   // a canvas can't resolve var()
+    ctx.strokeStyle = graphColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
     pts.forEach((v, i) => {
@@ -33,7 +34,7 @@ export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, s
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     });
     ctx.stroke();
-  }, [speedHistory, theme]);   // the line's colour is the theme's
+  }, [speedHistory, graphColor, graphWidth]);
 
   const CORE_PAGES = [
     { id: 'feed', label: 'FEED', num: '01', icon: 'feed' },
