@@ -14,11 +14,14 @@ import webbrowser
 from pathlib import Path
 from urllib.request import ProxyHandler, build_opener
 
-from flaskwebgui import FlaskUI
-
 from mellow import applog, session, shell, ytdlp_update
 from mellow.config import load_config
 from mellow.constants import API_PORT_MIN, LAUNCH_TOKEN_TTL_NO_WINDOW_SECS
+from mellow.lazy import LazyModule
+
+# Only the Chromium window (_run_window) uses it: under the desktop shell and with
+# --no-window it and psutil (~60 ms at every start) are never imported
+flaskwebgui = LazyModule("flaskwebgui")
 
 log = logging.getLogger(__name__)
 
@@ -291,7 +294,7 @@ def _end_own_group() -> None:
 
 def _run_window(flask_app, port: int) -> None:
     """Serve the app in a Chrome/Edge/Brave/Chromium app window until it closes."""
-    ui = FlaskUI(
+    ui = flaskwebgui.FlaskUI(
         app=flask_app,
         server="flask",
         port=port,

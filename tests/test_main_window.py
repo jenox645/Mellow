@@ -18,7 +18,7 @@ def _run(browser_path):
     # no page ever connected, calls os._exit(0) FIRST_PAGE_TIMEOUT_SECS later, in
     # the middle of whatever test runs then. pytest then ends "passed" with the
     # rest of the suite never run (the Windows job, whose suite takes longer)
-    with patch('main.FlaskUI', return_value=ui), \
+    with patch('flaskwebgui.FlaskUI', return_value=ui), \
             patch('main._launch_page_uri', return_value=PAGE) as page, \
             patch('main.threading.Timer') as timer, \
             patch('main.threading.Thread') as thread, \
@@ -266,7 +266,7 @@ def test_closing_the_window_forgets_the_instance():
     """FlaskWebGUI ends the server with a signal when the window closes (atexit doesn't run);
     its on_shutdown runs first."""
     flask_app, ui, _ = _run('/usr/bin/chromium')
-    with patch('main.FlaskUI', return_value=ui) as flask_ui, \
+    with patch('flaskwebgui.FlaskUI', return_value=ui) as flask_ui, \
             patch('main._launch_page_uri', return_value=PAGE):
         main._run_window(flask_app, 5123)
     assert flask_ui.call_args.kwargs["on_shutdown"] is main._stop_instance
