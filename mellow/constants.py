@@ -159,6 +159,12 @@ SPONSORBLOCK_REMOVE_CATEGORIES: tuple[str, ...] = ("sponsor", "intro", "outro", 
 # "Normalize volume" (audio): EBU R128 to -14 LUFS, the level streaming services play at
 LOUDNORM_FILTER: str = "loudnorm=I=-14:TP=-1.5:LRA=11"
 
+# An exact cut re-encodes the clip with libx264. Its defaults ("medium", CRF 23) are
+# slow; "veryfast" takes under half the time. At CRF 23 it loses some quality, so the
+# CRF goes down to keep the picture at least as good, for a somewhat bigger file
+CLIP_X264_PRESET: str = "veryfast"
+CLIP_X264_CRF: int = 21
+
 # ── Misc ──────────────────────────────────────────────────────────────────────
 WEBHOOK_TIMEOUT_SECS: int = 5
 SOCKET_TIMEOUT_SECS: int = 20        # yt-dlp per-connection timeout

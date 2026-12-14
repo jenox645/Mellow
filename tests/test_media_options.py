@@ -111,6 +111,9 @@ def test_a_clip_is_re_encoded_at_its_cuts_only_with_libx264(tmp_dir, opts, found
     with patch('mellow.ffmpeg_locate.encoders', return_value=found):
         ydl_opts, _, events = _opts_for(tmp_dir, {**opts, 'start_time': '0:05', 'end_time': '1:10'})
     assert ydl_opts.get('force_keyframes_at_cuts', False) is exact
+    # A faster x264 preset, only where the cut re-encodes
+    faster = {'ffmpeg_o': ['-preset', 'veryfast', '-crf', '21']}
+    assert ydl_opts.get('external_downloader_args') == (faster if exact else None)
     assert _ranges(ydl_opts) == [{'start_time': 5.0, 'end_time': 70.0}]
     notes = [e for e in events if e.get('code') == 'clip_keyframes']
     assert len(notes) == (1 if warned else 0)
