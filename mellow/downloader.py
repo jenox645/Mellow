@@ -26,6 +26,8 @@ from .constants import (
     AUDIO_FORMATS,
     CLIP_SHORT_TOLERANCE_FRAC,
     CLIP_SHORT_TOLERANCE_SECS,
+    CLIP_X264_CRF,
+    CLIP_X264_PRESET,
     EMPTY_CLIP_MAX_BYTES,
     FILENAME_MAX,
     LINUX_MAX_PATH,
@@ -1451,6 +1453,9 @@ def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_tim
         return
     if exact_cuts:
         ydl_opts["force_keyframes_at_cuts"] = True
+        # Output options of the ffmpeg that cuts: only an exact cut encodes anything
+        ydl_opts["external_downloader_args"] = {
+            "ffmpeg_o": ["-preset", CLIP_X264_PRESET, "-crf", str(CLIP_X264_CRF)]}
 
 
 # Containers whose default video encoder is libx264 when the build has it
