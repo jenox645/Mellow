@@ -96,19 +96,6 @@ export function Seal({ text = '完了', sub = 'COMPLETE', size = 120, stamp = fa
   );
 }
 
-// Rarity tier: `tier` filled stars of `of`
-const STAR = 'M9 1l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L9 13.4 4 16.2l1.2-5.6L1 6.8l5.6-.6z';
-export function Rarity({ tier = 0, of = 3, className = '' }) {
-  return (
-    <svg className={`ar-rarity ${className}`} width={of * 22} height="18" aria-label={`${tier} of ${of}`} role="img">
-      {Array.from({ length: of }, (_, i) => (
-        <path key={i} d={STAR} transform={`translate(${i * 22})`}
-          fill={i < tier ? 'var(--accent)' : 'none'} stroke={i < tier ? 'none' : 'currentColor'} strokeWidth="1.25" />
-      ))}
-    </svg>
-  );
-}
-
 // Tick ruler with a marker: value 0..1 (filled up to it), `labels` under the major ticks
 export function Ruler({ value = 0, width = 220, warn = false, labels = null, className = '' }) {
   const v = clamp01(value), x = Math.round(v * width);
