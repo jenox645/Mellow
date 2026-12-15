@@ -18,7 +18,8 @@ scripts/canary.py  live-site extraction probe; scripts/smoke_binary.py starts a 
                    scripts/page_bench.py: what a big sync costs the window's main thread (Chromium)
 build_setup.py     the build (SETUP.bat / setup.sh call it); packaging/ holds its inputs: MellowDLP.spec
                    (absolute paths from the repo root, built into dist/ and build/ wherever it's started),
-                   installer.iss (SourceDir=..) and build_linux_deb.py
+                   installer.iss (SourceDir=..), build_linux_deb.py and gstreamer_playback_plugins.py
+                   (the playback-only GStreamer plugin folder for the Tauri AppImage's GSTREAMER_PLUGINS_DIR)
 docs/              CONTRIBUTING.md: building, development, screenshots, releasing (README is for users);
                    TESTING.md: the end-to-end report (#147): what was bullied, what broke, what is left
 pyproject.toml     ruff and pytest settings (the app isn't a pip package)

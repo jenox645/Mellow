@@ -49,6 +49,21 @@ python build_setup.py --tauri --test-identity   # "MellowDLP Test": touches none
 cd src-tauri && cargo run        # the shell from source: it starts `python main.py --shell` itself
 ```
 
+**A smaller Linux AppImage.** `bundleMediaFramework` copies every GStreamer plugin on the build machine
+(~240) and every library they need: encoders, WebRTC, DVB… The AppImage only has to play what the Vault's
+player shows, so build it from a folder with only the playback plugins (about 50; the list and why each is
+there: `packaging/gstreamer_playback_plugins.py`):
+```bash
+python3 packaging/gstreamer_playback_plugins.py build/gst-plugins
+GSTREAMER_PLUGINS_DIR=$PWD/build/gst-plugins python3 build_setup.py --tauri
+```
+Changed the list? Play every format in the Vault's player (⋯ → *Preview in App*) from the AppImage itself:
+mp4 with H.264, AV1 and HEVC, webm (VP9/Opus), mkv and webm with embedded subtitles, ts, m4a, mp3, opus,
+flac, ogg (Vorbis), wav. Move the system's plugin folder away while you do (`/usr/lib/x86_64-linux-gnu/gstreamer-1.0`)
+so only the AppImage's can be used, and run with `GST_DEBUG="*:2,GST_PLUGIN_LOADING:4"`: the log names every
+plugin loaded and where from, and a missing one shows as `… not found` / `No decoder available`. With a
+PulseAudio server running (a null sink is enough), `pactl list sink-inputs` shows the sound really playing.
+
 ---
 
 ## Development
