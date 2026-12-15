@@ -326,12 +326,10 @@ for badge in ("mellow-badge.png", "mellow-badge@2x.png"):
 # their components (gui/themes/slots.jsx, gui/themes/<id>/*.jsx) are in the bundle, not copied
 shutil.copytree(GUI / "themes", STATIC / "themes", dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns("*.jsx", "*.js", "*.md", "mockup*.html"))
-# Mellow asleep (the owner's line art, currentColor): Tactical draws her large on its idle Feed and
-# empty folders as a CSS mask, so it sits next to tactical.css rather than in the bundle
-shutil.copy2(HERE / "assets" / "sleeping_mellow_vector.svg", STATIC / "themes" / "tactical" / "sleeping-mellow.svg")
 # Tactical's splash: the military Mellow, a pre-rendered halftone (the 3 MB SVG is too heavy to draw live)
 shutil.copy2(HERE / "assets" / "military_mellow_halftone.webp", STATIC / "themes" / "tactical" / "military-mellow.webp")
-# The owner's line art for Archive (its splash, idle Feed and victory), drawn the same way
+# The owner's line art: Archive and Studio draw it (splash, idle Feed, victory), and Tactical masks its
+# empty folders with Mellow asleep (tactical.css: ../art/sleeping_mellow_vector.svg, one copy for all)
 (STATIC / "art").mkdir(exist_ok=True)
 for art in ("sleeping_mellow_vector.svg", "peace_mellow_vector.svg", "flower_girl_vector.svg"):
     shutil.copy2(ASSETS / art, STATIC / "art" / art)
