@@ -51,7 +51,8 @@ for name in dir(postprocessor):
 with yt_dlp.YoutubeDL({"quiet": True}) as ydl:
     ydl.add_default_info_extractors()
 
-# Over a socket, as the window calls it (Flask's test client would import click.testing, and pdb)
+# Over a socket, as the window calls it (Flask's test client would import click.testing, and pdb).
+# Not "/": the unit tests run without a built static/
 import threading, urllib.request
 from werkzeug.serving import make_server
 from mellow import server, session
@@ -69,7 +70,7 @@ def status(path):
     except urllib.error.HTTPError as e:
         return e.code
 
-codes = {path: status(path) for path in ("/", "/api/system", "/api/stats", "/api/config", "/api/queue/status",
+codes = {path: status(path) for path in ("/api/system", "/api/stats", "/api/config", "/api/queue/status",
                                          "/api/vault", "/api/whats-new?all=1")}
 httpd.shutdown()
 print(json.dumps({"asked": asked, "extractors": len(classes), "codes": codes}))
