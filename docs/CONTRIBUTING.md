@@ -75,6 +75,8 @@ npm run lint        # ESLint
 Tests never touch your real config, database or queue: every test runs in a temp folder.
 
 - `python -m pytest tests/browser -m browser` clicks through the main flows (download, playlist, search, cancel, vault) in Chromium, downloading from a local test site. Needs the frontend built, ffmpeg, and `python -m playwright install chromium`.
+- A test that needs a module from `requirements.txt` that your Python lacks (`mutagen`, `yt-dlp-ejs`) is skipped and says which (`@pytest.mark.needs_module`); install `requirements.txt` to run them.
+- Windows: the tests read every file and every program's output as UTF-8 (`encoding="utf-8"`, and `PYTHONIOENCODING=utf-8` for the Pythons they start), so they pass on any system code page (cp932 included). A new test that reads text does the same.
 - The `e2e` and `slow` markers download from real sites; run them by hand.
 - `python scripts/canary.py` checks extraction against live sites; CI runs it weekly on the yt-dlp pre-release.
 

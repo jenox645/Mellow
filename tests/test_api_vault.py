@@ -24,7 +24,7 @@ def test_vault_watch_add_remove(client, tmp_dir):
 
 def test_vault_folder_list_files(client, tmp_dir):
     fpath = os.path.join(tmp_dir, 'test.mp4')
-    open(fpath, 'w').close()
+    open(fpath, 'w', encoding="utf-8").close()
     r = client.get('/api/vault/folder?path=' + tmp_dir)
     assert r.status_code == 200
     files = r.get_json().get('files', [])
@@ -44,7 +44,7 @@ def test_vault_playlists_crud(client, tmp_dir):
 
 def test_vault_play_files_opens(client, tmp_dir):
     fpath = os.path.join(tmp_dir, 'test.mp4')
-    open(fpath, 'w').close()
+    open(fpath, 'w', encoding="utf-8").close()
     with patch('mellow.desktop.open_file') as mock_open:
         with patch('subprocess.Popen') as mock_popen:
             r = client.post('/api/vault/play-files', json={'paths': [fpath]})
@@ -63,7 +63,7 @@ def test_vault_thumb_unicode_filename(client, tmp_dir):
     tricky = '「天使のテーゼ」⧸Zankoku na Tenshi no Te-ze ＂Thesis＂.mp4'
     vpath = os.path.join(tmp_dir, tricky)
     jpath = os.path.join(tmp_dir, tricky.replace('.mp4', '.jpg'))
-    open(vpath, 'w').close()
+    open(vpath, 'w', encoding="utf-8").close()
     # Create a minimal valid JPEG (smallest valid JPEG bytes)
     jpeg_bytes = bytes([
         0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01,

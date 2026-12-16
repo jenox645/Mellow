@@ -44,7 +44,7 @@ def _clip_done(stream: Events, job_id: str, since: float = 0) -> list[float]:
 
 def _duration(path: Path) -> float:
     out = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "format=duration",
-                          "-of", "json", str(path)], capture_output=True, text=True, check=True).stdout
+                          "-of", "json", str(path)], capture_output=True, text=True, check=True, encoding="utf-8").stdout
     return float(json.loads(out)["format"]["duration"])
 
 

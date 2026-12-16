@@ -417,6 +417,7 @@ def test_a_big_vault_folder_loads_only_the_thumbnails_on_screen(page, downloads)
     assert 0 < len(set(asked)) < 100, len(set(asked))
 
 
+@pytest.mark.needs_module("mutagen")
 def test_retag_a_folder_of_songs_from_the_vault(page, downloads):
     import shutil
     import subprocess

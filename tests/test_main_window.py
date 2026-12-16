@@ -306,11 +306,11 @@ def test_a_stray_exit_fails_the_test_run_instead_of_ending_it_as_passed(tmp_path
         "def test_runs_while_it_exits():\n"
         "    time.sleep(1)\n"
         "def test_still_runs():\n"
-        "    pass\n")
+        "    pass\n", encoding="utf-8")
     root = Path(__file__).resolve().parents[1]
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                         "-p", "tests.conftest", str(script)],
-                       cwd=root, capture_output=True, text=True, timeout=120)
+                       cwd=root, capture_output=True, text=True, timeout=120, encoding="utf-8")
     assert "3 passed" in r.stdout, r.stdout + r.stderr       # nothing cut short
     assert r.returncode == 1, r.stdout + r.stderr
     assert "os._exit(0) was called during the tests" in r.stderr
@@ -408,7 +408,7 @@ def test_nothing_else_written_to_stdout_reaches_the_shells_pipe():
     code = ("import sys, main; ch = main._detach_stdout(); print('stray print'); "
             "sys.stdout.flush(); ch.write('MELLOW_EVENT {}\\n'); ch.flush()")
     done = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60,
-                          cwd=str(Path(main.__file__).parent))
+                          cwd=str(Path(main.__file__).parent), encoding="utf-8")
     assert done.returncode == 0, done.stderr
     assert done.stdout == 'MELLOW_EVENT {}\n'
     assert 'stray print' in done.stderr

@@ -210,7 +210,7 @@ COUNTER = [PYTHON, "-c",
 
 def _count(path: Path) -> int:
     try:
-        return int(path.read_text() or 0)
+        return int(path.read_text(encoding="utf-8") or 0)
     except (OSError, ValueError):
         return 0
 

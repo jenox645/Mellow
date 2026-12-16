@@ -91,7 +91,7 @@ def test_a_tool_that_fails_hands_over_to_the_next(linux, tmp_path):
 
 def test_a_file_picker_opens_where_the_field_points(linux, tmp_path):
     cookies = tmp_path / "cookies.txt"
-    cookies.write_text("# Netscape HTTP Cookie File")
+    cookies.write_text("# Netscape HTTP Cookie File", encoding="utf-8")
     called, patches = _ways(portal="")
     _ask(patches, desktop.ask_open_file, ".txt", str(cookies))
     assert called == [(PORTAL, "file", str(tmp_path), ".txt")]
@@ -332,9 +332,9 @@ def portal_bus(monkeypatch, tmp_path):
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig><type>session</type><listen>unix:path={tmp_path}/bus</listen>
 <policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/>
-<allow own="*"/></policy></busconfig>""")
+<allow own="*"/></policy></busconfig>""", encoding="utf-8")
     daemon = subprocess.Popen(["dbus-daemon", "--nofork", "--print-address", f"--config-file={config}"],
-                              stdout=subprocess.PIPE, text=True)
+                              stdout=subprocess.PIPE, text=True, encoding="utf-8")
     address = daemon.stdout.readline().strip()
     monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", address)
     stop = threading.Event()

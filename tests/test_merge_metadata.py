@@ -53,7 +53,7 @@ def streams(tmp_path_factory):
 def _probe(path: str) -> dict:
     out = subprocess.run([FFPROBE, "-v", "error", "-print_format", "json", "-show_format",
                           "-show_streams", "-show_chapters", path],
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, text=True, check=True, encoding="utf-8").stdout
     found = json.loads(out)
     found["format"].pop("filename")
     return found
@@ -75,7 +75,7 @@ DERIVED = ("duration", "bit_rate", "size", "DURATION", "a subtitle track's start
 def _packets(path: str) -> list[tuple]:
     out = subprocess.run([FFPROBE, "-v", "error", "-show_entries",
                           "packet=stream_index,pts_time,duration_time,size,flags", "-of", "csv=p=0", path],
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, text=True, check=True, encoding="utf-8").stdout
     return [tuple(line.split(",")) for line in out.splitlines() if line]
 
 
@@ -225,7 +225,10 @@ def dash_site(tmp_path_factory):
         FFMPEG, "-v", "error", "-y",
         "-f", "lavfi", "-i", "testsrc=size=320x240:rate=15:duration=4",
         "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
-        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+        # A keyframe each second: the 1 s segments the manifest promises. Without, ffmpeg made the
+        # video one segment, yt-dlp asked for the others and got 404s, which some ffmpeg/yt-dlp
+        # versions (the owner's Windows, ffmpeg 7.1.1) turned into a failed download (#133)
+        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-sc_threshold", "0",
         "-c:a", "aac", "-b:a", "64k", "-shortest", "-map", "0:v", "-map", "1:a",
         "-f", "dash", "-seg_duration", "1", "-use_template", "1", "-use_timeline", "0",
         "-adaptation_sets", "id=0,streams=v id=1,streams=a", str(folder / "dash" / "manifest.mpd"),
@@ -237,13 +240,22 @@ def dash_site(tmp_path_factory):
         '<html><head><title>Dash video</title></head><body><video poster="/poster.jpg">'
         '<source src="/dash/manifest.mpd" type="application/dash+xml">'
         '<track kind="subtitles" src="/subs.vtt" srclang="en"></video></body></html>', encoding="utf-8")
-    handler = partial(type("Quiet", (SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}),
-                      directory=str(folder))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    missing = []
+
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def send_error(self, code, *a, **k):
+            missing.append((code, self.path))
+            super().send_error(code, *a, **k)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(folder)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_address[1]}/watch.html"
     server.shutdown()
     server.server_close()
+    assert not missing, f"the site was asked for what it doesn't have: {missing}"
 
 
 def _download(url: str, folder: Path, **opts) -> dict:

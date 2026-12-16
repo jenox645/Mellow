@@ -88,7 +88,7 @@ class App:
         return f"{self.base}/launch?t={token}"
 
     def status(self, key: str) -> int:
-        for line in Path(f"/proc/{self.proc.pid}/status").read_text().splitlines():
+        for line in Path(f"/proc/{self.proc.pid}/status").read_text(encoding="utf-8").splitlines():
             if line.startswith(key + ":"):
                 return int(line.split()[1])
         return 0
@@ -103,7 +103,7 @@ class App:
             if not d.name.isdigit():
                 continue
             try:
-                stat = (d / "stat").read_text()
+                stat = (d / "stat").read_text(encoding="utf-8")
             except OSError:
                 continue
             if stat[stat.rindex(")") + 2:].split()[1] == str(self.proc.pid):
@@ -296,7 +296,7 @@ def test_two_hour_soak(app, browser, media_site, tmp_path):
         context.close()
         if samples:
             log = Path(os.environ.get("MELLOW_SOAK_LOG") or tmp_path / "soak.csv")
-            with open(log, "w", newline="") as f:
+            with open(log, "w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, fieldnames=list(samples[0]))
                 w.writeheader()
                 w.writerows(samples)

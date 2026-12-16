@@ -25,11 +25,26 @@ def _guarded_os_exit(code):
 os._exit = _guarded_os_exit
 
 
+def pytest_runtest_setup(item):
+    """@pytest.mark.needs_module("mutagen"): the test skips, saying why, on a Python that lacks
+    the module, instead of failing on its import. They are all in requirements.txt, which the app
+    needs; a developer's Python made by hand may not have them all (#133)."""
+    for mark in item.iter_markers("needs_module"):
+        for name in mark.args:
+            pytest.importorskip(name, reason=f"{name} isn't installed in this Python "
+                                             f"(pip install -r requirements.txt installs it)")
+
+
 def pytest_sessionfinish(session, exitstatus):
     if _STRAY_EXITS:
         sys.stderr.write("\nos._exit(0) was called during the tests (it would have ended pytest "
                          "as passed):\n" + "\n".join(_STRAY_EXITS))
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+# The tests read what they run as UTF-8 (ffprobe, git and the app write it; encoding="utf-8" on every
+# text read, #133): a Python they start prints in the system's code page when piped (cp932 on a
+# Japanese Windows), so it is told to print UTF-8 too
+os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 
 # Stub tkinter before server.py is imported (headless test environment)
 if 'tkinter' not in sys.modules:

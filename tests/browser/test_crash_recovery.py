@@ -139,7 +139,7 @@ def test_a_sync_stopped_halfway_finishes_after_a_restart_without_doing_anything_
     assert len(after) == 4 and set(before) <= set(after), after
     assert not [p.name for p in folder.iterdir() if p.suffix in (".part", ".ytdl")]
     # The archive lists each item once: the next sync downloads nothing
-    archive = [line for line in (folder / "mellow_archive.txt").read_text().splitlines() if line.strip()]
+    archive = [line for line in (folder / "mellow_archive.txt").read_text(encoding="utf-8").splitlines() if line.strip()]
     assert len(archive) == len(set(archive)) == 4, archive
     # One history row per file
     done = [h for h in history if h["status"] == "success"]
@@ -211,7 +211,7 @@ def test_an_audio_download_stopped_halfway_finishes_as_one_whole_file(media_site
     assert [j["status"] for j in status["jobs"]] == ["complete"], status["jobs"]
     assert names() == ["long.mp3"], names()
     seconds = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                              str(folder / "long.mp3")], capture_output=True, text=True).stdout
+                              str(folder / "long.mp3")], capture_output=True, text=True, encoding="utf-8").stdout
     assert abs(float(seconds) - 40) < 0.5, seconds
     assert [(h["status"], Path(h["file_path"]).name) for h in history] == [("success", "long.mp3")], history
 
@@ -246,7 +246,7 @@ def test_killed_mid_merge_the_resumed_download_ends_as_one_whole_video(media_sit
     tools.mkdir()
     marker = tmp_path / "merging"
     wrapper = tools / "ffmpeg"
-    wrapper.write_text(_HALF_MERGE.format(marker=marker, ffmpeg=shutil.which("ffmpeg")))
+    wrapper.write_text(_HALF_MERGE.format(marker=marker, ffmpeg=shutil.which("ffmpeg")), encoding="utf-8")
     wrapper.chmod(0o755)
     (tools / "ffprobe").symlink_to(shutil.which("ffprobe"))
     (home / ".mellow_dlp.json").write_text(json.dumps({
@@ -282,7 +282,7 @@ def test_killed_mid_merge_the_resumed_download_ends_as_one_whole_video(media_sit
     assert len(files) == 1 and files[0].endswith(".mp4"), files    # no .temp, no stream parts, no second copy
     probe = json.loads(subprocess.run(
         [shutil.which("ffprobe"), "-v", "error", "-show_entries", "stream=codec_type:format=duration",
-         "-of", "json", str(downloads / files[0])], capture_output=True, text=True, check=True).stdout)
+         "-of", "json", str(downloads / files[0])], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
     assert sorted(s["codec_type"] for s in probe["streams"]) == ["audio", "video"], probe
     assert abs(float(probe["format"]["duration"]) - 2) < 0.5, probe
     done = [h for h in history if h["status"] == "success"]
