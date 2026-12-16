@@ -8,6 +8,7 @@
 
 import { API } from './lib/api.js';
 import { applyTheme } from './lib/util.js';
+import { everyWhileVisible } from './lib/hooks.js';
 import {
   CLIPBOARD_URL_RE,
   NOTIF_ACTION_TIMEOUT_MS,
@@ -361,13 +362,12 @@ function App() {
     return () => clearInterval(timer);
   }, [checkAppUpdate]);
 
-  React.useEffect(() => {
-    const iv = setInterval(
-      refreshStats,
-      (appState === 'downloading' || appState === 'processing') ? STATS_POLL_ACTIVE_MS : STATS_POLL_IDLE_MS
-    );
-    return () => clearInterval(iv);
-  }, [appState, refreshStats]);
+  // Only while the window is visible: each poll is a database query, for numbers nobody sees
+  // in a minimised window (shown again, it polls at once)
+  React.useEffect(() => everyWhileVisible(
+    refreshStats,
+    (appState === 'downloading' || appState === 'processing') ? STATS_POLL_ACTIVE_MS : STATS_POLL_IDLE_MS
+  ), [appState, refreshStats]);
 
   // Clipboard watcher: on window focus, suggest analyzing a copied media URL
   React.useEffect(() => {

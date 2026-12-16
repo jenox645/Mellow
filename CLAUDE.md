@@ -84,6 +84,7 @@ pyproject.toml     ruff and pytest settings (the app isn't a pip package)
 
 ## SSE Event Types (server → frontend)
 All job-originated events carry `job_id`, `job_type`, `job_label` (multi-worker attribution) and `job_folder` (where it saves: the status bar's OUT follows it; `/api/v1/events` leaves it out).
+Both streams start with a comment (`server.SSE_OPENED`, `: open`): the server sends a streamed answer's headers with its first chunk, and without it an idle app's EventSource only opened at the first ping, 25 s later.
 The frontend handles them in one place: `gui/lib/downloads.js` `applyEvent(state, event)` is a pure
 reducer over the download state (dlState, activeJobs, playlist/completed/failed items, pause, counts).
 The App applies the messages in batches (`EVENT_BATCH_MS`, a timer: a minimised window draws no frames;
@@ -127,7 +128,7 @@ details, usually arrives in between); `endedJobs` drops a late duplicate termina
 - A library entry's folder is `library.folder_path_for_entry(entry, download_root(cfg))` — used by syncs, the vault listing and entry↔folder matching alike
 - Deleting a media file goes through `vault.delete_media_file()` (sidecars + history rows too)
 - All magic numbers live in `constants.py` (backend) / `gui/lib/constants.js` (frontend)
-- Stats polling: 3s during active download, 30s idle (frontend constants)
+- Stats polling: 3s during active download, 30s idle (frontend constants). Polls and clocks that only refresh what's on screen (stats, the Queue page's job list, the top bars' clocks) run through `hooks.everyWhileVisible`: nothing while the window is hidden, at once when it's shown again (`tests/browser/test_hidden_window.py`). The resync poll (`RESYNC_POLL_MS`) stays a plain interval: a download's end must reach a minimised window
 - Status bar (`StatusBar` in chrome.jsx, Classic's; each theme draws its own): idle = one quiet line (OUT folder, short via `util.shortFolder`, click opens it; disk on a log ruler, `disk_low_bytes` from `/api/system`; three system marks); downloading = the live strip (title, items, speed trace, ETA, a progress line on the bottom edge). FFmpeg missing/installing, a newer MellowDLP or yt-dlp (`ytdlpOffer`), no JS runtime and a low disk while downloading each become an action (`.sb-update`)
 - Format lists (qualities, containers, audio formats, bitrates) for the UI live in `gui/lib/constants.js`; the backend validates against its own `AUDIO_FORMATS` / `VIDEO_CONTAINERS` (constants.py), and `tests/test_formats.py` fails when the two disagree
 - A new on/off download option is one entry in `formats.TOGGLES` and one in `FORMAT_TOGGLES` (constants.js; a test compares them) plus its effect in `downloader`. Downloads, sync formats (`SYNC_FORMAT_KEYS`), library entries (one DB column per toggle, added by `init_db`) and the `<FormatToggles>` checkboxes in the Feed and both vault dialogs pick it up
