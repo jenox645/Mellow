@@ -106,7 +106,7 @@ function App() {
   const {
     appState, dlState, activeJobs, speedHistory, playlistItems, completedItems, failedItems,
     playlistTotalCount, playlistCompletedCount, failedCount, isPaused, pausedCount, syncJobLabel,
-    syncPlan, playlistJobId, appUpdate, ffmpegInstall,
+    syncPlan, playlistJobId, appUpdate, ffmpegInstall, endedJobs,
   } = dl;
   // setState-style setters for the pages (stable: dispatch never changes)
   const setters = React.useMemo(() => {
@@ -545,6 +545,7 @@ function App() {
           <FeedPage
             View={S.pages.feed}
             dlState={dlState}
+            endedJobs={endedJobs}
             stats={stats}
             sysInfo={sysInfo}
             refreshStats={refreshStats}
