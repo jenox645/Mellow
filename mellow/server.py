@@ -62,6 +62,7 @@ from .constants import (
     MEDIA_EXTS,
     MEDIA_MIME,
     NODEJS_DOWNLOAD_PAGE,
+    OPENABLE_EXTS,
     SSE_PING_INTERVAL_SECS,
     SSE_QUEUE_MAXSIZE,
     THUMB_CACHE_SECS,
@@ -1314,8 +1315,13 @@ def api_playlist_items() -> Response:
 def api_vault_open_file() -> Response:
     data = request.get_json(force=True) or {}
     path = _text(data, "path")
-    if path and Path(path).exists():
-        threading.Thread(target=desktop.open_file, args=(path,), daemon=True).start()
+    p = Path(path)
+    if not path or not p.exists():
+        return jsonify({"ok": True})
+    # The default app runs what it's given: only a file MellowDLP shows, named in full (#130)
+    if not p.is_absolute() or not p.is_file() or p.suffix.lower() not in OPENABLE_EXTS:
+        return jsonify({"error": "Only media files, pictures and subtitles can be opened from MellowDLP"}), 400
+    threading.Thread(target=desktop.open_file, args=(path,), daemon=True).start()
     return jsonify({"ok": True})
 
 
@@ -1323,8 +1329,14 @@ def api_vault_open_file() -> Response:
 def api_vault_play_files() -> Response:
     data = request.get_json(force=True) or {}
     paths = data.get("paths", [])
-    if not paths:
+    if not paths or not isinstance(paths, list):
         return jsonify({"error": "No files provided"}), 400
+    # The paths go on a player's command line: only media files named in full, so none can be
+    # read as an option ("--script=…") or hand the player a script or a playlist of its own (#130)
+    paths = [p for p in paths if isinstance(p, str) and os.path.isabs(p)
+             and Path(p).suffix.lower() in MEDIA_EXTS]
+    if not paths:
+        return jsonify({"error": "Only media files can be played"}), 400
     try:
         result = _vault.launch_playlist(paths, desktop.open_file)
     except _vault.PlayerStartError as e:
