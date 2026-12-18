@@ -11,6 +11,7 @@ with nothing downloaded twice: test_crash_recovery.py.
 from __future__ import annotations
 
 import errno
+import re
 import time
 
 import pytest
@@ -180,3 +181,34 @@ def test_a_playlist_gone_private_is_reported_and_the_other_still_syncs(media_sit
     assert len(_media(folder)) == 3
     failed = analytics.get_sync_report(str(folder))["failed"]
     assert len(failed) == 1 and "403" in failed[0]["message"]
+
+
+def test_what_the_window_shows_after_a_full_drive_and_a_good_sync(page, media_site, downloads, full_after):
+    """The toast of an auto-sync that hit a full drive, its folder card (failed,
+    retry in an hour) and a synced folder's card read from its new stamp (UTC offset)."""
+    import os
+
+    from playwright.sync_api import expect
+    limit, _opened = full_after
+    good, full = downloads / "Good Mix", downloads / "Full Mix"
+    good.mkdir()
+    full.mkdir()
+    assert _terminal(_auto_sync(good, [f"{media_site}/playlist"]))["status"] == "complete"
+    limit[0] = 1
+    from mellow import config
+    synced = config.load_config()["vault_sync_times"]
+    err = _terminal(_auto_sync(full, [f"{media_site}/playlist"]))
+    config.update_config(lambda c: c.update(
+        vault_playlists={str(good): [f"{media_site}/playlist"], str(full): [f"{media_site}/playlist"]},
+        vault_sync_times=synced))
+    assert err["code"] == "disk_full"
+    expect(page.locator(".notif", has_text="The download drive is full")).to_contain_text(
+        "Free up some space")
+    page.locator(".nav-item", has_text="VAULT").click()
+    page.get_by_title("Refresh vault").click()
+    expect(page.locator(".vault-folder-card", has_text="Full Mix")).to_contain_text(
+        re.compile(r"LAST SYNC FAILED · RETRY IN (60 MIN|1 H)"))
+    expect(page.locator(".vault-folder-card", has_text="Good Mix")).to_contain_text("SYNCED just now")
+    shots = os.environ.get("MELLOW_SHOTS")
+    if shots:
+        page.screenshot(path=f"{shots}/daily-sync-cards.png")
