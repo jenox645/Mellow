@@ -6,6 +6,8 @@
 import { API, authHeaders, download } from '../lib/api.js';
 import { fmtBytes } from '../lib/util.js';
 import { DEFAULT_THEME, TEMPLATE_PREVIEW_DEBOUNCE_MS, THEMES } from '../lib/constants.js';
+import { LANGUAGES, LANGUAGE_AUTO, resolveLanguage, t } from '../lib/i18n.js';
+import { systemLanguages } from '../i18n/index.js';
 
 export function useConfigPage(props) {
   const { config, setConfig, showNotif, onAppUpdateChecked, refreshStats } = props;
@@ -87,6 +89,20 @@ export function useConfigPage(props) {
         showNotif('Error', e.message, 'error');
       })
       .finally(() => { s.pending--; });
+  };
+
+  // LANGUAGE: like a theme, applied and saved when picked (the App follows config.ui_language).
+  // "auto" = the system's language, which the picker names
+  const currentLanguage = config.ui_language || LANGUAGE_AUTO;
+  const systemLanguage = (LANGUAGES.find(l => l.id === resolveLanguage(LANGUAGE_AUTO, systemLanguages())) || LANGUAGES[0]).name;
+  const pickLanguage = id => {
+    if (id === currentLanguage) return;
+    const before = currentLanguage;
+    setConfig(c => ({ ...c, ui_language: id }));
+    API.post('/api/config', { ui_language: id }).catch(e => {
+      setConfig(c => (c.ui_language === id ? { ...c, ui_language: before } : c));
+      showNotif(t('common.error'), e.message, 'error');
+    });
   };
 
   // Every setting back to the server's defaults (a list kept here missed
@@ -276,7 +292,7 @@ export function useConfigPage(props) {
     // versions: MellowDLP, yt-dlp, the GitHub / Node.js pages
     appUpdate, checkingApp, checkAppUpdate, updateInfo, checking, checkUpdate, updating, updateYtdlp, openReleasePage,
     // APPEARANCE
-    currentTheme, pickTheme,
+    currentTheme, pickTheme, currentLanguage, systemLanguage, languages: LANGUAGES, pickLanguage,
     // DANGER ZONE
     dangerModal, setDangerModal, doPurge,
   };

@@ -1,6 +1,8 @@
 // Shared React hooks.
 'use strict';
 
+import { language, onLanguageChange } from './i18n.js';
+
 // sessionStorage: survives switching pages and reloading, not a restart
 export function readSession(key, fallback) {
   try {
@@ -140,4 +142,12 @@ export function useCanvasWidth(ref) {
     return () => observer.disconnect();
   }, [ref]);
   return width;
+}
+
+// The current language (lib/i18n.js), re-rendering the component when Config changes it. The App
+// calls it, so every page re-renders at once; a memoised component that shows words calls it too.
+export function useLanguage() {
+  const [lang, setLang] = React.useState(language);
+  React.useEffect(() => onLanguageChange(setLang), []);
+  return lang;
 }

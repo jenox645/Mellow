@@ -10,6 +10,7 @@ import { DesktopAppPanel } from '../components/desktop-app.jsx';
 import { MASCOT_FRUSTRATED } from '../lib/mascots.js';
 import { AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, QUALITIES } from '../lib/constants.js';
 import { useConfigPage } from './config-logic.js';
+import { t } from '../lib/i18n.js';
 
 // The Config page: its logic, drawn by the theme's view (Classic's unless the theme has one)
 export function ConfigPage({ View = ClassicConfigView, ...props }) {
@@ -688,7 +689,7 @@ export function CfgDatabase(props) {
 
 export function CfgAppearance(props) {
   const {
-    currentTheme, pickTheme,
+    currentTheme, pickTheme, currentLanguage, systemLanguage, languages, pickLanguage,
   } = props;
   return (
     <div className="cfg-panel" data-tour="config-appearance">
@@ -698,38 +699,38 @@ export function CfgAppearance(props) {
       </div>
       <div className="cfg-body">
         <div className="theme-grid">
-          {themeCards(currentTheme).map(t => {
-            const on = t.id === currentTheme;
+          {themeCards(currentTheme).map(card => {
+            const on = card.id === currentTheme;
             const swatches = (
               <div className="theme-swatches" aria-hidden="true">
-                {t.swatches.map((colour, i) => <span key={i} className="theme-swatch" style={{ background: colour }} />)}
+                {card.swatches.map((colour, i) => <span key={i} className="theme-swatch" style={{ background: colour }} />)}
               </div>
             );
-            if (!t.pair) return (
-              <div key={t.id} className={'theme-card' + (on ? ' on' : '')}
+            if (!card.pair) return (
+              <div key={card.id} className={'theme-card' + (on ? ' on' : '')}
                 role="button" tabIndex={0} aria-pressed={on}
-                aria-label={'Theme: ' + t.name}
-                onClick={() => pickTheme(t.id)}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickTheme(t.id); } }}>
+                aria-label={'Theme: ' + card.name}
+                onClick={() => pickTheme(card.id)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickTheme(card.id); } }}>
                 {swatches}
-                <div className="theme-name">{t.name}</div>
+                <div className="theme-name">{card.name}</div>
                 <div className="theme-current">{on ? '● CURRENT' : ''}</div>
               </div>
             );
             // Two versions, one card: a click picks the version shown; the keyboard uses the switch
             return (
-              <div key={t.pair.dark} className={'theme-card' + (on ? ' on' : '')}
-                role="group" aria-label={'Theme: ' + t.name}
-                onClick={() => pickTheme(t.id)}>
+              <div key={card.pair.dark} className={'theme-card' + (on ? ' on' : '')}
+                role="group" aria-label={'Theme: ' + card.name}
+                onClick={() => pickTheme(card.id)}>
                 {swatches}
-                <div className="theme-name">{t.name}</div>
+                <div className="theme-name">{card.name}</div>
                 <div className="theme-mode">
                   {[['dark', 'DARK'], ['light', 'LIGHT']].map(([version, label]) => {
-                    const id = t.pair[version];
+                    const id = card.pair[version];
                     const pressed = id === currentTheme;
                     return (
                       <button key={version} type="button" className={'theme-mode-btn' + (pressed ? ' on' : '')}
-                        aria-pressed={pressed} aria-label={t.name + ' ' + version}
+                        aria-pressed={pressed} aria-label={card.name + ' ' + version}
                         onClick={e => { e.stopPropagation(); pickTheme(id); }}>{label}</button>
                     );
                   })}
@@ -738,6 +739,19 @@ export function CfgAppearance(props) {
               </div>
             );
           })}
+        </div>
+        <div className="settings-row" style={{ marginTop: 14 }}>
+          <div className="settings-label">
+            <div className="sl-name">{t('config.language.name')}</div>
+            <div className="sl-sub">{t('config.language.sub')}</div>
+          </div>
+          <div className="settings-ctrl">
+            <select className="sel" value={currentLanguage} aria-label={t('config.language.name')}
+              onChange={e => pickLanguage(e.target.value)}>
+              <option value="auto">{t('config.language.auto', { language: systemLanguage })}</option>
+              {languages.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </div>
         </div>
       </div>
     </div>

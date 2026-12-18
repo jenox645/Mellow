@@ -6,6 +6,7 @@ import { togglesFor } from '../lib/formats.js';
 import { cssVar, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
 import { Ico } from './icons.jsx';
 import { MENU_EDGE_PX } from '../lib/constants.js';
+import { t, tp } from '../lib/i18n.js';
 
 // A fixed-position pop-up menu opened next to what was clicked would run out
 // of the window for a card in the last column or row: shift it back inside.
@@ -129,16 +130,16 @@ export function SyncBanner({ plan, label }) {
     <div className="sync-plan-bar" data-tour="sync-plan">
       <span className="sync-plan-spin">⟳</span>
       {!plan ? (
-        <span>SYNC QUEUED: {label}<span className="sync-plan-note"> · the playlist is read when it starts</span></span>
+        <span>{tp('sync.banner.queued', { label })}<span className="sync-plan-note">{t('sync.banner.queuedNote')}</span></span>
       ) : (
         <>
-          <span className="sync-plan-name">SYNC — {plan.name}</span>
-          <span className="sync-plan-ok" title="The linked playlist(s) could be read">✓ PLAYLIST READ · {plan.total}</span>
-          <span className="sync-plan-ok" title="Recorded in the folder's archive: the sync skips these">✓ {plan.have} ALREADY IN FOLDER</span>
+          <span className="sync-plan-name">{tp('sync.banner.name', { name: plan.name })}</span>
+          <span className="sync-plan-ok" title={t('sync.banner.readHint')}>{tp('sync.banner.read', { total: plan.total })}</span>
+          <span className="sync-plan-ok" title={t('sync.banner.haveHint')}>{tp('sync.banner.have', { count: plan.have })}</span>
           {plan.new > 0
-            ? <span className="sync-plan-new">↓ {plan.new} TO DOWNLOAD</span>
-            : <span className="sync-plan-ok">✓ UP TO DATE</span>}
-          {plan.failed > 0 && <span className="sync-plan-warn">⚠ {plan.failed} PLAYLIST(S) COULDN'T BE READ</span>}
+            ? <span className="sync-plan-new">{tp('sync.banner.new', { count: plan.new })}</span>
+            : <span className="sync-plan-ok">{t('sync.banner.upToDate')}</span>}
+          {plan.failed > 0 && <span className="sync-plan-warn">{tp('sync.banner.failed', { count: plan.failed })}</span>}
         </>
       )}
     </div>

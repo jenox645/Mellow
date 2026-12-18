@@ -8,7 +8,9 @@
 
 import { API } from './lib/api.js';
 import { applyTheme } from './lib/util.js';
-import { everyWhileVisible } from './lib/hooks.js';
+import { everyWhileVisible, useLanguage } from './lib/hooks.js';
+// Registers the languages and applies the one last used, before the first render
+import { applyLanguage } from './i18n/index.js';
 import {
   CLIPBOARD_URL_RE,
   NOTIF_ACTION_TIMEOUT_MS,
@@ -313,6 +315,11 @@ function App() {
   React.useEffect(() => {
     if (config.ui_theme !== undefined) setTheme(applyTheme(config.ui_theme));
   }, [config.ui_theme]);
+  // The words follow config ui_language (Config → APPEARANCE): every page re-renders in the new one at once
+  useLanguage();
+  React.useEffect(() => {
+    if (config.ui_language !== undefined) applyLanguage(config.ui_language);
+  }, [config.ui_language]);
   // The window's parts for this theme: its own components where it has them (gui/themes/slots.jsx)
   const S = React.useMemo(() => themeSlots(theme), [theme]);
   // The desktop app's frameless window: the page draws its title bar (slot TitleBar)
