@@ -91,7 +91,12 @@ def is_open() -> bool:
 def _open(path: str) -> duckdb.DuckDBPyConnection:
     """One connection, in the storage format older MellowDLP versions read."""
     import duckdb
-    return duckdb.connect(path, config={"storage_compatibility_version": DUCKDB_STORAGE_VERSION})
+    # No extension is ever downloaded or loaded on demand: the ones MellowDLP uses (json, icu,
+    # parquet) are built into the wheel, and a custom query naming another one's function or a
+    # URL made DuckDB fetch it from the network and run it (#130)
+    return duckdb.connect(path, config={"storage_compatibility_version": DUCKDB_STORAGE_VERSION,
+                                        "autoinstall_known_extensions": False,
+                                        "autoload_known_extensions": False})
 
 
 def _connect(path: str) -> duckdb.DuckDBPyConnection:
@@ -633,6 +638,67 @@ def delete_history_by_path(file_path: str) -> int:
 _LEADING_SQL_COMMENTS = re.compile(r"\A(?:\s+|--[^\n]*(?:\n|\Z)|/\*.*?\*/)*", re.DOTALL)
 
 
+# What a custom query may read (#130): MellowDLP's own tables and the query's own CTEs. A single
+# SELECT can otherwise read any file (read_text, read_blob, read_csv, FROM '<path>'), list
+# folders (glob), the settings and databases (duckdb_settings(), duckdb_databases()) or run
+# another query (query()). Table functions that only make rows are fine
+QUERY_TABLES = ("downloads", "library", "sync_log", "sync_reports")
+_QUERY_TABLE_FUNCTIONS = frozenset({"range", "generate_series", "unnest"})
+_SHOW_LISTS = frozenset({'"tables"', "__show_tables_expanded"})   # SHOW TABLES, SHOW ALL TABLES
+
+
+def _outside_reference(con, sql: str) -> str | None:
+    """What the query reads besides QUERY_TABLES and its CTEs, as a message; None when nothing.
+
+    Walks DuckDB's own parse tree (json_serialize_sql): every table, table function and
+    DESCRIBE/SUMMARIZE in it, subqueries included. A CTE counts only where it is in scope (its
+    own WITH, from its own entry on), so a CTE named like a file can't let the file through.
+    """
+    tree = json.loads(con.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()[0])
+    if tree.get("error"):
+        return tree.get("error_message") or "This query can't be checked."
+    found: list[str] = []
+
+    def check(node: dict, scope: frozenset) -> None:
+        kind = node.get("type")
+        if kind in ("BASE_TABLE", "SHOW_REF"):
+            name = node.get("table_name") or ""
+            qualified = node.get("catalog_name") or node.get("schema_name") not in ("", "main", None)
+            if kind == "SHOW_REF" and (not name or name in _SHOW_LISTS):
+                return       # DESCRIBE <query> (its query is walked) or SHOW TABLES
+            if qualified or (name.lower() not in QUERY_TABLES and name.lower() not in scope):
+                found.append(name)
+        elif kind == "TABLE_FUNCTION":
+            fn = (node.get("function") or {}).get("function_name") or ""
+            if fn.lower() not in _QUERY_TABLE_FUNCTIONS:
+                found.append(fn + "()")
+
+    def walk(node, scope: frozenset) -> None:
+        if isinstance(node, list):
+            for item in node:
+                walk(item, scope)
+            return
+        if not isinstance(node, dict):
+            return
+        ctes = node.get("cte_map")
+        if isinstance(ctes, dict) and ctes.get("map"):
+            inner = set(scope)
+            for entry in ctes["map"]:
+                inner.add(str(entry.get("key", "")).lower())
+                walk(entry.get("value"), frozenset(inner))
+            scope = frozenset(inner)
+        check(node, scope)
+        for key, value in node.items():
+            if key != "cte_map":
+                walk(value, scope)
+
+    walk(tree.get("statements"), frozenset())
+    if not found:
+        return None
+    return (f"Only MellowDLP's own tables can be read here ({', '.join(QUERY_TABLES)}), "
+            f"not {found[0]}.")
+
+
 def run_query(sql: str) -> dict:
     stripped = sql.strip()
     body = _LEADING_SQL_COMMENTS.sub("", stripped, count=1)
@@ -657,6 +723,9 @@ def run_query(sql: str) -> dict:
         # process-wide read-write one). Run inside a rolled-back transaction so
         # anything that slips past the SELECT/WITH check can't persist writes.
         with get_conn() as con:
+            outside = _outside_reference(con, stripped)
+            if outside:
+                return {"error": outside, "columns": [], "rows": [], "time_ms": 0}
             con.begin()
             try:
                 res = con.execute(stripped)
