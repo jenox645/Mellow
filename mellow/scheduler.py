@@ -13,9 +13,12 @@ the global default) via `vault_sync_schedule` in the config:
 "daily" is a time of day, not 24 hours after the last sync: a folder is due
 once that day's auto_sync_time has passed and it hasn't synced since (or
 synced only SYNC_DAILY_MIN_GAP_SECS before it, by hand). A computer that was
-off or asleep at that time catches up as soon as MellowDLP runs. MellowDLP
-never wakes or keeps awake a computer for it (power.py holds sleep off only
-while a job is queued); "6h" and "weekly" stay intervals.
+off or asleep at that time catches up as soon as MellowDLP runs: the loop
+sleeps in short steps against the wall clock, so it notices a wake within
+SCHEDULER_WAKE_CHECK_SECS, and gives the network SCHEDULER_WAKE_GRACE_SECS to
+come back first. MellowDLP never wakes or keeps awake a computer for it
+(power.py holds sleep off only while a job is queued); "6h" and "weekly" stay
+intervals. What every case looks like to the user: docs/DAILY_SYNC.md.
 
 Actual enqueueing is injected (`sync_fn`) so this module stays free of any
 Flask/server dependency.
@@ -32,11 +35,15 @@ from . import analytics
 from .config import load_config
 from .constants import (
     DEFAULT_AUTO_SYNC_TIME,
+    SCHEDULER_CLOCK_JUMP_SECS,
     SCHEDULER_TICK_SECS,
+    SCHEDULER_WAKE_CHECK_SECS,
+    SCHEDULER_WAKE_GRACE_SECS,
     SYNC_DAILY_MIN_GAP_SECS,
     SYNC_INTERVALS,
     SYNC_RETRY_BACKOFF_MAX_SECS,
     SYNC_RETRY_BACKOFF_SECS,
+    SYNC_STAMP_FUTURE_SLACK_SECS,
 )
 
 log = logging.getLogger(__name__)
@@ -52,6 +59,8 @@ _gone: set[str] = set()                # folders auto-sync passes over (logged o
 
 
 def _parse_sync_time(stamp: str | None) -> float | None:
+    """A vault_sync_times stamp as epoch seconds: ISO with its UTC offset (after
+    2.17.0), or a bare local time (until then: read in today's time zone)."""
     if not stamp:
         return None
     try:
@@ -110,6 +119,7 @@ def hold_off(folder: str, interval: int,
     if not outcomes:
         return 0.0, 0
     status, age = outcomes[0]
+    age = _trusted_age(age)
     if status == "cancelled":
         return max(0.0, interval - age), 0
     failures = 0
@@ -123,9 +133,22 @@ def hold_off(folder: str, interval: int,
     return max(0.0, wait - age), failures
 
 
+def _trusted_age(age: float) -> float:
+    """A report's age, or "long ago" for one stamped further ahead than any time
+    zone explains (the clock was wrong then, since corrected): its wait would
+    otherwise last until the clock caught up with it."""
+    if age < -SYNC_STAMP_FUTURE_SLACK_SECS:
+        return float("inf")
+    return max(0.0, age)
+
+
 def is_due(cfg: dict, interval: int, last: float | None, now: float) -> bool:
-    """Whether a folder with this interval, last synced at `last`, syncs now."""
-    if last is None:
+    """Whether a folder with this interval, last synced at `last`, syncs now.
+
+    A last sync further in the future than any time zone puts it was stamped by
+    a wrong clock (a dead CMOS battery's 2099, a manual change since undone):
+    the folder syncs, as one never synced does, rather than wait for that date."""
+    if last is None or last - now > SYNC_STAMP_FUTURE_SLACK_SECS:
         return True
     if interval == DAILY_SECS:
         mark = daily_mark(daily_time(cfg), now)
@@ -178,7 +201,8 @@ def tick(sync_fn: Callable[[str], bool],
     for path in due_folders(cfg, now):
         if is_syncing_fn(path):
             continue
-        if now - _last_attempt.get(path, float("-inf")) < SYNC_RETRY_BACKOFF_SECS:
+        # 0 <=: a clock moved back since the attempt doesn't hold the folder for that long
+        if 0 <= now - _last_attempt.get(path, float("-inf")) < SYNC_RETRY_BACKOFF_SECS:
             continue
         if hold_off(path, interval_for(cfg, path) or 0)[0] > 0:
             continue
@@ -206,6 +230,32 @@ def _left_for_later(path: str, cfg: dict) -> bool:
     return False
 
 
+def sleep_until(wait: float, sleep: Callable[[float], None] = time.sleep,
+                clock: Callable[[], float] = time.time) -> str:
+    """Sleep `wait` seconds of wall-clock time; "due" when they're up, "woke"
+    when the wall clock jumped meanwhile (the computer slept, or the clock was
+    changed), after SCHEDULER_WAKE_GRACE_SECS more for the network to come back.
+
+    One time.sleep(wait) is no good for that: its clock stops while the computer
+    sleeps (Linux, macOS), so a loop asleep since 02:58 with 2 minutes to go
+    ticked 2 minutes after the wake, not at it, and a clock changed meanwhile
+    went unnoticed for that long. Steps of SCHEDULER_WAKE_CHECK_SECS against the
+    wall clock notice either within a step."""
+    deadline = clock() + wait
+    while True:
+        before = clock()
+        left = deadline - before
+        if left <= 0:
+            return "due"
+        step = min(left, SCHEDULER_WAKE_CHECK_SECS)
+        sleep(step)
+        if abs(clock() - before - step) > SCHEDULER_CLOCK_JUMP_SECS:
+            log.info("auto-sync: the computer woke (or its clock changed); "
+                     f"checking the folders in {SCHEDULER_WAKE_GRACE_SECS} s")
+            sleep(SCHEDULER_WAKE_GRACE_SECS)
+            return "woke"
+
+
 def start(sync_fn: Callable[[str], bool],
           is_syncing_fn: Callable[[str], bool]) -> None:
     """Spawn the scheduler loop (idempotent).
@@ -220,7 +270,7 @@ def start(sync_fn: Callable[[str], bool],
     def _loop() -> None:
         wait = SCHEDULER_TICK_SECS
         while True:
-            time.sleep(wait)
+            sleep_until(wait)
             try:
                 tick(sync_fn, is_syncing_fn)
                 wait = next_wait(load_config())

@@ -44,7 +44,7 @@ QUEUE_STATE_PATH = Path.home() / ".mellow_dlp_queue.json"
 _PERSIST_KEYS = ("id", "type", "label", "url", "multi_urls",
                  "output_dir", "opts", "library_id", "sync_path", "not_before")
 # Internal fields stripped from /api/queue/status responses
-PUBLIC_SKIP_KEYS = ("opts", "multi_urls", "cancel_event", "_t0")
+PUBLIC_SKIP_KEYS = ("opts", "multi_urls", "cancel_event", "_t0", "stopped")
 
 TERMINAL_STATUSES = ("complete", "failed", "cancelled")
 # SSE events that end a job; the UI expects exactly one per job
@@ -194,6 +194,20 @@ class JobManager:
             # Quiet: the Queue's own "Removed" says it
             self._make_cb(job)({"status": "cancelled", "quiet": True})
         return job
+
+    def drop_waiting_auto_syncs(self, still_scheduled: Callable[[str], bool]) -> list[str]:
+        """Cancel the auto-syncs still waiting in the queue whose folder no longer
+        auto-syncs (auto-sync turned off, the folder's schedule set to off): the
+        scheduler queued them for a setting the user just took back. One already
+        running goes on (its CANCEL stops it); syncs the user started stay."""
+        with self._cv:
+            waiting = [j for j in self._pending
+                       if j.get("type") == "sync" and (j.get("opts") or {}).get("auto_sync")
+                       and j["status"] == "queued" and not still_scheduled(j.get("sync_path") or "")]
+        dropped = [j["id"] for j in waiting if self.cancel(j["id"])]
+        if dropped:
+            log.info(f"auto-sync turned off: {len(dropped)} waiting sync(s) taken out of the queue")
+        return dropped
 
     def skip(self, job_id: str, items: list[str]) -> dict | None:
         """Leave items out of a queued or running job: playlist entries by id
@@ -386,6 +400,11 @@ class JobManager:
         """Re-enqueue jobs that were unfinished when the app last exited."""
         restored = []
         for j in self.restorable:
+            if j.get("type") == "sync" and j.get("sync_path") and self.has_sync_for(j["sync_path"]):
+                # Auto-sync queued this folder again while the prompt waited (a sync left
+                # unfinished is still due): a second run would only read its playlists again
+                log.info(f"not resumed: a sync of {j['sync_path']} is already queued")
+                continue
             job = self.enqueue(
                 j["url"], j.get("output_dir") or download_root(load_config()),
                 {**(j.get("opts") or {}), "resumed": True}, j.get("library_id"),
@@ -529,6 +548,10 @@ class JobManager:
                 job.get("library_id"), cancel_event=cancel_event,
                 pause_event=downloader._pause_event)
             outcomes.append((url, result, terminal, bool(reported)))
+            if result == "error" and downloader.stops_the_run(terminal.get("message")):
+                # The drive is full: every link after this one would fail the same way
+                job["stopped"] = terminal
+                break
         return self._emit_terminal(job, outcomes, push)
 
     def _emit_terminal(self, job: dict, outcomes: list[tuple[str, str, dict, bool]],
@@ -537,6 +560,13 @@ class JobManager:
             push({"status": "cancelled"})
             return "cancelled"
         failed = [(url, t, reported) for url, r, t, reported in outcomes if r == "error"]
+        if job.get("stopped"):
+            # Stopped part-way (the drive is full): an error whatever the links before
+            # it saved, so a sync isn't stamped as done and tries again (scheduler.hold_off)
+            terminal = job["stopped"]
+            job["error"] = terminal.get("message") or "Download failed"
+            push(terminal)
+            return "failed"
         if outcomes and len(failed) == len(outcomes):
             url, terminal, _ = failed[-1]
             job["error"] = terminal.get("message") or "Download failed"
@@ -619,7 +649,10 @@ class JobManager:
         if status != "complete":
             return
         # Stamped on completion, not enqueue, so a failed sync isn't "synced"
-        t_done = time.strftime("%Y-%m-%dT%H:%M:%S")
+        # Local time with its UTC offset: one moment wherever the computer is later. A
+        # bare local time (MellowDLP <= 2.17, still read) shifted with a trip across
+        # time zones: back from Kiribati to Samoa, a day's sync was skipped
+        t_done = datetime.now().astimezone().isoformat(timespec="seconds")
         sync_path = job.get("sync_path")
         if sync_path:
             def _stamp(cfg: dict) -> None:

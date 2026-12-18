@@ -811,7 +811,8 @@ def record_sync_report(folder: str, status: str, report: dict, duration_seconds:
 
 
 def recent_sync_outcomes(folder: str) -> list[tuple[str, float]]:
-    """(status, seconds since) of the folder's last syncs, newest first."""
+    """(status, seconds since) of the folder's last syncs, newest first (below 0:
+    one finished while the clock was ahead of what it says now)."""
     return recent_sync_outcomes_of([folder]).get(folder, [])
 
 
@@ -830,7 +831,8 @@ def recent_sync_outcomes_of(folders: list[str]) -> dict[str, list[tuple[str, flo
         return {}
     outcomes: dict[str, list[tuple[str, float]]] = {}
     for folder, status, age in rows:
-        outcomes.setdefault(folder, []).append((status, max(0.0, float(age or 0))))
+        # Negative: stamped by a clock that was ahead then (scheduler.hold_off decides)
+        outcomes.setdefault(folder, []).append((status, float(age or 0)))
     return outcomes
 
 

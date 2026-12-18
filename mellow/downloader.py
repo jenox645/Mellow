@@ -70,21 +70,42 @@ GEO_BLOCK_PATTERNS = [
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 # "[download] <title> does not pass filter (media_type!=?short ...), skipping .."
 _FILTERED_RE = re.compile(r"\[download\] (.+?) does not pass filter")
+# "[download] Downloading item 3 of 12": a playlist's next item starts
+_NEXT_ITEM_RE = re.compile(r"\[download\] Downloading item \d+ of \d+")
+
+
+def stops_the_run(message: str | None) -> bool:
+    """An item's failure that every later item would repeat: the drive is full.
+    A playlist or sync then stops there (_RunStopped) instead of starting each
+    remaining item, and every other link of its job (jobs.run_job)."""
+    return (errors.explain(message) or {}).get("code") == "disk_full"
+
+
+class _RunStopped(yt_dlp.utils.DownloadCancelled):
+    """Ends a playlist-like run (ignoreerrors) the way CANCEL does, as an error,
+    once an item failed in a way the rest would too (stops_the_run): raised by
+    _StopBeforeNextPP before the next item downloads. A subclass of yt-dlp's
+    DownloadCancelled, which its ignoreerrors handling lets through."""
 
 
 class _GeoBlockLogger:
-    def __init__(self, progress_cb: Callable, library_id: str | None) -> None:
+    def __init__(self, progress_cb: Callable, library_id: str | None,
+                 speed_tracker: dict | None = None) -> None:
         self._cb = progress_cb
         self._lid = library_id
+        self._tracker = speed_tracker if speed_tracker is not None else {}
         self._seen: set[str] = set()
         self.last_error: str | None = None
         self.skipped = 0  # items the archive already had, or the skip filters removed
 
     def _emit_once(self, reason: str, msg: str) -> None:
         # yt-dlp logs several error lines per failed item (retries, final
-        # error); dedupe so failedCount reflects items, not log lines.
+        # error); dedupe so failedCount reflects items, not log lines. Per item
+        # (debug() forgets them as the next one starts): two items failing alike
+        # (the network down: "Got error: HTTP Error 503… Giving up") are two
         key = msg.strip()
-        if key in self._seen:
+        if not key or key in self._seen:
+            # Blank: yt-dlp's to_stderr("\n") before a write error, no failure of its own
             return
         self._seen.add(key)
         event = {"status": "item_failed", "reason": reason, "message": msg, "library_id": self._lid}
@@ -96,6 +117,9 @@ class _GeoBlockLogger:
     def debug(self, msg: str) -> None:
         # yt-dlp's screen output: the items it skipped (for the sync report)
         text = _ANSI_RE.sub("", msg)
+        if _NEXT_ITEM_RE.match(text):
+            self._seen.clear()
+            return
         if "has already been recorded in the archive" in text:
             self.skipped += 1
             self._cb({"status": "item_skipped", "reason": "archive", "library_id": self._lid})
@@ -122,6 +146,9 @@ class _GeoBlockLogger:
 
     def error(self, msg: str) -> None:
         self.last_error = msg
+        if stops_the_run(msg):
+            # Read by _StopBeforeNextPP, which ends the run before the next item
+            self._tracker.setdefault("stop", msg)
         lmsg = msg.lower()
         if any(p in lmsg for p in GEO_BLOCK_PATTERNS):
             self._emit_once("geo_blocked", msg)
@@ -325,6 +352,22 @@ class _CurrentItemPP(yt_dlp.postprocessor.PostProcessor):
                              length=length if length and length > 0 else duration,
                              # kbit/s of what ffmpeg reads (merged: both streams)
                              tbr=_number(info.get("tbr")), t0=time.monotonic())
+        return [], info
+
+
+class _StopBeforeNextPP(yt_dlp.postprocessor.PostProcessor):
+    """Before each item downloads (when="before_dl"): ends the run there once an
+    earlier item filled the drive (_GeoBlockLogger notes it in the tracker).
+    Not the progress hook: an item whose first write fails calls none, so every
+    item left was started and failed in turn."""
+
+    def __init__(self, downloader, speed_tracker: dict):
+        super().__init__(downloader)
+        self._tracker = speed_tracker
+
+    def run(self, info):
+        if self._tracker.get("stop"):
+            raise _RunStopped(self._tracker["stop"])
         return [], info
 
 
@@ -1659,6 +1702,8 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         if current_item is not None:
             ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
+        if logger is not None:
+            ydl.add_post_processor(_StopBeforeNextPP(ydl, speed_tracker), when="before_dl")
         if record_item:
             ydl.add_post_processor(_ItemHistoryPP(ydl, record_item), when="after_video")
         if normalize_audio:
@@ -1803,7 +1848,7 @@ def _download_video(
     if ydl_opts.get("ignoreerrors"):
         # With ignoreerrors yt-dlp only logs failures; the logger turns them
         # into item_failed events and keeps the last message for reporting.
-        logger = _GeoBlockLogger(progress_cb, library_id)
+        logger = _GeoBlockLogger(progress_cb, library_id, speed_tracker)
         ydl_opts["logger"] = logger
 
     base = {"url": url, "platform": _detect_platform(url), "format": media_kind, "quality": quality}
@@ -1853,6 +1898,9 @@ def _download_video(
                          f"extracting it again")
                 analysed.forget(url, ydl_opts)
                 info = run()
+        if speed_tracker.get("stop") and not cancel_event.is_set():
+            # The drive filled at the last item to download: no next item raised it
+            raise _RunStopped(speed_tracker["stop"])
         saved = _saved_file(info)
         if "download_ranges" in ydl_opts and saved["path"] and Path(saved["path"]).is_file() \
                 and saved["size"] < EMPTY_CLIP_MAX_BYTES:
@@ -1886,6 +1934,15 @@ def _download_video(
             _record(row)
         return "success"
 
+    except _RunStopped as exc:
+        # Stopped at the next item after one filled the drive: the run's error is that
+        # item's (already an item_failed), and the items left aren't tried
+        msg = errors.printable(str(exc.msg or exc))
+        log.info(f"stopped before the next item: {msg}")
+        progress_cb({"status": "error", "message": msg, "url": url, "library_id": library_id})
+        _record({**base, "title": saved["title"], "status": "error", "error_message": msg,
+                 "elapsed_seconds": int(time.monotonic() - t_start)})
+        return "error"
     except yt_dlp.utils.DownloadCancelled:
         if not _is_playlist_like(opts, url):
             _drop_parts(speed_tracker)
