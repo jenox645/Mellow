@@ -28,7 +28,7 @@ def test_a_key_is_shown_once_and_stored_as_a_hash(client):
     listed = client.get("/api/keys").get_json()["keys"]
     assert [k["id"] for k in listed] == [made["id"]]
     assert "key" not in listed[0] and "hash" not in listed[0]
-    stored = (api_keys.datadir.data_dir() / api_keys.KEYS_FILE_NAME).read_text()
+    stored = (api_keys.datadir.data_dir() / api_keys.KEYS_FILE_NAME).read_text(encoding="utf-8")
     assert made["key"].split("_", 2)[2] not in stored
 
 

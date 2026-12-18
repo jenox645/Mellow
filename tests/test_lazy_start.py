@@ -36,7 +36,7 @@ def test_the_server_starts_without_yt_dlp_and_loads_it_on_first_use(tmp_path):
     env.update(HOME=str(home), USERPROFILE=str(home), LOCALAPPDATA=str(home / "AppData" / "Local"),
                APPDATA=str(home / "AppData" / "Roaming"), XDG_DATA_HOME=str(home / ".local" / "share"))
     result = subprocess.run([sys.executable, "-c", START], cwd=ROOT, env=env, capture_output=True,
-                            text=True, timeout=120)
+                            text=True, timeout=120, encoding="utf-8")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "started without yt_dlp" in result.stdout
     # init_app ran in the throwaway home (the database itself opens on its first use:

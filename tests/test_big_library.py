@@ -154,7 +154,7 @@ def test_the_big_library_generator_makes_what_it_says(tmp_path):
                            "--files", "120", "--folders", "6", "--big-folder", "40",
                            "--history", "300", "--reports", "30"],
                           cwd=ROOT, capture_output=True, text=True, timeout=120,
-                          env={**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)})
+                          env={**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}, encoding="utf-8")
     assert done.returncode == 0, done.stderr[-2000:]
     root = home / "Downloads" / "MellowDLP"
     folders = sorted(p for p in root.iterdir() if p.is_dir())

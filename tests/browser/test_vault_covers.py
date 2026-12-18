@@ -12,6 +12,7 @@ pytestmark = pytest.mark.browser
 LOADED = "img => img.complete && img.naturalWidth > 0 && getComputedStyle(img).display !== 'none'"
 
 
+@pytest.mark.needs_module("mutagen")
 def test_a_folder_of_flacs_shows_their_covers(page, downloads, tmp_path):
     expect = pytest.importorskip("playwright.sync_api").expect
     cover = tmp_path / "cover.jpg"

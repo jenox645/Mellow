@@ -94,6 +94,7 @@ def _with_cover(path: Path, data: bytes = JPEG) -> Path:
     return path
 
 
+@pytest.mark.needs_module("mutagen")
 @pytest.mark.parametrize("ext", [".flac", ".mp3", ".m4a", ".m4b", ".opus", ".ogg", ".aiff", ".wav", ".wma"])
 def test_an_audio_files_own_cover_is_its_thumbnail_without_ffmpeg(music, ext):
     song = _with_cover(_audio(music / ("song" + ext)))
@@ -106,6 +107,7 @@ def test_an_audio_files_own_cover_is_its_thumbnail_without_ffmpeg(music, ext):
     assert len(list(thumb_cache.folder().iterdir())) == 1
 
 
+@pytest.mark.needs_module("mutagen")
 def test_a_png_cover_and_the_old_coverart_comment(music):
     flac = _audio(music / "a.flac")
     from mutagen.flac import FLAC
@@ -121,6 +123,7 @@ def test_a_png_cover_and_the_old_coverart_comment(music):
     assert vault.get_thumb_bytes(str(ogg)) == (JPEG, "image/jpeg")
 
 
+@pytest.mark.needs_module("mutagen")
 def test_no_cover_means_no_ffmpeg_and_no_retry(music):
     song = _audio(music / "plain.flac")
     with patch("mellow.vault.find_ffmpeg", return_value="/usr/bin/ffmpeg"), \
@@ -153,6 +156,7 @@ def test_a_file_mutagen_cant_read_falls_back_to_ffmpeg(music):
     assert sorted(p.name for p in music.iterdir()) == ["live.mka"]
 
 
+@pytest.mark.needs_module("mutagen")
 def test_a_big_cover_is_scaled_down_when_ffmpeg_is_there(music):
     big = JPEG + b"x" * 300_000
     song = _with_cover(_audio(music / "big.mp3"), big)
@@ -209,6 +213,7 @@ def test_a_really_read_only_folder_gets_its_covers_from_the_cache(music):
         folder.chmod(0o755)
 
 
+@pytest.mark.needs_module("mutagen")
 def test_a_changed_file_gets_a_new_thumbnail(music):
     song = _with_cover(_audio(music / "s.mp3"))
     assert vault.get_thumb_bytes(str(song))[0] == JPEG
@@ -229,6 +234,7 @@ def test_the_cache_drops_its_oldest_thumbnails_past_its_size():
     assert thumb_cache.prune(max_bytes=600) == 0
 
 
+@pytest.mark.needs_module("mutagen")
 def test_a_folder_card_shows_the_covers_inside_its_files(music):
     root = music / "Flacs"
     names = [f"{i:02d} song.flac" for i in range(THUMB_PREVIEW_LIMIT + 1)]

@@ -170,7 +170,7 @@ def test_null_options_from_client_do_not_crash(tmp_dir):
 
 def test_unwritable_output_folder_reports_error(tmp_path):
     blocker = tmp_path / 'not_a_folder'
-    blocker.write_text('x')
+    blocker.write_text('x', encoding="utf-8")
     events = []
     result = downloader.download_video(
         'https://youtu.be/abc', str(blocker / 'sub'), {}, events.append)
@@ -340,7 +340,7 @@ print(getattr(yt_dlp, 'MARKER', 'bundled'), yt_dlp.version.__version__)
     def run(overlay_ver, bundled_ver):
         _zipapp(tmp_path / 'o.zip', overlay_ver)
         out = subprocess.run([sys.executable, '-c', code, str(tmp_path / 'o.zip'), bundled_ver],
-                             cwd=root, capture_output=True, text=True, timeout=60)
+                             cwd=root, capture_output=True, text=True, timeout=60, encoding="utf-8")
         assert out.returncode == 0, out.stderr
         return out.stdout.split()
     assert run('2099.01.01', '2026.08.19') == ['2099.01.01', 'overlay', '2099.01.01']
@@ -355,12 +355,12 @@ print(getattr(yt_dlp, 'MARKER', 'bundled'), yt_dlp.version.__version__)
         zf.writestr('yt_dlp/__init__.py', 'raise ImportError("needs Python 3.99")\n')
         zf.writestr('yt_dlp/version.py', "__version__ = '2099.01.01'\n")
     out = subprocess.run([sys.executable, '-c', code, str(tmp_path / 'o.zip'), '2026.08.19'],
-                         cwd=root, capture_output=True, text=True, timeout=60)
+                         cwd=root, capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert out.stdout.split()[:2] == ['None', 'bundled'], out.stderr
     # Not a zip at all
     (tmp_path / 'o.zip').write_bytes(b'<html>Not Found</html>')
     out = subprocess.run([sys.executable, '-c', code, str(tmp_path / 'o.zip'), '2026.08.19'],
-                         cwd=root, capture_output=True, text=True, timeout=60)
+                         cwd=root, capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert out.stdout.split()[:2] == ['None', 'bundled'], out.stderr
 
 
@@ -584,7 +584,7 @@ def test_a_cancelled_single_download_leaves_no_part_files_a_playlist_keeps_them(
 
         def extract(*_a, **_k):
             part.write_bytes(b'x')
-            (folder / 'Song.mp4.ytdl').write_text('{}')
+            (folder / 'Song.mp4.ytdl').write_text('{}', encoding="utf-8")
             (folder / 'Song.mp4.part-Frag3').write_bytes(b'x')
             # Cancelled before its first progress call (DOWNLOAD then CANCEL at once)
             cancel.set()

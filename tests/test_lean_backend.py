@@ -73,7 +73,7 @@ def _run(code: str, home: Path, **env) -> dict:
     full_env.pop("MELLOW_SHELL", None)
     full_env.update(env)
     done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=full_env,
-                          capture_output=True, text=True, timeout=120)
+                          capture_output=True, text=True, timeout=120, encoding="utf-8")
     assert done.returncode == 0, done.stderr[-3000:]
     return json.loads(done.stdout.strip().splitlines()[-1])
 

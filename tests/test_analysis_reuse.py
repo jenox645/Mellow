@@ -181,9 +181,9 @@ def test_only_the_newest_analyses_are_kept():
 
 def test_a_cookie_file_changed_since_the_analysis_is_read_again(tmp_path):
     jar = tmp_path / "cookies.txt"
-    jar.write_text("# Netscape HTTP Cookie File\n")
+    jar.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
     params = {"cookiefile": str(jar)}
     downloader.analysed.put("https://x/v", params, {"id": "v", "url": "u"})
     assert downloader.analysed.take("https://x/v", params)
-    jar.write_text("# Netscape HTTP Cookie File\n.x\tTRUE\t/\tFALSE\t0\tsid\tnew\n")
+    jar.write_text("# Netscape HTTP Cookie File\n.x\tTRUE\t/\tFALSE\t0\tsid\tnew\n", encoding="utf-8")
     assert downloader.analysed.take("https://x/v", params) is None

@@ -29,7 +29,7 @@ BROKEN = ("#!/bin/sh\n"
 def _script(folder, text, name="ffmpeg"):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / name
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     path.chmod(0o755)
     return path
 

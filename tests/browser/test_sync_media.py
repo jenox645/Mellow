@@ -33,7 +33,7 @@ def _sync(app_url, folder):
 
 def _streams(path):
     out = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "stream=codec_type",
-                          "-of", "json", str(path)], capture_output=True, text=True, check=True)
+                          "-of", "json", str(path)], capture_output=True, text=True, check=True, encoding="utf-8")
     return sorted(s["codec_type"] for s in json.loads(out.stdout)["streams"])
 
 
@@ -127,7 +127,7 @@ def test_an_audio_sync_saves_mp3s(app_url, linked_folder):
 def _tags(path):
     """The file's tags: the container's, and the audio stream's (Ogg keeps them there)."""
     out = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "format_tags:stream_tags",
-                          "-of", "json", str(path)], capture_output=True, text=True, check=True)
+                          "-of", "json", str(path)], capture_output=True, text=True, check=True, encoding="utf-8")
     data = json.loads(out.stdout)
     tags = dict(data["format"].get("tags", {}))
     for stream in data.get("streams", []):
@@ -151,6 +151,7 @@ def test_an_audio_sync_tags_the_songs_as_one_album_in_playlist_order(app_url, li
     assert "(1)" in by_track[0][1] and "(2)" in by_track[1][1], by_track   # the page's order
 
 
+@pytest.mark.needs_module("mutagen")
 def test_retag_gives_old_downloads_album_tags_in_playlist_order(app_url, linked_folder):
     """Files saved before album tags existed (or with the option off) get
     them from RE-TAG, matched to the playlist by the id the history keeps."""

@@ -232,7 +232,7 @@ def test_yt_dlp_parts_left_by_a_failed_item_are_not_media(tmp_dir):
     assert vault.infer_folder_format(tmp_dir) == {'sync_audio': False, 'container': 'mp4'}
     # The archive isn't backfilled with the broken item, so the next sync finishes it
     vault.generate_archive(tmp_dir)
-    archive = (Path(tmp_dir) / 'mellow_archive.txt').read_text()
+    archive = (Path(tmp_dir) / 'mellow_archive.txt').read_text(encoding="utf-8")
     assert 'dQw4w9WgXcQ' in archive and 'aaaaaaaaaaa' not in archive
 
 
@@ -286,7 +286,7 @@ def test_pruning_the_archive_keeps_files_named_by_their_title(tmp_dir):
     (Path(tmp_dir) / 'mellow_archive.txt').write_text(
         'youtube ccccccccccc\nyoutube ddddddddddd\nyoutube eeeeeeeeeee\n', encoding='utf-8')
     result = vault.generate_archive(tmp_dir, prune=True)
-    lines = set((Path(tmp_dir) / 'mellow_archive.txt').read_text().split('\n')) - {''}
+    lines = set((Path(tmp_dir) / 'mellow_archive.txt').read_text(encoding="utf-8").split('\n')) - {''}
     assert lines == {'youtube ccccccccccc', 'youtube ddddddddddd'}       # the gone one is pruned
     assert result['pruned'] == 1
 
@@ -298,7 +298,7 @@ def test_a_title_named_file_is_backfilled_into_a_new_archive(tmp_dir):
                                'title': 'Some Song', 'status': 'success',
                                'file_path': str(Path(tmp_dir) / 'Some Song.mp3')})
     vault.generate_archive(tmp_dir)
-    assert 'youtube ccccccccccc' in (Path(tmp_dir) / 'mellow_archive.txt').read_text()
+    assert 'youtube ccccccccccc' in (Path(tmp_dir) / 'mellow_archive.txt').read_text(encoding="utf-8")
 
 
 def test_file_thumbnails_come_from_sidecars_then_history(tmp_dir):

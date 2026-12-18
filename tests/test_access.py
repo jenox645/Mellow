@@ -162,7 +162,7 @@ def test_the_secret_is_readable_by_this_account_only(instance):
     folder = session.instance_file().parent
     assert stat.S_IMODE(folder.stat().st_mode) == 0o700
     assert stat.S_IMODE(session.instance_file().stat().st_mode) == 0o600
-    data = json.loads(session.instance_file().read_text())
+    data = json.loads(session.instance_file().read_text(encoding="utf-8"))
     assert data["port"] == 54321 and len(bytes.fromhex(data["secret"])) == 32
 
 
@@ -186,8 +186,8 @@ def test_the_running_copy_proves_it_knows_the_secret(anon_client, instance):
 
 def test_stopping_leaves_a_newer_copy_s_file_alone(isolated_user_files):
     session.start_instance(1111)
-    newer = session.instance_file().read_text().replace("1111", "2222")
-    session.instance_file().write_text(newer)
+    newer = session.instance_file().read_text(encoding="utf-8").replace("1111", "2222")
+    session.instance_file().write_text(newer, encoding="utf-8")
     session.stop_instance()
     assert session.instance_file().exists()
 
@@ -196,7 +196,7 @@ def test_stopping_leaves_a_newer_copy_s_file_alone(isolated_user_files):
 def test_a_launch_page_is_owner_only_and_old_ones_go(instance):
     page = session.launch_page("http://127.0.0.1:54321", session.launch_token())
     assert stat.S_IMODE(page.stat().st_mode) == 0o600
-    assert "/launch?t=" in page.read_text()
+    assert "/launch?t=" in page.read_text(encoding="utf-8")
     old = time.time() - 3600
     os.utime(page, (old, old))
     newer = session.launch_page("http://127.0.0.1:54321", session.launch_token())
