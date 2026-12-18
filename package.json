@@ -9,9 +9,9 @@
     "bundle": "esbuild gui/app.jsx --bundle --minify-whitespace --minify-syntax --outfile=static/app.bundle.js --loader:.jsx=jsx --target=es2020 --platform=browser --format=iife --global-name=MellowApp --jsx=transform --jsx-factory=React.createElement --jsx-fragment=React.Fragment"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "2.13.0",
+    "@tauri-apps/cli": "2.13.1",
     "esbuild": "0.28.2",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   }
