@@ -112,6 +112,9 @@ details, usually arrives in between); `endedJobs` drops a late duplicate termina
 - `error` (includes `url` for retry, `code: ffmpeg_missing` when that is the likely cause) / `cancelled` — terminal states
 - `error` and `item_failed` also carry `code`, `title`, `hint` and `action` (`update_ytdlp` | `open_config` | null) when `errors.explain()` recognises the message; the UI shows title + hint and a button for the action
 - `paused` / `resumed` — pause toggles
+- `queue_done` — the queue ran dry after downloading something: `count`, `folders`; the UI's chime/notification, and with config `on_queue_done: "open_folder"` the last job's folder opens
+- `open_link` — a `mellowdlp://` link was opened in this running copy (or one waited for a window): `url`; the App offers it as a clipboard suggestion on the Feed
+- `ping` — a keepalive line every few seconds so a dead stream is noticed; the reducer ignores it
 - `ytdlp_updated` — after yt-dlp self-update: `ok`, `message` (the reason when it failed), `restart_required`
 - `ffmpeg_install` — GET FFMPEG: `stage` `downloading` (`pct`) → `installing` → `done` (`path`, `detail`) or `error` (`message`); the status bar and Config's FFmpeg row show it
 - `app_update` — MellowDLP updating itself: `stage` `downloading` (`pct`) → `installing` → `restarting` (the app then exits; `AppUpdateOverlay` covers the page), or `error` with `message`
