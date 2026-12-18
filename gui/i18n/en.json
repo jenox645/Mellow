@@ -1,0 +1,106 @@
+{
+  "common": {
+    "error": "Error",
+    "unknown": "Unknown"
+  },
+  "config": {
+    "language": {
+      "name": "Language",
+      "sub": "The app's words. System: the language of your computer, English if MellowDLP doesn't have it",
+      "auto": "System ({language})"
+    }
+  },
+  "queue": {
+    "label": "DOWNLOAD QUEUE",
+    "title": "QUEUE",
+    "titleAccent": "CONTROL",
+    "clearQueue": "CLEAR QUEUE",
+    "stats": {
+      "active": "ACTIVE",
+      "queued": "QUEUED",
+      "queuedHint": "Downloads waiting to start, plus the items left in the running playlist",
+      "paused": "PAUSED",
+      "failed": "FAILED"
+    },
+    "jobs": {
+      "tag": "JOBS",
+      "title": "SERVER JOB QUEUE",
+      "counts": "{queued} QUEUED · {active} ACTIVE",
+      "startsAt": "Starts {when}",
+      "startNow": "▶ START NOW",
+      "runEarlier": "Run earlier",
+      "runLater": "Run later",
+      "cancelJob": "Cancel this job",
+      "removeJob": "Remove from queue",
+      "retryHint": "Run this job again, with the same options",
+      "retry": "↻ RETRY"
+    },
+    "status": {
+      "queued": "QUEUED",
+      "active": "ACTIVE",
+      "complete": "COMPLETE",
+      "failed": "FAILED",
+      "cancelled": "CANCELLED",
+      "paused": "PAUSED"
+    },
+    "now": {
+      "tag": "ACTIVE",
+      "title": "NOW DOWNLOADING",
+      "complete": "{pct}% COMPLETE",
+      "downloading": "Downloading...",
+      "eta": "ETA"
+    },
+    "list": {
+      "tag": "PLAYLIST",
+      "title": "DOWNLOAD QUEUE",
+      "pendingCount": "{count} PENDING",
+      "doneCount": "{count} DONE",
+      "inFolderCount": "{count} IN FOLDER",
+      "failedCount": "{count} FAILED",
+      "tabPending": "PENDING",
+      "tabCompleted": "COMPLETED",
+      "tabInFolder": "IN FOLDER ({count})",
+      "tabInFolderHint": "Items of the playlist the folder already has: the sync skips them",
+      "tabFailed": "FAILED",
+      "clear": "CLEAR ✕",
+      "retryAll": "↻ RETRY ALL",
+      "retryAllHint": "Download every failed item again, with the options of the job it failed in",
+      "inFolder": "IN FOLDER",
+      "moreInFolder": "+{count} more already in the folder",
+      "reasonError": "ERROR",
+      "reasonGeoBlocked": "GEO_BLOCKED",
+      "noFailures": "NO FAILURES — ALL CLEAR",
+      "finishing": "FINISHING UP…",
+      "nothingNew": "NOTHING NEW — THE FOLDER HAS EVERY ITEM",
+      "skipHint": "✕ SKIPS THIS TIME (THE NEXT SYNC TRIES AGAIN)",
+      "done": "DONE",
+      "noCompleted": "NO COMPLETED ITEMS YET"
+    },
+    "empty": {
+      "tag": "QUEUE",
+      "title": "PENDING DOWNLOADS",
+      "headline": "QUEUE EMPTY",
+      "sub": "PASTE A URL IN FEED TO START DOWNLOADING"
+    },
+    "toast": {
+      "cancelling": "Cancelling",
+      "removed": "Removed",
+      "requeued": "Re-queued",
+      "requeuedSome": "{ok} of {total} failed item(s)"
+    }
+  },
+  "sync": {
+    "banner": {
+      "queued": "SYNC QUEUED: {label}",
+      "queuedNote": " · the playlist is read when it starts",
+      "name": "SYNC — {name}",
+      "read": "✓ PLAYLIST READ · {total}",
+      "readHint": "The linked playlist(s) could be read",
+      "have": "✓ {count} ALREADY IN FOLDER",
+      "haveHint": "Recorded in the folder's archive: the sync skips these",
+      "new": "↓ {count} TO DOWNLOAD",
+      "upToDate": "✓ UP TO DATE",
+      "failed": "⚠ {count} PLAYLIST(S) COULDN'T BE READ"
+    }
+  }
+}

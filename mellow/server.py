@@ -66,6 +66,7 @@ from .constants import (
     SSE_PING_INTERVAL_SECS,
     SSE_QUEUE_MAXSIZE,
     THUMB_CACHE_SECS,
+    UI_LANGUAGES,
     UI_THEMES,
     VIDEO_CONTAINERS,
     WEBHOOK_TIMEOUT_SECS,
@@ -803,6 +804,8 @@ def api_config_post() -> Response:
     data = request.get_json(force=True) or {}
     if "ui_theme" in data and data["ui_theme"] not in UI_THEMES:
         return jsonify({"error": f"ui_theme must be one of: {', '.join(UI_THEMES)}"}), 400
+    if "ui_language" in data and data["ui_language"] not in UI_LANGUAGES:
+        return jsonify({"error": f"ui_language must be one of: {', '.join(UI_LANGUAGES)}"}), 400
     unfit = unfit_keys(data)
     if unfit:
         # Saved, it would break every page that reads it (load_config would drop it)

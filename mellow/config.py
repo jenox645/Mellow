@@ -84,6 +84,7 @@ _DEFAULTS: dict = {
     "ui_victory_animation": True,     # celebration after a playlist download
     "ui_victory_sync": True,          # ... and after a vault sync
     "ui_theme": "classic",            # Config → APPEARANCE: one of constants.UI_THEMES
+    "ui_language": "auto",            # ... and the words: one of constants.UI_LANGUAGES ("auto": the system's)
     "download_presets": [],           # saved option bundles for the Feed
     "recent_output_dirs": [],         # the Feed's SAVE TO history, newest first
 }

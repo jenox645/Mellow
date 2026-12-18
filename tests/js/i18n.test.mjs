@@ -1,0 +1,122 @@
+// #129: the i18n layer (gui/lib/i18n.js) and the dictionaries (gui/i18n/<id>.json): every language
+// has every key, with the same {placeholders}; plurals, fallbacks and the system language; and the
+// pages already translated keep no English in their markup (TRANSLATED, grown page by page).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import {
+  LANGUAGES, addLanguage, keysOf, language, onLanguageChange, resolveLanguage, setLanguage, t, tp, translate,
+} from '../../gui/lib/i18n.js';
+
+const root = new URL('../../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const dictionaries = Object.fromEntries(LANGUAGES.map(l => [l.id, JSON.parse(read(`gui/i18n/${l.id}.json`))]));
+for (const [id, dictionary] of Object.entries(dictionaries)) addLanguage(id, dictionary);
+
+function valueAt(dictionary, key) {
+  return key.split('.').reduce((node, part) => node[part], dictionary);
+}
+
+function placeholders(value) {
+  const texts = typeof value === 'string' ? [value] : Object.values(value);
+  return texts.map(text => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(','));
+}
+
+test('every language has exactly the English keys', () => {
+  const english = keysOf(dictionaries.en).sort();
+  assert.ok(english.length > 50);
+  for (const [id, dictionary] of Object.entries(dictionaries)) {
+    assert.deepEqual(keysOf(dictionary).sort(), english, id);
+  }
+});
+
+test('every translation has the same placeholders as the English', () => {
+  for (const key of keysOf(dictionaries.en)) {
+    const wanted = new Set(placeholders(valueAt(dictionaries.en, key)));
+    for (const [id, dictionary] of Object.entries(dictionaries)) {
+      for (const found of placeholders(valueAt(dictionary, key))) {
+        // A plural form may leave out {count} ("one" written as a word) but never invents one
+        assert.ok(wanted.has(found) || [...wanted].some(w => w.split(',').filter(x => x !== 'count').join(',') === found),
+          `${id} ${key}: {${found}} vs {${[...wanted]}}`);
+      }
+    }
+  }
+});
+
+test('placeholders, plurals and the English fallback', () => {
+  assert.equal(translate('en', 'queue.jobs.counts', { queued: 2, active: 1 }), '2 QUEUED · 1 ACTIVE');
+  assert.equal(translate('fr', 'queue.list.doneCount', { count: 1 }), '1 FAIT');
+  assert.equal(translate('fr', 'queue.list.doneCount', { count: 0 }), '0 FAIT');        // French: 0 is singular
+  assert.equal(translate('fr', 'queue.list.doneCount', { count: 3 }), '3 FAITS');
+  assert.equal(translate('en', 'queue.list.doneCount', { count: 3 }), '3 DONE');
+  addLanguage('xx', { queue: { title: 'Q' } });
+  assert.equal(translate('xx', 'queue.title'), 'Q');
+  assert.equal(translate('xx', 'queue.clearQueue'), 'CLEAR QUEUE');                 // missing: English
+  assert.equal(translate('xx', 'no.such.key'), 'no.such.key');
+  assert.equal(translate('en', 'queue.jobs.startsAt'), 'Starts {when}');           // a missing var stays visible
+});
+
+test('tp splits the text at its placeholders, as the markup did before ({n} QUEUED)', () => {
+  assert.deepEqual(tp('queue.jobs.counts', { queued: 2, active: 0 }), [2, ' QUEUED · ', 0, ' ACTIVE']);
+  assert.deepEqual(tp('queue.list.moreInFolder', { count: 5 }), ['+', 5, ' more already in the folder']);
+  const element = { type: 'b' };
+  assert.deepEqual(tp('sync.banner.name', { name: element }), ['SYNC — ', element]);
+  setLanguage('fr');
+  assert.deepEqual(tp('queue.list.moreInFolder', { count: 1 }), ['+', 1, ' autre déjà dans le dossier']);
+  setLanguage('en');
+});
+
+test('the system language picks a language MellowDLP has, else English', () => {
+  assert.equal(resolveLanguage('auto', ['fr-CA', 'en-US']), 'fr');
+  assert.equal(resolveLanguage('auto', ['de-DE', 'fr']), 'fr');
+  assert.equal(resolveLanguage('auto', ['de-DE']), 'en');
+  assert.equal(resolveLanguage('auto', []), 'en');
+  assert.equal(resolveLanguage('fr', ['en-US']), 'fr');
+  assert.equal(resolveLanguage('nope', ['en-US']), 'en');
+});
+
+test('a change of language reaches every listener, and t follows it', () => {
+  const heard = [];
+  const stop = onLanguageChange(lang => heard.push(lang));
+  assert.equal(setLanguage('fr'), 'fr');
+  assert.equal(t('queue.empty.headline'), 'FILE VIDE');
+  assert.equal(setLanguage('fr'), 'fr');                                            // no change, no call
+  assert.equal(setLanguage('zz'), 'en');                                            // unknown: English
+  stop();
+  setLanguage('fr');
+  assert.deepEqual(heard, ['fr', 'en']);
+  setLanguage('en');
+  assert.equal(language(), 'en');
+});
+
+// Pages whose words are all in the dictionaries: no English left in their markup
+const TRANSLATED = ['gui/pages/queue.jsx'];
+// What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
+const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
+
+function englishIn(source) {
+  const found = [];
+  // Text between tags: <div>QUEUE EMPTY</div> (a tag's > follows a name, a quote, a brace or a slash;
+  // a comparison's ` > 0` follows a space)
+  for (const m of source.matchAll(/(?<=["}\w/])>([^<>{}]*)</g)) {
+    // Code between two elements (`) : tab === 'x' ? (`) is no text
+    if (/===|&&|\|\||\) :|\? \(/.test(m[1])) continue;
+    if (/[A-Za-z]/.test(m[1]) && !ALLOWED.test(m[1])) found.push(m[1].trim());
+  }
+  // Words in attributes a reader sees
+  for (const m of source.matchAll(/\b(title|aria-label|placeholder|alt)="([^"]*)"/g)) {
+    if (/[A-Za-z]/.test(m[2])) found.push(`${m[1]}="${m[2]}"`);
+  }
+  return found;
+}
+
+test('the translated pages keep no English in their markup', () => {
+  for (const path of TRANSLATED) assert.deepEqual(englishIn(read(path)), [], path);
+});
+
+test('the scan finds English where it is', () => {
+  assert.deepEqual(englishIn('<div className="x">QUEUE EMPTY</div><span title="Run later">▶</span>'),
+    ['QUEUE EMPTY', 'title="Run later"']);
+  assert.deepEqual(englishIn("<div>キュー / {t('queue.label')}</div><span>⋮⋮</span>"), []);
+});

@@ -37,6 +37,9 @@ UI_THEMES: tuple[str, ...] = ("classic", "classic-light", "archive", "tactical",
 # Ids a saved config may still hold, and the theme each became (config.load_config, index.html's early
 # script): "whitetech" (picked in a build of the theme foundation) is Classic Light now
 UI_THEME_RENAMED: dict[str, str] = {"whitetech": "classic-light"}
+# Languages of the UI (config `ui_language`, Config → APPEARANCE): "auto" is the system's, else one of
+# LANGUAGES in gui/lib/i18n.js, each a gui/i18n/<id>.json (tests/test_i18n.py checks they agree)
+UI_LANGUAGES: tuple[str, ...] = ("auto", "en", "fr")
 # Each theme's --bg (gui/index.html for Classic, gui/themes/<id>.css; tests/test_shell_channel.py
 # checks them, and the desktop app's src-tauri/src/theme.rs): what /launch paints before the page
 UI_THEME_BACKGROUNDS: dict[str, str] = {

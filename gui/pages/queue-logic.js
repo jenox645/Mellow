@@ -7,6 +7,7 @@ import { API, cancelShownDownload } from '../lib/api.js';
 import { QUEUE_POLL_MS } from '../lib/constants.js';
 import { everyWhileVisible } from '../lib/hooks.js';
 import { retryBody } from '../lib/downloads.js';
+import { t } from '../lib/i18n.js';
 
 export function useQueuePage(props) {
   const { dlState, showNotif, activeJobs, playlistItems, failedItems, syncPlan } = props;
@@ -31,29 +32,29 @@ export function useQueuePage(props) {
   }, [loadJobs]);
 
   const handleCancel = () => {
-    cancelShownDownload(dlState).catch(e => showNotif('Error', e.message, 'error'));
+    cancelShownDownload(dlState).catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const handleCancelJob = (job) => {
     API.del('/api/queue/' + job.id)
       .then(() => {
-        showNotif(job.status === 'active' ? 'Cancelling' : 'Removed', job.label || job.url);
+        showNotif(job.status === 'active' ? t('queue.toast.cancelling') : t('queue.toast.removed'), job.label || job.url);
         setJobs(js => js.map(j => j.id === job.id ? { ...j, status: 'cancelled' } : j));
       })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   // ⏾ job: ▶ START NOW (clears its not_before)
   const startJobNow = (job) => {
     API.post('/api/queue/' + encodeURIComponent(job.id) + '/start-now', {})
-      .then(loadJobs).catch(e => showNotif('Error', e.message, 'error'));
+      .then(loadJobs).catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   // A failed or cancelled job: ↻ RETRY runs it again, with the same options
   const retryJob = (job) => {
     API.post('/api/queue/' + encodeURIComponent(job.id) + '/retry', {})
-      .then(() => { showNotif('Re-queued', job.label || job.url); loadJobs(); })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => { showNotif(t('queue.toast.requeued'), job.label || job.url); loadJobs(); })
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   // Same options and folder as the job it failed in (a plain /api/download
@@ -66,8 +67,8 @@ export function useQueuePage(props) {
   const handleRetryFailed = (item) => {
     if (!item.url) return;
     retryItem(item)
-      .then(() => showNotif('Re-queued', item.url))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => showNotif(t('queue.toast.requeued'), item.url))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const handleRetryAll = () => {
@@ -77,7 +78,8 @@ export function useQueuePage(props) {
     Promise.all(unique.map(i => retryItem(i).then(() => true, () => false)))
       .then(results => {
         const ok = results.filter(Boolean).length;
-        showNotif('Re-queued', ok + ' of ' + unique.length + ' failed item(s)', ok === unique.length ? 'success' : 'warn');
+        showNotif(t('queue.toast.requeued'), t('queue.toast.requeuedSome', { ok, total: unique.length, count: unique.length }),
+          ok === unique.length ? 'success' : 'warn');
       });
   };
 
@@ -86,7 +88,7 @@ export function useQueuePage(props) {
     if (target < 0) return;
     API.post('/api/queue/' + job.id + '/reorder', { index: target })
       .then(loadJobs)
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const queuedJobsCount = jobs.filter(j => j.status === 'queued').length;

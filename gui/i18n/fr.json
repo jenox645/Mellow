@@ -1,0 +1,118 @@
+{
+  "common": {
+    "error": "Erreur",
+    "unknown": "Sans titre"
+  },
+  "config": {
+    "language": {
+      "name": "Langue",
+      "sub": "La langue de l'appli. Système : celle de votre ordinateur, l'anglais si MellowDLP ne la parle pas",
+      "auto": "Système ({language})"
+    }
+  },
+  "queue": {
+    "label": "FILE D'ATTENTE",
+    "title": "FILE",
+    "titleAccent": "D'ATTENTE",
+    "clearQueue": "VIDER LA FILE",
+    "stats": {
+      "active": "EN COURS",
+      "queued": "EN ATTENTE",
+      "queuedHint": "Les téléchargements qui attendent leur tour, plus ce qu'il reste de la playlist en cours",
+      "paused": "EN PAUSE",
+      "failed": "ÉCHECS"
+    },
+    "jobs": {
+      "tag": "TÂCHES",
+      "title": "FILE DU SERVEUR",
+      "counts": "{queued} EN ATTENTE · {active} EN COURS",
+      "startsAt": "Démarre le {when}",
+      "startNow": "▶ LANCER",
+      "runEarlier": "Passer avant",
+      "runLater": "Passer après",
+      "cancelJob": "Annuler cette tâche",
+      "removeJob": "Retirer de la file",
+      "retryHint": "Relancer cette tâche, avec les mêmes options",
+      "retry": "↻ RELANCER"
+    },
+    "status": {
+      "queued": "EN ATTENTE",
+      "active": "EN COURS",
+      "complete": "TERMINÉ",
+      "failed": "ÉCHEC",
+      "cancelled": "ANNULÉ",
+      "paused": "EN PAUSE"
+    },
+    "now": {
+      "tag": "EN COURS",
+      "title": "TÉLÉCHARGEMENT EN COURS",
+      "complete": "{pct} % FAIT",
+      "downloading": "Téléchargement…",
+      "eta": "RESTE"
+    },
+    "list": {
+      "tag": "PLAYLIST",
+      "title": "FILE DE TÉLÉCHARGEMENT",
+      "pendingCount": "{count} À VENIR",
+      "doneCount": {
+        "one": "{count} FAIT",
+        "other": "{count} FAITS"
+      },
+      "inFolderCount": "{count} DANS LE DOSSIER",
+      "failedCount": "{count} EN ÉCHEC",
+      "tabPending": "À VENIR",
+      "tabCompleted": "TERMINÉS",
+      "tabInFolder": "DÉJÀ LÀ ({count})",
+      "tabInFolderHint": "Les éléments de la playlist que le dossier a déjà : la synchro les saute",
+      "tabFailed": "ÉCHECS",
+      "clear": "EFFACER ✕",
+      "retryAll": "↻ TOUT RELANCER",
+      "retryAllHint": "Retélécharger chaque élément en échec, avec les options de sa tâche",
+      "inFolder": "DÉJÀ LÀ",
+      "moreInFolder": {
+        "one": "+{count} autre déjà dans le dossier",
+        "other": "+{count} autres déjà dans le dossier"
+      },
+      "reasonError": "ERREUR",
+      "reasonGeoBlocked": "BLOQUÉ ICI",
+      "noFailures": "AUCUN ÉCHEC — TOUT EST PASSÉ",
+      "finishing": "ON TERMINE…",
+      "nothingNew": "RIEN DE NOUVEAU — LE DOSSIER A TOUT",
+      "skipHint": "✕ SAUTÉ CETTE FOIS (LA PROCHAINE SYNCHRO RÉESSAIE)",
+      "done": "FAIT",
+      "noCompleted": "RIEN DE TERMINÉ POUR L'INSTANT"
+    },
+    "empty": {
+      "tag": "FILE",
+      "title": "TÉLÉCHARGEMENTS EN ATTENTE",
+      "headline": "FILE VIDE",
+      "sub": "COLLEZ UN LIEN DANS LE FEED POUR COMMENCER"
+    },
+    "toast": {
+      "cancelling": "Annulation…",
+      "removed": "Retiré",
+      "requeued": "Remis en file",
+      "requeuedSome": {
+        "one": "{ok} sur {total} élément en échec",
+        "other": "{ok} sur {total} éléments en échec"
+      }
+    }
+  },
+  "sync": {
+    "banner": {
+      "queued": "SYNCHRO EN FILE : {label}",
+      "queuedNote": " · la playlist sera lue au démarrage",
+      "name": "SYNCHRO — {name}",
+      "read": "✓ PLAYLIST LUE · {total}",
+      "readHint": "Les playlists liées ont pu être lues",
+      "have": "✓ {count} DÉJÀ DANS LE DOSSIER",
+      "haveHint": "Inscrits dans l'archive du dossier : la synchro les saute",
+      "new": "↓ {count} À TÉLÉCHARGER",
+      "upToDate": "✓ À JOUR",
+      "failed": {
+        "one": "⚠ {count} PLAYLIST ILLISIBLE",
+        "other": "⚠ {count} PLAYLISTS ILLISIBLES"
+      }
+    }
+  }
+}
