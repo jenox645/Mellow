@@ -145,13 +145,13 @@ Get the newest release from the [Releases page](https://github.com/jenox645/Mell
 Compare its checksum with the one in `SHA256SUMS.txt`:
 
 ```
-certutil -hashfile MellowDLP-2.10.1-windows-setup.exe SHA256
+certutil -hashfile MellowDLP-2.17.0-windows-app-setup.exe SHA256
 ```
 
 (Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`.) Or check that it was built from this repository's code by its public release workflow, not uploaded by hand ([GitHub CLI](https://cli.github.com/), from 2.9.0 on):
 
 ```
-gh attestation verify MellowDLP-2.10.1-windows-setup.exe --repo jenox645/Mellow
+gh attestation verify MellowDLP-2.17.0-windows-app-setup.exe --repo jenox645/Mellow
 ```
 
 Updates installed by the app check their checksums themselves and don't trigger the SmartScreen warning.
@@ -183,7 +183,7 @@ The classic build's window is a Chrome, Edge, Brave or Chromium app window (Wind
 
 **Your library**
 - **Vault**: browse what you downloaded by folder, with thumbnails, file stats, OPEN and FOLDER buttons.
-- **Library sync**: link a folder to a playlist or channel and keep it in step, add-only or mirror (removes files no longer in the playlist). Syncs run on a schedule if you like, and each one leaves a report: what came in, what was skipped, what failed.
+- **Library sync**: link a folder to a playlist or channel and keep it in step, add-only or mirror (removes files no longer in the playlist). Syncs run on a schedule if you like, and each one leaves a report: what came in, what was skipped, what failed. A folder on a drive that isn't plugged in stays on the Vault marked NOT FOUND, and syncs wait for the drive instead of downloading into wherever its path now leads.
 - **Music tags**: songs synced as audio carry the playlist as their album and their place in it as the track number, so music apps play the folder as one album, in order. ♪ RE-TAG gives songs already in a folder the same tags.
 - **Archive file**: each folder's `mellow_archive.txt` lists what's in it, so nothing downloads twice. Import it on another computer to rebuild the same library.
 - **Analytics**: your download history by platform, format and uploader, with CSV export and custom SQL.
@@ -219,7 +219,7 @@ Without ffmpeg the app still works, with limits it tells you about: audio stays 
 ## Staying up to date
 
 - **MellowDLP** (the classic builds) looks for a new release at launch and every 6 hours, and keeps an **UPDATE** button in the status bar. One click downloads it, checks it against the release's checksums, installs it and restarts; downloads that were running are offered again afterwards. This works for the installer, the portable exe (including one you built with SETUP.bat), the AppImage and the Linux binary. A copy that can't replace itself (say, installed system-wide) says why and links the release page.
-- **The native app** updates itself the same way, from the version after 2.16.1 on: UPDATE downloads the new installer (Windows) or AppImage (Linux), checks its signature and restarts into it. Installed from a `.deb` or `.rpm`, your package manager (or the new file from the release page) updates it.
+- **The native app** updates itself the same way, once you have 2.16.1 or newer (install that one by hand; every later version arrives from inside the app): UPDATE downloads the new installer (Windows) or AppImage (Linux), checks its signature and restarts into it. Installed from a `.deb` or `.rpm`, your package manager (or the new file from the release page) updates it.
 - **What's new**: after an update the app shows that release's notes once. Config → WHAT'S NEW lists every release ([CHANGELOG.md](CHANGELOG.md)).
 - **yt-dlp** changes as often as the sites do. Config → yt-dlp Version → UPDATE downloads yt-dlp's official release (checksum-verified) and uses it from the next start, in the installed app too.
 
@@ -231,6 +231,7 @@ Without ffmpeg the app still works, with limits it tells you about: audio stays 
 |---|---|
 | `HTTP Error 403`, "Sign in to confirm", "Unable to extract" | yt-dlp is out of date: Config → yt-dlp Version → UPDATE, then restart MellowDLP |
 | "ffmpeg missing", audio stays `.m4a` | GET FFMPEG ([above](#ffmpeg)) |
+| Config → FFmpeg says "Won't start" | The ffmpeg on your system is there but can't run, usually because a library it needs went missing after a system upgrade. GET FFMPEG installs one of its own, which MellowDLP then uses |
 | Age-restricted or members-only videos fail | Config → Browser Cookies: pick the browser you're signed in with, then TEST |
 | Downloads hang on some networks | Config → Force IPv4 |
 | SmartScreen blocks the exe | [More info → Run anyway](#download) |
@@ -258,6 +259,8 @@ MellowDLP is a personal project, not a company product, so here is what you can 
 There are no accounts and no telemetry: your history and the Analytics page live in a database on your computer. The app's own server listens on `127.0.0.1` only, refuses requests from web pages, and answers only the windows MellowDLP itself opened.
 
 **Other programs.** A script or launcher on your computer can add downloads and follow them only with an API key you make in Config → API ACCESS, which can do only what you tick, and nothing with your files, settings or history. See [docs/API.md](docs/API.md).
+
+**What it opens and runs.** OPEN hands your default app, and PLAY your player, only media files, pictures and subtitles, never a program or a script. Analytics' custom SQL is a single SELECT that reads only MellowDLP's own tables: no files, no folders, and no database extension is ever downloaded.
 
 **What you download is up to you.** Whether you may download something depends on what it is, the site's terms and the law where you live. MellowDLP (like yt-dlp) doesn't get around DRM.
 
