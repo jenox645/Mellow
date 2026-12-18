@@ -6,14 +6,18 @@ Its page is open in Chromium. Round after round, with the page switching pages: 
 audio conversion, a playlist through the API, a playlist through the Feed like a user, a slow
 download paused, resumed and cancelled, and two downloads at once. Every round deletes its
 files. Measured every round: the app's memory, threads, open files and child processes, the
-page's JS heap (after a garbage collection), DOM nodes and event listeners.
+page's JS heap (after a garbage collection), DOM nodes, event listeners, the intervals it
+has running and how often its progress stream (re)opened (#144).
 
 What must hold at the end: every job ended in exactly one terminal event, no `.part` or
 ffmpeg left behind, and nothing grows with the number of rounds (threads, open files,
-listeners, DOM nodes; memory and heap within a margin of the first rounds).
+listeners, DOM nodes, intervals; memory and heap within a margin of the first rounds), and the
+page's progress stream opened once: it never dropped and reconnected.
 
 Slow: by hand only (Linux: it reads /proc). The length is MELLOW_SOAK_SECS (default 7200);
-MELLOW_SOAK_LOG names a CSV file to keep the samples in.
+MELLOW_SOAK_LOG names a CSV file to keep the samples in (written after every round).
+MELLOW_SOAK_IDLE_SECS leaves the app idle that long after each round, the page open: downloads
+every few minutes rather than back to back, so the idle polls and timers run for hours too (#144).
 
     MELLOW_SOAK_SECS=600 python -m pytest tests/browser/test_soak.py -m slow -s
 """
@@ -46,10 +50,28 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from smoke_binary import app_env, sign_in  # noqa: E402
 
 SOAK_SECS = float(os.environ.get("MELLOW_SOAK_SECS", 7200))
+IDLE_SECS = float(os.environ.get("MELLOW_SOAK_IDLE_SECS", 0))
 START_TIMEOUT_SECS = 60
 JOB_TIMEOUT_SECS = 120
 TERMINAL = {"complete", "error", "cancelled"}
 PAGE_KEYS = "123456"
+
+# Counts, in the page, the progress streams opened and the intervals still running (#144)
+PAGE_COUNTERS = """
+(() => {
+  const c = window.__soak = { sseOpens: 0, intervals: new Set() };
+  const RealES = window.EventSource;
+  window.EventSource = function (...args) {
+    const es = new RealES(...args);
+    es.addEventListener('open', () => { c.sseOpens += 1; });
+    return es;
+  };
+  window.EventSource.prototype = RealES.prototype;
+  const setI = window.setInterval, clearI = window.clearInterval;
+  window.setInterval = function (...args) { const id = setI.apply(this, args); c.intervals.add(id); return id; };
+  window.clearInterval = function (id) { c.intervals.delete(id); return clearI.call(this, id); };
+})();
+"""
 MEDIA = (".mp4", ".mp3", ".m4a", ".webm", ".mkv")
 
 
@@ -189,6 +211,7 @@ def test_two_hour_soak(app, browser, media_site, tmp_path):
     downloads = app.downloads
     terminals = Terminals(app)
     context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.add_init_script(PAGE_COUNTERS)
     page = context.new_page()
     problems: list[str] = []
     page.on("pageerror", lambda e: problems.append(f"page error: {e}"))
@@ -201,7 +224,9 @@ def test_two_hour_soak(app, browser, media_site, tmp_path):
     def page_metrics() -> dict:
         cdp.send("HeapProfiler.collectGarbage")
         m = {x["name"]: x["value"] for x in cdp.send("Performance.getMetrics")["metrics"]}
-        return {"heap_mb": m["JSHeapUsedSize"] / 2 ** 20, "nodes": m["Nodes"], "listeners": m["JSEventListeners"]}
+        counters = page.evaluate("({sse: __soak.sseOpens, intervals: __soak.intervals.size})")
+        return {"heap_mb": m["JSHeapUsedSize"] / 2 ** 20, "nodes": m["Nodes"], "listeners": m["JSEventListeners"],
+                "intervals": counters["intervals"], "sse_opens": counters["sse"]}
 
     def switch_pages():
         page.keyboard.press("Escape")             # a victory overlay or a dialog
@@ -224,6 +249,13 @@ def test_two_hour_soak(app, browser, media_site, tmp_path):
 
     samples: list[dict] = []
     jobs_seen: dict[str, str] = {}                # job id → what it was
+    log = Path(os.environ.get("MELLOW_SOAK_LOG") or tmp_path / "soak.csv")
+
+    def write_log():
+        with open(log, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(samples[0]))
+            w.writeheader()
+            w.writerows(samples)
     t0 = time.monotonic()
     rounds = 0
     try:
@@ -289,17 +321,15 @@ def test_two_hour_soak(app, browser, media_site, tmp_path):
                       "rss_mb": app.status("VmRSS") / 1024, "threads": app.status("Threads"),
                       "fds": app.fds(), "children": len(app.children()), **page_metrics()}
             samples.append(sample)
+            write_log()
             if rounds % 10 == 1:
                 print(f"round {rounds} at {sample['secs']} s: {sample}", flush=True)
+            if IDLE_SECS:
+                page.wait_for_timeout(IDLE_SECS * 1000)   # the page's own timers keep running
     finally:
         terminals.close()
         context.close()
         if samples:
-            log = Path(os.environ.get("MELLOW_SOAK_LOG") or tmp_path / "soak.csv")
-            with open(log, "w", newline="", encoding="utf-8") as f:
-                w = csv.DictWriter(f, fieldnames=list(samples[0]))
-                w.writeheader()
-                w.writerows(samples)
             print(f"{rounds} rounds, {len(jobs_seen)} jobs in {time.monotonic() - t0:.0f} s; samples in {log}")
 
     # Every job ended once, as it should have
@@ -319,7 +349,7 @@ def test_two_hour_soak(app, browser, media_site, tmp_path):
         return statistics.median(r[key] for r in rows)
 
     report = {k: (round(med(first, k), 1), round(med(last, k), 1))
-              for k in ("rss_mb", "threads", "fds", "heap_mb", "nodes", "listeners")}
+              for k in ("rss_mb", "threads", "fds", "heap_mb", "nodes", "listeners", "intervals", "sse_opens")}
     print("first → last (medians):", report)
     assert med(last, "threads") <= med(first, "threads") + 2, report
     assert med(last, "fds") <= med(first, "fds") + 8, report
@@ -327,3 +357,5 @@ def test_two_hour_soak(app, browser, media_site, tmp_path):
     assert med(last, "nodes") <= med(first, "nodes") * 1.3 + 300, report
     assert med(last, "heap_mb") <= med(first, "heap_mb") * 1.5 + 5, report
     assert med(last, "rss_mb") <= med(first, "rss_mb") + 100, report
+    assert max(s["intervals"] for s in samples) <= samples[0]["intervals"] + 2, report
+    assert samples[-1]["sse_opens"] == 1, f"the progress stream reopened {samples[-1]['sse_opens'] - 1} times"

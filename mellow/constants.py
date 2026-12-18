@@ -20,6 +20,9 @@ VIDEO_EXTS: frozenset[str] = frozenset({
 })
 IMAGE_EXTS: frozenset[str] = frozenset({'.jpg', '.jpeg', '.png', '.webp'})
 SUBTITLE_EXTS: frozenset[str] = frozenset({'.srt', '.vtt', '.ass', '.lrc'})  # "<stem>.<lang>.srt" sidecars
+# What /api/vault/open-file hands the system's default app (#130): the files MellowDLP shows.
+# Anything else (an .exe, .bat, .lnk or .desktop file) would be run, not opened
+OPENABLE_EXTS: frozenset[str] = MEDIA_EXTS | IMAGE_EXTS | SUBTITLE_EXTS
 
 # Formats an audio download can be converted to (FFmpegExtractAudio codecs)
 AUDIO_FORMATS: tuple[str, ...] = ("mp3", "m4a", "aac", "flac", "opus", "wav")

@@ -24,6 +24,42 @@ export function useSessionState(key, initial) {
   return [value, setValue];
 }
 
+// Calls `fn` every `ms` while the page is visible (#144). Hidden (the window minimised, or a
+// tab behind another), nothing runs: no request, no render. Shown again, `fn` runs at once
+// when a turn was missed, then every `ms` again. Returns the function that stops it.
+// For polls and clocks that only refresh what's on screen; a poll something depends on
+// while hidden (the job list that ends a download's notification) keeps setInterval
+export function everyWhileVisible(fn, ms, doc = globalThis.document) {
+  let timer = null;
+  let last = Date.now();
+  const schedule = (delay) => {
+    clearTimeout(timer);
+    timer = setTimeout(tick, Math.max(0, delay));
+  };
+  function tick() {
+    timer = null;
+    if (doc.hidden) return;
+    last = Date.now();
+    fn();
+    schedule(ms);
+  }
+  const onVisibility = () => {
+    if (doc.hidden) {
+      clearTimeout(timer);
+      timer = null;
+    } else if (timer === null) {
+      schedule(last + ms - Date.now());
+    }
+  };
+  doc.addEventListener('visibilitychange', onVisibility);
+  if (!doc.hidden) schedule(ms);
+  return () => {
+    clearTimeout(timer);
+    timer = null;
+    doc.removeEventListener('visibilitychange', onVisibility);
+  };
+}
+
 // How many of a list to draw now: `first`, then `chunk` more per step, never
 // past `total`. A list of thousands is drawn over a few frames instead of in
 // one task that blocks the window (#127).

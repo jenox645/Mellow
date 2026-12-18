@@ -80,7 +80,9 @@ def show_in_folder(path: str, bring_forward: bool = True) -> None:
             # stay behind MellowDLP's: find it and bring it to the front
             _bring_forward(before, (p.parent if p.is_file() else p).name)
     elif system == "Darwin":
-        if p.is_file():
+        # `open` launches a bundle (Foo.app is a folder): a folder with an extension is shown
+        # in its parent instead (#130)
+        if p.is_file() or p.suffix:
             subprocess.Popen(["open", "-R", str(p)])
         else:
             subprocess.Popen(["open", str(p)])

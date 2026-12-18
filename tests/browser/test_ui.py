@@ -217,6 +217,26 @@ def test_add_a_playlist_to_the_vault(page, app_url, media_site, downloads):
     assert entry["url"] == f"{media_site}/playlist"
 
 
+def test_a_download_that_ends_within_one_batch_of_messages_frees_the_button(page, app_url, media_site, downloads):
+    # A short clip can start and finish between two batches of progress messages (EVENT_BATCH_MS):
+    # the panel goes from idle to idle in one render, and the button stayed on STARTING for good.
+    # The page's clock holds the batch until the job has ended, so every message lands in one
+    _analyze(page, f"{media_site}/clip.mp4")
+    page.clock.install()
+    page.clock.pause_at(time.time() + 3600)
+    button = page.locator(".info-actions .btn-primary")
+    button.click()
+    expect(button).to_have_text("STARTING...")
+    deadline = time.monotonic() + DOWNLOAD_TIMEOUT_MS / 1000
+    while not any(j["status"] == "complete" for j in _get(app_url, "/api/queue/status")["jobs"]):
+        assert time.monotonic() < deadline, "the download didn't end"
+        time.sleep(0.2)
+    time.sleep(0.5)                                  # its last messages reach the page
+    page.clock.run_for(1000)
+    expect(button).to_be_enabled()
+    expect(button).not_to_have_text("STARTING...")
+
+
 def test_save_to_a_folder_then_recall_it_with_the_arrows(page, media_site, downloads):
     music, videos = downloads / "Music", downloads / "Videos"
     save_to = page.locator(".save-to-row input")
