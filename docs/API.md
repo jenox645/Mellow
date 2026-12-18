@@ -67,7 +67,8 @@ Every job MellowDLP knows about, queued, running or recently finished. Each one 
 
 ### `GET /api/v1/events` (`events:read`)
 
-Download progress as server-sent events (`text/event-stream`, one JSON object per `data:` line). Each
+Download progress as server-sent events (`text/event-stream`, one JSON object per `data:` line; the
+stream opens with a comment line, `: open`, which SSE readers skip). Each
 event's `status` is one of:
 - `starting`, `downloading`, `processing`;
 - `item_done`, `item_failed`;

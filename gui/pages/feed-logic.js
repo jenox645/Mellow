@@ -10,7 +10,7 @@ import { hasSession, useSessionState } from '../lib/hooks.js';
 import { ANALYZE_SLOW_MS } from '../lib/constants.js';
 
 export function useFeedPage(props) {
-  const { dlState, sysInfo, showNotif, config, setConfig, suggestedUrl, onSuggestedConsumed, onPlaylistDownload, playlistItems, setPlaylistItems, setPlaylistJobId, errorActions } = props;
+  const { dlState, endedJobs, sysInfo, showNotif, config, setConfig, suggestedUrl, onSuggestedConsumed, onPlaylistDownload, playlistItems, setPlaylistItems, setPlaylistJobId, errorActions } = props;
   // Kept in sessionStorage: the Feed comes back as it was after switching pages
   const [url, setUrl] = useSessionState('feed_url', '');
   const [analyzing, setAnalyzing] = React.useState(false);
@@ -113,7 +113,16 @@ export function useFeedPage(props) {
     if (d.job_id && setPlaylistJobId) setPlaylistJobId(d.job_id);
   }, [setPlaylistItems, setPlaylistJobId]);
 
+  // The job the last DOWNLOAD queued. A short one can start and end between two batches of
+  // progress messages: the panel then goes from idle to idle in one render, dlState doesn't
+  // change, and the button stayed on STARTING for good. Its ending frees the button too
+  const [queuedJob, setQueuedJob] = React.useState(null);
+  React.useEffect(() => {
+    if (queuedJob && endedJobs && endedJobs.includes(queuedJob)) setSubmitting(false);
+  }, [queuedJob, endedJobs]);
+
   const onQueued = React.useCallback((d) => {
+    if (d.job_id) setQueuedJob(d.job_id);
     if (d.status === 'scheduled') {
       setSubmitting(false);
       setScheduleLater(false);
