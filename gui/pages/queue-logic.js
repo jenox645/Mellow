@@ -5,6 +5,7 @@
 
 import { API, cancelShownDownload } from '../lib/api.js';
 import { QUEUE_POLL_MS } from '../lib/constants.js';
+import { everyWhileVisible } from '../lib/hooks.js';
 import { retryBody } from '../lib/downloads.js';
 
 export function useQueuePage(props) {
@@ -26,8 +27,7 @@ export function useQueuePage(props) {
   // the playlist items of the active job shown below
   React.useEffect(() => {
     loadJobs();
-    const iv = setInterval(loadJobs, QUEUE_POLL_MS);
-    return () => clearInterval(iv);
+    return everyWhileVisible(loadJobs, QUEUE_POLL_MS);   // not while the window is hidden
   }, [loadJobs]);
 
   const handleCancel = () => {

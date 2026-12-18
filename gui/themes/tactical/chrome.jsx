@@ -5,7 +5,7 @@
 'use strict';
 
 import { fitCanvas, fmtBytes, fmtSpeed, themeRgba } from '../../lib/util.js';
-import { useCanvasWidth } from '../../lib/hooks.js';
+import { everyWhileVisible, useCanvasWidth } from '../../lib/hooks.js';
 import { SVG } from '../../components/icons.jsx';
 import { SegBar } from './ornaments.jsx';
 import {
@@ -145,8 +145,7 @@ export function TacticalTopBar({ page, onGuide }) {
       setDate(now.toLocaleDateString('en-CA'));
     };
     update();
-    const t = setInterval(update, 1000);
-    return () => clearInterval(t);
+    return everyWhileVisible(update, 1000);   // a hidden window's clock isn't redrawn every second
   }, []);
 
   const meta = PAGES.find(p => p.id === page) || PAGES[0];

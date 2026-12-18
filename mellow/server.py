@@ -1057,6 +1057,13 @@ def api_resume() -> Response:
     return jsonify({"status": "resumed"})
 
 
+# Sent first on every event stream: the server sends a streamed answer's headers with its first
+# chunk, so a stream that started with nothing to say kept the page's EventSource from opening
+# (and the App's resync on open from running) until the first ping, 25 s later (#144). A line
+# starting with ":" is a comment: EventSource and the spec's readers ignore it
+SSE_OPENED = ": open\n\n"
+
+
 @app.route("/api/progress")
 def api_progress() -> Response:
     def generate():
@@ -1065,6 +1072,7 @@ def api_progress() -> Response:
             if _pending_open_link:
                 q.put_nowait({"status": "open_link", "url": _pending_open_link.pop()})
         try:
+            yield SSE_OPENED
             while True:
                 try:
                     event = q.get(timeout=SSE_PING_INTERVAL_SECS)
@@ -1896,6 +1904,7 @@ def api_v1_events() -> Response:
     def generate():
         q = _sse_subscribe(external=True)
         try:
+            yield SSE_OPENED
             while True:
                 try:
                     yield f"data: {json.dumps(q.get(timeout=SSE_PING_INTERVAL_SECS))}\n\n"
