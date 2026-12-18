@@ -15,6 +15,12 @@ ManifestDPIAwareness PerMonitorV2
 !else
   ; Set the compression algorithm. We default to LZMA.
   SetCompressor /SOLID "{{compression}}"
+  ; MellowDLP (#207): a 64 MB dictionary instead of LZMA's 8 MB, as the classic installer's lzma2/ultra64.
+  ; The backend's 69 MB DuckDB library and its siblings compress better seen together: ~2% smaller
+  ; for ~15 s more at build time; unpacking needs 64 MB of memory while it installs
+  !if "{{compression}}" == "lzma"
+    SetCompressorDictSize 64
+  !endif
 !endif
 
 ; Keep above !include to stay ahead of any plugin command
