@@ -129,7 +129,7 @@ def test_a_dropped_connection_is_retried_then_explained(client, media_site, tmp_
     assert end["status"] == ends
     if ends == "complete":
         got = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                              str(folder / "v.mp4")], capture_output=True, text=True).stdout
+                              str(folder / "v.mp4")], capture_output=True, text=True, encoding="utf-8").stdout
         assert abs(float(got) - 40) < 0.5
     else:
         assert end["code"] == "network" and "\r" not in end["message"]
@@ -140,7 +140,7 @@ def _mount(args: list[str], folder) -> None:
     """Only as root (a developer's container, not CI's runner user)."""
     if os.geteuid() != 0:
         pytest.skip("needs root to mount")
-    done = subprocess.run(args, capture_output=True, text=True)
+    done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
     if done.returncode:
         pytest.skip(f"can't mount here: {done.stderr.strip()}")
 

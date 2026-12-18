@@ -125,7 +125,7 @@ _GONE = object()
 def test_a_wrong_typed_saved_setting_is_repaired_on_load(client, key, value, repaired):
     """A hand edit or another program left a setting as the wrong type: the Vault and
     Stats pages failed on every load until the file was fixed by hand."""
-    config.CONFIG_PATH.write_text(json.dumps({key: value, "proxy": "http://kept:1"}))
+    config.CONFIG_PATH.write_text(json.dumps({key: value, "proxy": "http://kept:1"}), encoding="utf-8")
     for page in _PAGES:
         assert client.get(page).status_code == 200, page
     cfg = config.load_config()
@@ -135,13 +135,13 @@ def test_a_wrong_typed_saved_setting_is_repaired_on_load(client, key, value, rep
 
 def test_folder_lists_keep_only_text(client):
     config.CONFIG_PATH.write_text(json.dumps({"watched_folders": [1, "/music", None, {"a": 1}],
-                                              "recent_output_dirs": ["/a", 2]}))
+                                              "recent_output_dirs": ["/a", 2]}), encoding="utf-8")
     cfg = config.load_config()
     assert cfg["watched_folders"] == ["/music"] and cfg["recent_output_dirs"] == ["/a"]
 
 
 def test_whole_numbers_written_as_text_still_count():
-    config.CONFIG_PATH.write_text(json.dumps({"download_workers": "3", "retries": 2.0, "api_port": 1.5}))
+    config.CONFIG_PATH.write_text(json.dumps({"download_workers": "3", "retries": 2.0, "api_port": 1.5}), encoding="utf-8")
     cfg = config.load_config()
     assert (cfg["download_workers"], cfg["retries"], cfg["api_port"]) == (3, 2, 0)
 

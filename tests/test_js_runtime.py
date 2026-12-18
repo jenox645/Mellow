@@ -65,6 +65,7 @@ def test_a_downloads_own_yt_dlp_options_get_them(tmp_path, monkeypatch):
 
 # ── The solver scripts ────────────────────────────────────────────────────────
 
+@pytest.mark.needs_module("yt_dlp_ejs")
 def test_the_solver_scripts_are_the_ones_this_yt_dlp_accepts():
     """yt-dlp checks the scripts' version and hash and skips any other: Node and
     QuickJS have no solver without them (only Deno and Bun can fetch theirs)."""
@@ -202,7 +203,7 @@ print(yt_dlp_ejs.version, getattr(yt_dlp_ejs.yt.solver, 'MARKER', 'bundled'))
 
 def _run(zip_path):
     out = subprocess.run([sys.executable, "-c", _RUN, str(zip_path)], cwd=ROOT,
-                         capture_output=True, text=True, timeout=60)
+                         capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert out.returncode == 0, out.stderr
     return out.stdout.split()
 
@@ -214,6 +215,7 @@ def test_the_downloaded_yt_dlp_uses_the_solver_scripts_it_came_with(tmp_path):
     assert _run(tmp_path / "o.zip") == ["2099.01.01", "9.9.0", "overlay"]
 
 
+@pytest.mark.needs_module("yt_dlp_ejs")
 def test_a_download_without_them_keeps_the_apps_own(tmp_path):
     import yt_dlp_ejs
     _zipapp(tmp_path / "o.zip", "2099.01.01")
@@ -233,7 +235,7 @@ posix_only = pytest.mark.skipif(sys.platform == "win32", reason="POSIX shell scr
 def _fake_engine(path: Path, version: str) -> Path:
     """An executable that answers --version like the real one."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"#!/bin/sh\necho {version}\n")
+    path.write_text(f"#!/bin/sh\necho {version}\n", encoding="utf-8")
     path.chmod(0o755)
     return path
 

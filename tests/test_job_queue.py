@@ -297,7 +297,7 @@ def test_download_running_at_exit_is_offered_again():
         running = m.enqueue('https://youtu.be/running', tmp, {})
         assert started.wait(10)
         queued = m.enqueue('https://youtu.be/queued', tmp, {})
-        saved = json.loads(jobs.QUEUE_STATE_PATH.read_text())
+        saved = json.loads(jobs.QUEUE_STATE_PATH.read_text(encoding="utf-8"))
         assert [j['id'] for j in saved] == [running['id'], queued['id']]
         assert jobs.JobManager().restorable[0]['url'] == 'https://youtu.be/running'
         # The running job's first start is saved with it (a resumed job knows its own files)
@@ -605,7 +605,7 @@ def test_a_restored_job_is_marked_resumed_and_keeps_its_first_start(tmp_path):
               'opts': {'mode': 'audio', 'started_at': 1000.5}}]
     with patch.object(jobs, 'QUEUE_STATE_PATH', tmp_path / 'queue.json'), \
             patch('mellow.downloader.download_video', return_value='success') as dl:
-        jobs.QUEUE_STATE_PATH.write_text(json.dumps(saved))
+        jobs.QUEUE_STATE_PATH.write_text(json.dumps(saved), encoding="utf-8")
         m = jobs.JobManager()
         m.start(lambda e: None)
         m.restore_pending()

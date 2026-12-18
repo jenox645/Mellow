@@ -235,7 +235,7 @@ def _detach_stdout():
         import ctypes
         import msvcrt
         ctypes.windll.kernel32.SetStdHandle(STD_OUTPUT_HANDLE, msvcrt.get_osfhandle(1))
-    sys.stdout = sys.stderr if sys.stderr is not None else open(os.devnull, "w")
+    sys.stdout = sys.stderr if sys.stderr is not None else open(os.devnull, "w", encoding="utf-8")
     return os.fdopen(fd, "w", encoding="utf-8", errors="replace")
 
 

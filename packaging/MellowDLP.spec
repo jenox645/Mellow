@@ -19,6 +19,23 @@ ROOT = _os.path.dirname(SPECPATH)
 
 _icon = _os.path.join(ROOT, "assets", "mellow.ico") if _is_windows else None
 
+
+def _version_only_metadata(dist):
+    """A package's dist-info with only METADATA's headers. ytdlp_update.bundled_version() reads
+    yt-dlp's version through importlib.metadata, which needs nothing else; the whole folder is
+    330 KB (RECORD, and a 180 KB long description in METADATA)."""
+    out = []
+    for src, dest in copy_metadata(dist):
+        folder = _os.path.join(workpath, "metadata", _os.path.basename(src))
+        _os.makedirs(folder, exist_ok=True)
+        with open(_os.path.join(src, "METADATA"), encoding="utf-8") as f:
+            headers = f.read().split("\n\n", 1)[0]
+        with open(_os.path.join(folder, "METADATA"), "w", encoding="utf-8") as f:
+            f.write(headers + "\n")
+        out.append((folder, dest))
+    return out
+
+
 block_cipher = None
 
 a = Analysis(
@@ -31,7 +48,7 @@ a = Analysis(
     datas=[
         (_os.path.join(ROOT, "static"), "static"),
         (_os.path.join(ROOT, "CHANGELOG.md"), "."),   # What's new (mellow/changelog.py)
-        *copy_metadata("yt-dlp"),
+        *(_ytdlp_metadata := _version_only_metadata("yt-dlp")),
     ],
     hiddenimports=[
         "yt_dlp",
@@ -49,11 +66,25 @@ a = Analysis(
     ] + (["tkinter", "tkinter.filedialog"] if _with_tk else []),
     hookspath=[],
     runtime_hooks=[],
-    excludes=["matplotlib", "numpy", "pandas", "pywebview", "pythonnet"]
+    # Only development and interactive tools import these, lazily, on paths the app never runs:
+    # setuptools and packaging come with PyInstaller's own setuptools hook (~1.1 MB compressed);
+    # pdb with click.testing (Flask's test client), pydoc and pydoc_data with pdb, help() and
+    # Werkzeug's debugger; readline and curses with interactive shells (and libreadline, libtinfo)
+    excludes=["matplotlib", "numpy", "pandas", "pywebview", "pythonnet",
+              "setuptools", "pkg_resources", "distutils", "packaging",
+              "pdb", "bdb", "pydoc", "pydoc_data", "_pyrepl", "readline", "curses", "_curses"]
              + ([] if _with_tk else ["tkinter", "_tkinter"]),
     cipher=block_cipher,
     noarchive=False,
 )
+
+# PyInstaller also collects the rest of yt-dlp's dist-info by itself (it sees ytdlp_update's
+# importlib.metadata.version("yt-dlp")): RECORD alone is 90-150 KB. Only the METADATA above (and the
+# licence, in its own folder) stays
+_ytdlp_dist_info = {dest for _src, dest in _ytdlp_metadata}
+a.datas = [entry for entry in a.datas
+           if _os.path.dirname(entry[0]).replace("\\", "/") not in _ytdlp_dist_info
+           or _os.path.basename(entry[0]) == "METADATA"]
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
@@ -74,7 +105,9 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=True,
     strip=_is_linux,
-    upx=True,
+    # Never UPX: packed exes are flagged by antivirus. (upx=True did nothing in the release builds:
+    # PyInstaller disables it on Linux, and the Windows runner has no UPX; a developer's would)
+    upx=False,
     runtime_tmpdir=None,
     console=False,
     icon=_icon,

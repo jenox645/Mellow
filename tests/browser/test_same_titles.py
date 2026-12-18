@@ -24,7 +24,7 @@ def _download(app_url, url, mode):
 
 def _seconds(path):
     out = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "format=duration",
-                          "-of", "json", str(path)], capture_output=True, text=True, check=True)
+                          "-of", "json", str(path)], capture_output=True, text=True, check=True, encoding="utf-8")
     return round(float(json.loads(out.stdout)["format"]["duration"]))
 
 

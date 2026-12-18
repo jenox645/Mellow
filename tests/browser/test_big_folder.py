@@ -13,7 +13,7 @@ FIRST = 120            # gui/lib/constants.js PROGRESSIVE_FILES_FIRST
 
 def _constant(name):
     from pathlib import Path
-    text = (Path(__file__).resolve().parents[2] / "gui" / "lib" / "constants.js").read_text()
+    text = (Path(__file__).resolve().parents[2] / "gui" / "lib" / "constants.js").read_text(encoding="utf-8")
     return int(re.search(rf"export const {name} = (\d+);", text).group(1))
 
 
