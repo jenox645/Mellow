@@ -27,7 +27,14 @@ def test_studio_contents_follow_to_the_last_section(page, downloads):
     page.keyboard.press("6")
     on = page.locator(".st-toc.on")
     expect(on).to_contain_text("Storage")
-    page.evaluate("() => { const c = document.querySelector('.content.st-prefs'); c.scrollTop = c.scrollHeight; }")
+    # Not one scrollTop = scrollHeight: the smooth scroll of the jump above can still be running
+    # and the page still growing as its data arrives, so a single set could end short of the end
+    # (the contents then stayed on "Interface" in CI). Go to the bottom until it is there.
+    page.wait_for_function("""() => {
+        const c = document.querySelector('.content.st-prefs');
+        c.scrollTop = c.scrollHeight;
+        return c.scrollTop + c.clientHeight >= c.scrollHeight - 4;
+    }""")
     expect(on).to_contain_text("Danger zone")
     page.evaluate("() => { document.querySelector('.content.st-prefs').scrollTop = 0; }")
     expect(on).to_contain_text("Storage")

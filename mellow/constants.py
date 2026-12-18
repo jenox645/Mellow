@@ -110,6 +110,20 @@ SYNC_RETRY_BACKOFF_MAX_SECS: int = 24 * 3600   # ...up to this
 DEFAULT_AUTO_SYNC_TIME: str = "03:00"  # "daily" folders sync at this local time (config auto_sync_time)
 # A folder synced this shortly before its daily time (by hand) skips that day's run
 SYNC_DAILY_MIN_GAP_SECS: int = 6 * 3600
+# The loop sleeps in steps this long, against the wall clock: a computer that
+# slept through the daily time notices it this soon after waking (time.sleep's
+# clock stops while the computer sleeps, so one long sleep ran on after the wake)
+SCHEDULER_WAKE_CHECK_SECS: int = 60
+# A step that took this much longer (or shorter) on the wall clock than it slept:
+# the computer was asleep, or the clock was changed
+SCHEDULER_CLOCK_JUMP_SECS: int = 90
+# After a wake, wait this long before syncing: the network comes back a few
+# seconds after the computer does, and a sync tried at once failed and waited an hour
+SCHEDULER_WAKE_GRACE_SECS: int = 60
+# A last sync stamped further ahead than any time zone could put it (UTC-12 to
+# UTC+14) was made with a wrong clock: once corrected, the folder would wait for
+# that date. Such a stamp counts as never synced
+SYNC_STAMP_FUTURE_SLACK_SECS: int = 26 * 3600
 
 # ── Desktop shell (shell.py, src-tauri/) ──────────────────────────────────────
 SHELL_STATE_MIN_INTERVAL_SECS: float = 0.25   # the tray and taskbar get a new state at most this often

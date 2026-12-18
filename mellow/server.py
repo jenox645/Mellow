@@ -811,8 +811,17 @@ def api_config_post() -> Response:
         # Saved, it would break every page that reads it (load_config would drop it)
         return jsonify({"error": f"Wrong type for {', '.join(unfit)}"}), 400
     update_config(lambda cfg: cfg.update(data))
+    _drop_unscheduled_auto_syncs()
     shell.changed()     # the tray's tooltip, "start with the system"…
     return jsonify({"ok": True})
+
+
+def _drop_unscheduled_auto_syncs() -> None:
+    """Auto-sync (or one folder's) turned off while its sync waits in the queue:
+    that sync doesn't run (jobs.JobManager.drop_waiting_auto_syncs)."""
+    cfg = load_config()
+    jobs.manager.drop_waiting_auto_syncs(
+        lambda path: bool(cfg.get("auto_sync_enabled") and scheduler.interval_for(cfg, path)))
 
 
 @app.route("/api/cookies/test", methods=["POST"])
@@ -834,6 +843,7 @@ def api_filename_preview() -> Response:
 @app.route("/api/config/reset", methods=["POST"])
 def api_config_reset() -> Response:
     cfg = reset_settings()
+    _drop_unscheduled_auto_syncs()
     shell.changed()
     return jsonify(cfg)
 
