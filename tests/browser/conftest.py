@@ -97,8 +97,8 @@ def _make_dash(folder: Path) -> None:
             "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-sc_threshold", "0",
             "-c:a", "aac", "-b:a", "64k", "-shortest", "-map", "0:v", "-map", "1:a",
             "-f", "dash", "-seg_duration", "1", "-use_template", "1", "-use_timeline", "0",
-            "-adaptation_sets", "id=0,streams=v id=1,streams=a", str(out / "manifest.mpd"),
-        ], check=True)
+            "-adaptation_sets", "id=0,streams=v id=1,streams=a", "manifest.mpd",
+        ], check=True, cwd=out)   # relative: on Windows the muxer wrote the segments next to where it ran, not next to the manifest
 
 
 @pytest.fixture(scope="session")

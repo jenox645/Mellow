@@ -231,8 +231,8 @@ def dash_site(tmp_path_factory):
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-sc_threshold", "0",
         "-c:a", "aac", "-b:a", "64k", "-shortest", "-map", "0:v", "-map", "1:a",
         "-f", "dash", "-seg_duration", "1", "-use_template", "1", "-use_timeline", "0",
-        "-adaptation_sets", "id=0,streams=v id=1,streams=a", str(folder / "dash" / "manifest.mpd"),
-    ], check=True)
+        "-adaptation_sets", "id=0,streams=v id=1,streams=a", "manifest.mpd",
+    ], check=True, cwd=folder / "dash")   # relative: on Windows the muxer wrote the segments where it ran
     _make(folder / "poster.jpg", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=1:duration=1",
           "-frames:v", "1")
     (folder / "subs.vtt").write_text("WEBVTT\n\n00:00.000 --> 00:01.500\nhello\n", encoding="utf-8")
