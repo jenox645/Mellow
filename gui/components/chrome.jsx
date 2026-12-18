@@ -2,7 +2,7 @@
 'use strict';
 
 import { fitCanvas, fmtBytes, fmtEta, fmtSpeed, logScale, shortFolder, themeRgba } from '../lib/util.js';
-import { useCanvasWidth } from '../lib/hooks.js';
+import { everyWhileVisible, useCanvasWidth } from '../lib/hooks.js';
 import { DISK_RULER_MAX_BYTES, DISK_RULER_MIN_BYTES, STATUS_SPARK_SAMPLES } from '../lib/constants.js';
 import { SVG } from './icons.jsx';
 import { Mascot } from './common.jsx';
@@ -142,8 +142,7 @@ export function TopBar({ page, onGuide }) {
       setDate(now.toLocaleDateString('en-CA'));
     };
     update();
-    const t = setInterval(update, 1000);
-    return () => clearInterval(t);
+    return everyWhileVisible(update, 1000);   // a hidden window's clock isn't redrawn every second
   }, []);
 
   const meta = PAGE_META[page] || PAGE_META.feed;
