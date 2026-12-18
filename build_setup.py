@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -427,6 +428,23 @@ TAURI_BACKEND_EXE = "mellowdlp-backend.exe" if IS_WINDOWS else "mellowdlp-backen
 TAURI_OUT = HERE / "dist" / "tauri"
 
 
+def deb_with_xz(deb: Path) -> None:
+    """Tauri's deb bundler packs the files with gzip, and has no setting for it: repack the same
+    package with xz (dpkg reads it since 1.15.6, 2010), ~23% smaller for ~1 min of build (#207)."""
+    dpkg_deb = shutil.which("dpkg-deb")
+    if not dpkg_deb:
+        print(f"  {deb.name}: left as tauri made it (gzip): no dpkg-deb on this machine")
+        return
+    work = HERE / "build" / "deb-xz"
+    shutil.rmtree(work, ignore_errors=True)
+    before, started = deb.stat().st_size, time.monotonic()
+    run([dpkg_deb, "--raw-extract", str(deb), str(work)])
+    # The files keep their modes; root owns them, as in tauri's own package
+    run([dpkg_deb, "--root-owner-group", "-Zxz", "-z6", "--build", str(work), str(deb)])
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"  {deb.name}: xz, {before:,} → {deb.stat().st_size:,} bytes ({time.monotonic() - started:.0f} s)")
+
+
 def build_tauri() -> list[Path]:
     """Stage the backend, run `tauri build`, copy the bundles to dist/tauri/."""
     cargo = shutil.which("cargo")
@@ -471,6 +489,8 @@ def build_tauri() -> list[Path]:
             for p in bundle_dir.glob(pattern) if VERSION in p.name]
     if not made:
         fail(f"tauri build finished but no bundle for {VERSION} is in {bundle_dir}")
+    for deb in (p for p in made if p.suffix == ".deb"):
+        deb_with_xz(deb)
     shutil.rmtree(TAURI_OUT, ignore_errors=True)
     TAURI_OUT.mkdir(parents=True)
     out = []

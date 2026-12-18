@@ -203,9 +203,13 @@ def test_a_postprocessor_conversion_stops_on_cancel_and_drops_its_output(tmp_pat
 
 
 # Counts to 40 in a file, a step every 50 ms (about 2 s when it isn't stopped)
+# Counts to 40 in ~2 s, writing each number whole (a new file renamed over the old one), so a
+# process stopped mid-write never reads as 0
 COUNTER = [PYTHON, "-c",
-           "import sys, time\nfor n in range(1, 41):\n"
-           "    open(sys.argv[1], 'w').write(str(n))\n    time.sleep(0.05)\nprint('done')"]
+           "import os, sys, time\nfor n in range(1, 41):\n"
+           "    open(sys.argv[1] + '.new', 'w').write(str(n))\n    os.replace(sys.argv[1] + '.new', sys.argv[1])\n"
+           "    time.sleep(0.05)\nprint('done')"]
+WAIT_FOR_SECS = 30   # what the pause test waits for happens in well under a second; a slow runner gets room
 
 
 def _count(path: Path) -> int:
@@ -215,30 +219,48 @@ def _count(path: Path) -> int:
         return 0
 
 
+def _wait_for(condition, what: str) -> None:
+    deadline = time.monotonic() + WAIT_FOR_SECS
+    while not condition():
+        assert time.monotonic() < deadline, f"no {what} after {WAIT_FOR_SECS} s"
+        time.sleep(0.02)
+
+
 def test_pause_stops_a_process_where_it_is_and_resume_lets_it_finish(tmp_path):
-    """PAUSE during a clip: ffmpeg went on cutting while the page said PAUSED."""
+    """PAUSE during a clip: ffmpeg went on cutting while the page said PAUSED.
+
+    Each step waits for what it needs (the count started, the process stopped) instead of sleeping
+    a fixed time: on a slow runner the interpreter took longer to start than the old 0.5 s (#204's
+    macOS run). Only the stopped stretch is a fixed 0.5 s (10 of the counter's steps): a process
+    that is stopped can't count however long it is watched."""
     count = tmp_path / "n"
     cancel, pause = threading.Event(), threading.Event()
-    seen = []
+    seen, failure = [], []
 
     def pause_a_while():
-        time.sleep(0.5)
-        pause.set()
-        time.sleep(0.6)                   # stopped at its next check (FFMPEG_WATCH_POLL_SECS)
-        seen.append(_count(count))
-        time.sleep(1.2)
-        seen.append(_count(count))
-        pause.clear()
+        try:
+            _wait_for(lambda: _count(count) > 0, "count from the process")
+            pause.set()
+            _wait_for(lambda: ffmpeg_watch._suspended, "stopped process")   # at its next check
+            seen.append(_count(count))
+            time.sleep(0.5)
+            seen.append(_count(count))
+        except AssertionError as exc:
+            failure.append(exc)
+        finally:
+            pause.clear()
 
     t = threading.Thread(target=pause_a_while)
     with ffmpeg_watch.watching(cancel, None, pause):
         t.start()
         out, _, code = ffmpeg_watch.WatchedPopen.run(COUNTER + [str(count)], text=True, stdout=subprocess.PIPE)
-    t.join(5)
+    t.join(WAIT_FOR_SECS)
+    assert not failure, failure
     assert code == 0 and out.strip() == "done"
     assert 0 < seen[0] < 40, seen
     assert seen[0] == seen[1], f"it went on while paused: {seen}"
     assert _count(count) == 40
+    assert not ffmpeg_watch._suspended   # resumed, and forgotten once it ended
 
 
 def test_cancel_while_paused_kills_the_stopped_process():
