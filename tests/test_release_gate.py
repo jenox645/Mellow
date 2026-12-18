@@ -23,7 +23,7 @@ _spec.loader.exec_module(gate)
 
 def _git(cwd, *args):
     return subprocess.run(['git', *args], cwd=cwd, check=True, capture_output=True,
-                          text=True).stdout.strip()
+                          text=True, encoding="utf-8").stdout.strip()
 
 
 def _commit(work, version, notes, message):
@@ -388,7 +388,7 @@ def test_the_real_gh_boundary_fails_closed(repo, tmp_path):
            'GITHUB_REF': 'refs/heads/main', 'GITHUB_SHA': repo.bump, 'GITHUB_REPOSITORY': 'owner/repo',
            'GITHUB_OUTPUT': str(tmp_path / 'out')}
     res = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'release_gate.py'), 'decide'],
-                         cwd=repo.work, env=env, capture_output=True, text=True)
+                         cwd=repo.work, env=env, capture_output=True, text=True, encoding="utf-8")
     assert res.returncode == 1
     assert 'HTTP 503' in res.stdout
     assert not (tmp_path / 'out').exists()

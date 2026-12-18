@@ -129,8 +129,8 @@ def _extract(archive: Path, build_name: str, dest: Path) -> None:
 def _probe(ffmpeg: Path) -> str:
     """Run it once: the first line of `ffmpeg -version`."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    out = subprocess.run([str(ffmpeg), "-version"], capture_output=True, text=True,
-                         timeout=FFMPEG_PROBE_TIMEOUT_SECS, creationflags=flags)
+    out = subprocess.run([str(ffmpeg), "-version"], capture_output=True, text=True, encoding="utf-8",
+                         errors="replace", timeout=FFMPEG_PROBE_TIMEOUT_SECS, creationflags=flags)
     if out.returncode != 0:
         raise InstallError(f"The downloaded ffmpeg won't run (exit code {out.returncode})")
     return (out.stdout.splitlines() or [""])[0].strip()

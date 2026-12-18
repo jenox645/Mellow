@@ -26,7 +26,7 @@ def test_the_extract_audio_step_is_swapped_keeping_its_settings():
 
 def _lufs(path):
     err = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-af', 'ebur128',
-                          '-f', 'null', '-'], capture_output=True, text=True).stderr
+                          '-f', 'null', '-'], capture_output=True, text=True, encoding="utf-8").stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', err)[-1])
 
 

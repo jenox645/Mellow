@@ -32,9 +32,9 @@ def _api(app_url, path, body=None):
 def _decodes_whole(path):
     """(seconds, ffmpeg's complaints) for a decode of the whole file."""
     probe = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-show_entries", "format=duration",
-                            "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True)
+                            "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True, encoding="utf-8")
     errors = subprocess.run([shutil.which("ffmpeg"), "-v", "error", "-i", str(path), "-f", "null", "-"],
-                            capture_output=True, text=True).stderr
+                            capture_output=True, text=True, encoding="utf-8").stderr
     return float(probe.stdout), errors.strip()
 
 

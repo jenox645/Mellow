@@ -129,7 +129,7 @@ def _wont_start(path: str) -> str | None:
     if key not in _start_checked:
         try:
             done = subprocess.run([path, "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                                  text=True, errors="replace", timeout=FFMPEG_START_TIMEOUT_SECS,
+                                  text=True, encoding="utf-8", errors="replace", timeout=FFMPEG_START_TIMEOUT_SECS,
                                   **_no_window())
             reason = None if done.returncode == 0 else _exit_reason(done.returncode, done.stderr)
         except subprocess.TimeoutExpired:
@@ -175,8 +175,8 @@ def _real_executable(path: str) -> str:
             return m.group(1)
     if shim.parent.name.lower() == "bin" and "chocolatey" in shim.parent.parent.name.lower():
         try:
-            out = subprocess.run([path, "--shimgen-help"], capture_output=True, text=True,
-                                 timeout=FFMPEG_PROBE_TIMEOUT_SECS, **_no_window()).stdout
+            out = subprocess.run([path, "--shimgen-help"], capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace", timeout=FFMPEG_PROBE_TIMEOUT_SECS, **_no_window()).stdout
         except (OSError, subprocess.SubprocessError):
             out = ""
         m = re.search(r"Target:\s*'([^']+)'", out or "")
@@ -232,8 +232,10 @@ def encoders(ffmpeg: str) -> frozenset[str] | None:
         return None
     if key not in _encoders_cache:
         try:
+            # UTF-8 whatever the system's code page (cp932 failed to decode: #133)
             out = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True,
-                                 timeout=FFMPEG_PROBE_TIMEOUT_SECS, **_no_window()).stdout
+                                 encoding="utf-8", errors="replace", timeout=FFMPEG_PROBE_TIMEOUT_SECS,
+                                 **_no_window()).stdout
         except (OSError, subprocess.SubprocessError):
             return None
         # " V....D libx264    libx264 H.264 / AVC …": flags, then the name

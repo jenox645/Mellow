@@ -214,7 +214,7 @@ WAIT_FOR_SECS = 30   # what the pause test waits for happens in well under a sec
 
 def _count(path: Path) -> int:
     try:
-        return int(path.read_text() or 0)
+        return int(path.read_text(encoding="utf-8") or 0)
     except (OSError, ValueError):
         return 0
 

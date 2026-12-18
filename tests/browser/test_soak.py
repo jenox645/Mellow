@@ -110,7 +110,7 @@ class App:
         return f"{self.base}/launch?t={token}"
 
     def status(self, key: str) -> int:
-        for line in Path(f"/proc/{self.proc.pid}/status").read_text().splitlines():
+        for line in Path(f"/proc/{self.proc.pid}/status").read_text(encoding="utf-8").splitlines():
             if line.startswith(key + ":"):
                 return int(line.split()[1])
         return 0
@@ -125,7 +125,7 @@ class App:
             if not d.name.isdigit():
                 continue
             try:
-                stat = (d / "stat").read_text()
+                stat = (d / "stat").read_text(encoding="utf-8")
             except OSError:
                 continue
             if stat[stat.rindex(")") + 2:].split()[1] == str(self.proc.pid):

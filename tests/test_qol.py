@@ -170,7 +170,7 @@ def test_fileless_success_rows_do_not_count_as_already_downloaded(tmp_dir):
 def _cookie_file(tmp_dir, lines):
     p = Path(tmp_dir) / 'cookies.txt'
     p.write_text('# Netscape HTTP Cookie File\n' + ''.join(
-        f'{domain}\tTRUE\t/\tTRUE\t2147483647\t{name}\tv\n' for domain, name in lines))
+        f'{domain}\tTRUE\t/\tTRUE\t2147483647\t{name}\tv\n' for domain, name in lines), encoding="utf-8")
     return str(p)
 
 
