@@ -381,5 +381,69 @@
     "minutes": "il y a {count} min",
     "hours": "il y a {count} h",
     "days": "il y a {count} j"
+  },
+  "signal": {
+    "label": "API SIGNAL",
+    "title": "SIGNAL",
+    "titleAccent": "API",
+    "terminal": "TERMINAL DE REQUÊTES",
+    "localOnly": "VOS DONNÉES, SUR CET ORDI",
+    "presetsTag": "MODÈLES",
+    "quickQueries": "REQUÊTES PRÊTES",
+    "presets": {
+      "channels": "Chaînes les plus téléchargées",
+      "byFormat": "Espace par format",
+      "thisWeek": "Téléchargements de la semaine",
+      "largest": "Plus gros fichiers",
+      "failed": "Téléchargements en échec",
+      "byHour": "Téléchargements par heure",
+      "platforms": "Répartition par plateforme",
+      "all": "Tous les téléchargements",
+      "library": "Dossiers de la bibliothèque et playlists liées",
+      "syncs": "Historique des synchros",
+      "perFolder": "Téléchargements par dossier",
+      "duplicates": "Doublons par titre",
+      "audioVideo": "Audio ou vidéo",
+      "speed": "Vitesses de téléchargement",
+      "longest": "Téléchargements les plus longs"
+    },
+    "sqlLabel": "REQUÊTE SQL (SELECT SEULEMENT)",
+    "execute": "EXÉCUTER",
+    "executing": "EXÉCUTION…",
+    "rows": {
+      "one": "{count} ligne · {ms} ms",
+      "other": "{count} lignes · {ms} ms"
+    },
+    "export": "EXPORTER LE RÉSULTAT",
+    "empty": "CHOISISSEZ UN MODÈLE OU ÉCRIVEZ UNE REQUÊTE",
+    "schema": "SCHÉMA DES TABLES",
+    "api": {
+      "title": "RÉFÉRENCE DE L'API",
+      "intro": "Pour les programmes de cet ordinateur. Chaque requête envoie {header} ; la clé se crée, avec ses droits, dans Config → API ACCESS.",
+      "key": "clé",
+      "anyKey": "toute clé",
+      "status": "Versions de l'appli et de yt-dlp, téléchargements en attente et en cours",
+      "downloads": "Met un téléchargement en file  {url, mode?, quality?, container?, audio_format?, audio_quality?}",
+      "queue": "La file : le lien, le nom et l'état de chaque tâche",
+      "events": "La progression en server-sent events (text/event-stream)",
+      "where": "Les téléchargements vont dans votre dossier, avec vos réglages de Config. Réglages, fichiers, historique et sauvegardes : MellowDLP seul.",
+      "baseUrl": "Adresse de base :",
+      "copy": "COPIER"
+    },
+    "webhooks": {
+      "title": "WEBHOOKS SORTANTS",
+      "sub": "Envoie du JSON (POST) à des adresses externes à chaque événement de téléchargement",
+      "on": "{event}",
+      "complete": "QUAND UN TÉLÉCHARGEMENT FINIT",
+      "error": "QUAND UN TÉLÉCHARGEMENT ÉCHOUE",
+      "save": "ENREGISTRER LES WEBHOOKS",
+      "saving": "ENREGISTREMENT…"
+    },
+    "events": {
+      "title": "FLUX D'ÉVÉNEMENTS EN DIRECT",
+      "connected": "● CONNECTÉ",
+      "clear": "EFFACER",
+      "waiting": "En attente d'événements…"
+    }
   }
 }
