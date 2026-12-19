@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { FORMAT_TOGGLES } from '../../gui/lib/constants.js';
 import {
   LANGUAGES, addLanguage, keysOf, language, onLanguageChange, resolveLanguage, setLanguage, t, tp, translate,
 } from '../../gui/lib/i18n.js';
@@ -91,7 +92,7 @@ test('a change of language reaches every listener, and t follows it', () => {
 });
 
 // Pages whose words are all in the dictionaries: no English left in their markup
-const TRANSLATED = ['gui/pages/queue.jsx'];
+const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx'];
 // What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
 const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
 
@@ -119,4 +120,18 @@ test('the scan finds English where it is', () => {
   assert.deepEqual(englishIn('<div className="x">QUEUE EMPTY</div><span title="Run later">▶</span>'),
     ['QUEUE EMPTY', 'title="Run later"']);
   assert.deepEqual(englishIn("<div>キュー / {t('queue.label')}</div><span>⋮⋮</span>"), []);
+});
+
+test('every download option has its name (and its hint) in every language', () => {
+  for (const [id, dictionary] of Object.entries(dictionaries)) {
+    for (const toggle of FORMAT_TOGGLES) {
+      assert.equal(typeof dictionary.formats.toggles[toggle.key], 'string', `${id} formats.toggles.${toggle.key}`);
+      if (toggle.hint) assert.equal(typeof dictionary.formats.hints[toggle.key], 'string', `${id} formats.hints.${toggle.key}`);
+    }
+  }
+  // English says what it said before there were languages
+  for (const toggle of FORMAT_TOGGLES) {
+    assert.equal(dictionaries.en.formats.toggles[toggle.key], toggle.label);
+    if (toggle.hint) assert.equal(dictionaries.en.formats.hints[toggle.key], toggle.hint);
+  }
 });

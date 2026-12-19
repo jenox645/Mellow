@@ -11,6 +11,7 @@ import { API } from '../lib/api.js';
 import { fmtDuration } from '../lib/util.js';
 import { PENDING_LIST_RENDER_MAX } from '../lib/constants.js';
 import { Ico } from './icons.jsx';
+import { t, tp } from '../lib/i18n.js';
 
 const keyOf = (item, i) => item.id || item.url || ('#' + item.idx + ':' + i);
 
@@ -28,7 +29,7 @@ export function PendingList({ items, setItems, jobId, showNotif, maxHeight, skip
   const skip = (item, key) => {
     setLeaving(prev => new Set([...prev, key]));
     API.post('/api/queue/' + encodeURIComponent(jobId) + '/skip', { items: [item.id, item.url].filter(Boolean) })
-      .catch(e => { forget(key); showNotif && showNotif('Not Removed', e.message, 'error'); });
+      .catch(e => { forget(key); showNotif && showNotif(t('pending.notRemoved'), e.message, 'error'); });
   };
 
   return (
@@ -36,17 +37,17 @@ export function PendingList({ items, setItems, jobId, showNotif, maxHeight, skip
       <div className="queue-list-header">
         {picking ? (
           <>
-            <span className="qlh-left">{chosen.length} OF {items.length} SELECTED{secs ? ' · ' + fmtDuration(secs) : ''}</span>
+            <span className="qlh-left">{tp('pending.selected', { count: chosen.length, total: items.length })}{secs ? ' · ' + fmtDuration(secs) : ''}</span>
             <span className="qlh-right pending-picks">
-              <span onClick={() => setAll(() => true)}>ALL</span>
-              <span onClick={() => setAll(() => false)}>NONE</span>
-              <span onClick={() => setAll(i => i.selected === false)}>INVERT</span>
+              <span onClick={() => setAll(() => true)}>{t('pending.all')}</span>
+              <span onClick={() => setAll(() => false)}>{t('pending.none')}</span>
+              <span onClick={() => setAll(i => i.selected === false)}>{t('pending.invert')}</span>
             </span>
           </>
         ) : (
           <>
-            <span className="qlh-left">{items.length} TO GO{secs ? ' · ' + fmtDuration(secs) : ''}</span>
-            <span className="qlh-right">{skipHint || '✕ SKIPS AN ITEM'}</span>
+            <span className="qlh-left">{tp('pending.toGo', { count: items.length })}{secs ? ' · ' + fmtDuration(secs) : ''}</span>
+            <span className="qlh-right">{skipHint || t('pending.skipsAnItem')}</span>
           </>
         )}
       </div>
@@ -70,15 +71,15 @@ export function PendingList({ items, setItems, jobId, showNotif, maxHeight, skip
                 ? <img src={item.thumbnail} loading="lazy" decoding="async" className="pl-queue-thumb" alt="" onError={e => { e.target.style.display = 'none'; }} />
                 : <div className="pl-queue-thumb-ph">▶</div>}
               <div className="pl-queue-info">
-                <div className="pl-queue-title">{item.title || item.url || 'Unknown'}</div>
+                <div className="pl-queue-title">{item.title || item.url || t('common.unknown')}</div>
                 {item.uploader && <div className="pl-queue-sub">{item.uploader}</div>}
               </div>
               <span className="pl-queue-dur">{item.duration ? fmtDuration(item.duration) : '—'}</span>
               <div className="pl-queue-st">
-                <span className={'q-st-badge ' + (off ? 'skipped' : 'queued')}>{off ? 'SKIP' : 'QUEUED'}</span>
+                <span className={'q-st-badge ' + (off ? 'skipped' : 'queued')}>{off ? t('pending.skip') : t('pending.queued')}</span>
               </div>
               {!picking && (
-                <div className="pl-queue-remove" title={skipHint ? 'Skip this one' : 'Skip this one: it won\'t be downloaded'}
+                <div className="pl-queue-remove" title={skipHint ? t('pending.skipThis') : t('pending.skipThisForGood')}
                   onClick={() => skip(item, key)}>
                   <Ico name="x" size={10} />
                 </div>
@@ -87,7 +88,7 @@ export function PendingList({ items, setItems, jobId, showNotif, maxHeight, skip
           );
         })}
         {items.length > shown.length && (
-          <div className="pending-more">+{items.length - shown.length} more</div>
+          <div className="pending-more">{tp('pending.more', { count: items.length - shown.length })}</div>
         )}
       </div>
     </div>

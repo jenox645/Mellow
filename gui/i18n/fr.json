@@ -114,5 +114,272 @@
         "other": "⚠ {count} PLAYLISTS ILLISIBLES"
       }
     }
+  },
+  "feed": {
+    "label": "FEED DE COMMANDE",
+    "titleAccent": "FEED",
+    "title": "DE COMMANDE",
+    "user": "UTILISATEUR",
+    "admin": "ADMIN",
+    "ingest": {
+      "tag": "ENTRÉE",
+      "title": "COLLER UN LIEN",
+      "sub": "COLLEZ LE LIEN ICI",
+      "placeholder": "Collez un lien (YouTube ou autre site) — ou des mots à chercher sur YouTube",
+      "options": "OPTIONS",
+      "analyze": "ANALYSER →",
+      "analyzing": "ANALYSE…",
+      "search": "CHERCHER →",
+      "searching": "RECHERCHE…",
+      "paste": "COLLER",
+      "importFile": "IMPORTER",
+      "importHint": "Importer des liens depuis un fichier .txt",
+      "enter": "ENTRÉE : {action}",
+      "enterPaste": "coller",
+      "enterAnalyze": "analyser",
+      "enterSearch": "chercher",
+      "enterDownload": "télécharger",
+      "imported": {
+        "one": "↑ {name} ({count} lien)",
+        "other": "↑ {name} ({count} liens)"
+      },
+      "slow": "ANALYSE TOUJOURS EN COURS — une grosse playlist prend du temps. Si ça ne finit jamais, essayez Config → Network → Force IPv4.",
+      "stop": "ARRÊTER"
+    },
+    "saveTo": {
+      "label": "DOSSIER",
+      "default": "Par défaut — {folder}",
+      "unset": "à choisir dans Config",
+      "recentHint": "   (↑ dossiers récents)"
+    },
+    "presets": {
+      "label": "FAVORIS",
+      "apply": "Appliquer « {name} »",
+      "delete": "Supprimer ce favori",
+      "namePlaceholder": "Nom du favori…",
+      "saveHint": "Garder les options actuelles comme favori",
+      "save": "+ GARDER CES OPTIONS"
+    },
+    "options": {
+      "video": "VIDÉO",
+      "audio": "AUDIO SEUL",
+      "quality": "QUALITÉ",
+      "container": "CONTENEUR",
+      "format": "FORMAT",
+      "bitrate": "DÉBIT",
+      "lossless": "{format} est sans perte : le débit ne compte pas",
+      "bitrateHint": "Le débit du fichier converti",
+      "subsHint": "Intégrés à la vidéo — langues : {langs}{kept} (Config → Download Defaults)",
+      "subsKept": ", gardés aussi en fichiers .srt"
+    },
+    "chapters": {
+      "count": "CHAPITRES · {count}",
+      "chosen": {
+        "one": "{count} CHOISI",
+        "other": "{count} CHOISIS"
+      },
+      "hint": "Chaque chapitre choisi devient son propre fichier (le début et la fin du clip sont ignorés).",
+      "all": "TOUS",
+      "none": "AUCUN"
+    },
+    "advanced": {
+      "title": "OPTIONS AVANCÉES",
+      "clipStart": "DÉBUT DU CLIP (HH:MM:SS)",
+      "clipEnd": "FIN DU CLIP (HH:MM:SS)",
+      "customFormat": "FORMAT SUR MESURE (YT-DLP)"
+    },
+    "info": {
+      "renameHint": "Cliquez pour renommer le fichier avant de TÉLÉCHARGER (vidéo : {title})",
+      "fileName": "Nom du fichier",
+      "resetName": "Revenir au nom que donne le modèle de Config",
+      "unknownTitle": "Sans titre",
+      "items": {
+        "one": "{count} élément",
+        "other": "{count} éléments"
+      },
+      "already": "✓ DÉJÀ TÉLÉCHARGÉ {when}",
+      "open": "OUVRIR",
+      "showInFolder": "VOIR DANS LE DOSSIER",
+      "gone": "fichier déplacé ou supprimé depuis",
+      "fromMix": "D'UN MIX YOUTUBE",
+      "fromPlaylist": "D'UNE PLAYLIST",
+      "justThis": "juste cette vidéo",
+      "wholeMix": "TOUT LE MIX",
+      "wholePlaylist": "TOUTE LA PLAYLIST",
+      "playlistHint": "Ce qu'il reste à télécharger, et sa durée totale (quand le site la donne)",
+      "playlistTag": "PLAYLIST · {count}",
+      "onlyFree": "Plus que {free} de libre sur le disque de téléchargement",
+      "estimated": "Estimé d'après les formats que propose le site",
+      "wontFit": " · NE TIENT PAS"
+    },
+    "actions": {
+      "starting": "LANCEMENT…",
+      "at": "⏾ À {time}",
+      "active": "EN COURS…",
+      "download": "TÉLÉCHARGER",
+      "laterHint": "La mettre en file pour {time} (Config → Behavior)",
+      "later": "⏾ PLUS TARD",
+      "rescanHint": "Réanalyser le lien",
+      "rescan": "↺ RÉANALYSER"
+    },
+    "syncStandby": "⚠ SYNCHRO EN COURS — votre analyse attend son tour",
+    "progress": {
+      "tag": "EN COURS",
+      "title": "EN TRAITEMENT",
+      "activeCount": "{done} / {total} EN COURS",
+      "downloading": "TÉLÉCHARGEMENT",
+      "waiting": "EN ATTENTE",
+      "from": "DE : {title}",
+      "downloadingTitle": "Téléchargement…",
+      "sponsorblock": "SPONSORBLOCK",
+      "paused": "EN PAUSE",
+      "eta": "RESTE",
+      "details": "DÉTAILS",
+      "format": "FORMAT",
+      "quality": "QUALITÉ",
+      "platform": "PLATEFORME",
+      "size": "TAILLE",
+      "lossless": "SANS PERTE",
+      "resume": "▶ REPRENDRE",
+      "pause": "⏸ PAUSE",
+      "cancel": "ANNULER"
+    },
+    "queue": {
+      "tag": "FILE",
+      "title": "EN ATTENTE",
+      "items": {
+        "one": "{count} ÉLÉMENT",
+        "other": "{count} ÉLÉMENTS"
+      },
+      "refresh": "Relire la playlist",
+      "pending": "À VENIR ({count})",
+      "completed": "TERMINÉS ({count})",
+      "fetching": "LECTURE DE LA PLAYLIST…",
+      "viewQueue": "VOIR LA FILE →"
+    },
+    "stats": {
+      "records": "TÉLÉCHARGEMENTS",
+      "allTime": "depuis le début",
+      "storage": "ESPACE UTILISÉ",
+      "totalSize": "taille totale",
+      "platforms": "PLATEFORMES",
+      "sources": "sources différentes",
+      "library": "BIBLIOTHÈQUE",
+      "tracked": "playlists suivies"
+    },
+    "search": {
+      "tag": "RECHERCHE",
+      "ticked": {
+        "one": "{count} COCHÉ",
+        "other": "{count} COCHÉS"
+      },
+      "results": {
+        "one": "{count} RÉSULTAT",
+        "other": "{count} RÉSULTATS"
+      },
+      "listHint": "Mettre les vidéos cochées dans une liste, puis les TÉLÉCHARGER avec les options ci-dessus",
+      "list": "EN LISTE {count} →",
+      "close": "Fermer les résultats",
+      "analyzeHint": "Analyser celle-ci",
+      "tickHint": "Cochez-en plusieurs pour les télécharger ensemble",
+      "views": {
+        "one": "{views} vue",
+        "other": "{views} vues"
+      },
+      "picked": "CHOISIE",
+      "analyze": "ANALYSER"
+    },
+    "toast": {
+      "scheduled": "Programmé",
+      "scheduledText": "Démarre à {time} — la page File permet de le lancer plus tôt",
+      "lowDisk": "Disque presque plein",
+      "noResults": "Aucun résultat",
+      "nothingFound": "Rien trouvé pour « {query} »",
+      "searchFailed": "La recherche a échoué",
+      "presetApplied": "Favori appliqué",
+      "presetSaved": "Favori gardé",
+      "noUrls": "Aucun lien",
+      "noUrlsText": "{file} ne contient aucun lien ni ligne d'archive valable",
+      "archiveImported": "Archive importée",
+      "oneUrlFrom": "1 lien de {file}",
+      "imported": "Importé",
+      "importedText": {
+        "one": "{count} lien de {file}{archive}",
+        "other": "{count} liens de {file}{archive}"
+      },
+      "archiveFormat": " (format archive)",
+      "nothing": "Rien à télécharger",
+      "noLinksLeft": "Tous les liens importés ont été retirés",
+      "noItemsLeft": "Tous les éléments de la playlist ont été retirés",
+      "importedList": "Liens importés",
+      "pickedFrom": {
+        "one": "{count} choisi dans « {query} »",
+        "other": "{count} choisis dans « {query} »"
+      }
+    }
+  },
+  "pending": {
+    "selected": {
+      "one": "{count} SUR {total} CHOISI",
+      "other": "{count} SUR {total} CHOISIS"
+    },
+    "all": "TOUS",
+    "none": "AUCUN",
+    "invert": "INVERSER",
+    "toGo": {
+      "one": "{count} RESTANT",
+      "other": "{count} RESTANTS"
+    },
+    "skipsAnItem": "✕ SAUTE UN ÉLÉMENT",
+    "skip": "SAUTÉ",
+    "queued": "EN ATTENTE",
+    "skipThis": "Sauter celui-ci",
+    "skipThisForGood": "Sauter celui-ci : il ne sera pas téléchargé",
+    "more": {
+      "one": "+{count} autre",
+      "other": "+{count} autres"
+    },
+    "notRemoved": "Pas retiré"
+  },
+  "files": {
+    "open": "OUVRIR",
+    "folder": "DOSSIER"
+  },
+  "folders": {
+    "useDefault": "Utiliser le dossier par défaut",
+    "menuHead": "DOSSIERS RÉCENTS · ↑↓ CHOISIR · ENTRÉE GARDER · ÉCHAP RETOUR",
+    "browse": "PARCOURIR"
+  },
+  "pipeline": {
+    "fetch": "LECTURE",
+    "meta": "MÉTA",
+    "download": "TÉLÉCHARGEMENT",
+    "merge": "FUSION",
+    "index": "INDEX",
+    "writeDb": "HISTORIQUE"
+  },
+  "formats": {
+    "toggles": {
+      "embed_thumbnail": "Miniature intégrée",
+      "embed_subs": "Sous-titres",
+      "normalize_audio": "Volume égalisé",
+      "music_tags": "Tags d'album",
+      "embed_chapters": "Chapitres",
+      "embed_metadata": "Métadonnées",
+      "sponsorblock": "SponsorBlock"
+    },
+    "hints": {
+      "normalize_audio": "Met tous les morceaux au même volume (EBU R128, -14 LUFS, comme les services de streaming). Réencode l'audio",
+      "music_tags": "Une playlist devient un album dans les applis de musique : son nom pour l'album, la place de chaque morceau pour le numéro de piste, les artistes sans « - Topic ». Un vrai album (YouTube Music) est gardé",
+      "sponsorblock": "Coupe les passages sponsor, intro, outro et autopromo des vidéos YouTube"
+    },
+    "best": "MAX",
+    "savedNote": "{asked} choisi : cette vidéo va jusqu'à {height}p"
+  },
+  "time": {
+    "justNow": "à l'instant",
+    "minutes": "il y a {count} min",
+    "hours": "il y a {count} h",
+    "days": "il y a {count} j"
   }
 }
