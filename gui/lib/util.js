@@ -4,6 +4,7 @@
 import {
   DEFAULT_THEME, THEME_PAIRS, THEME_STORAGE_KEY, THEMES, THUMB_RETRY_FIRST_MS, THUMB_RETRY_GROWTH, THUMB_RETRY_MAX_MS,
 } from './constants.js';
+import { t } from './i18n.js';
 
 export function fmtBytes(b) {
   if (!b && b !== 0) return '—';
@@ -81,11 +82,11 @@ export function timeAgo(ts) {
   try {
     const diff = Date.now() - new Date(ts).getTime();
     const m = Math.floor(diff / 60000);
-    if (m < 1) return 'just now';
-    if (m < 60) return m + 'm ago';
+    if (m < 1) return t('time.justNow');
+    if (m < 60) return t('time.minutes', { count: m });
     const h = Math.floor(m / 60);
-    if (h < 24) return h + 'h ago';
-    return Math.floor(h / 24) + 'd ago';
+    if (h < 24) return t('time.hours', { count: h });
+    return t('time.days', { count: Math.floor(h / 24) });
   } catch { return ''; }
 }
 
@@ -140,13 +141,18 @@ const QUALITY_HEIGHTS = { '4k': 2160, '1080p': 1080, '720p': 720, '480p': 480, '
 // The quality a single video's download really gets: 1080P on a video whose
 // best is 720p saves 720p (/api/info's size_estimates.heights). {label, note}:
 // note says why when it isn't what was picked
+// A quality's name on a pill or a tag: 1080P, 4K, BEST (a word, in the app's language)
+export function qualityName(quality) {
+  return quality === 'best' ? t('formats.best') : (quality || '').toUpperCase();
+}
+
 export function savedQuality(info, quality) {
-  const label = (quality || '').toUpperCase();
+  const label = qualityName(quality);
   const heights = info && !info.is_playlist && info.size_estimates && info.size_estimates.heights;
   const got = heights && heights[quality];
   const asked = QUALITY_HEIGHTS[quality];
   if (!got || !asked || got >= asked) return { label, note: null };
-  return { label: got >= 2160 ? '4K' : got + 'P', note: label + ' picked: this video\'s best is ' + got + 'p' };
+  return { label: got >= 2160 ? '4K' : got + 'P', note: t('formats.savedNote', { asked: label, height: got }) };
 }
 
 // Playlist positions as yt-dlp's playlist_items wants them: [1,2,3,5,8,9] → "1-3,5,8-9"

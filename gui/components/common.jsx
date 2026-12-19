@@ -39,10 +39,10 @@ export function Toggle({ checked, onChange }) {
 export function FormatToggles({ values, onChange, media, hints }) {
   return (
     <div className="opts-toggles">
-      {togglesFor(media).map(t => (
-        <label key={t.key} className="opts-toggle-item" title={(hints && hints[t.key]) || t.hint}>
-          <input type="checkbox" checked={!!values[t.key]} onChange={e => onChange(t.key, e.target.checked)} />
-          {t.label}
+      {togglesFor(media).map(opt => (
+        <label key={opt.key} className="opts-toggle-item" title={(hints && hints[opt.key]) || (opt.hint ? t('formats.hints.' + opt.key) : undefined)}>
+          <input type="checkbox" checked={!!values[opt.key]} onChange={e => onChange(opt.key, e.target.checked)} />
+          {t('formats.toggles.' + opt.key)}
         </label>
       ))}
     </div>
@@ -56,8 +56,8 @@ export function FileActions({ path }) {
   const folder = (e) => { e.stopPropagation(); API.post('/api/open-folder', { path }).catch(() => {}); };
   return (
     <span className="file-actions" title={path}>
-      <span className="info-prev-link" onClick={open}>OPEN</span>
-      <span className="info-prev-link" onClick={folder}>FOLDER</span>
+      <span className="info-prev-link" onClick={open}>{t('files.open')}</span>
+      <span className="info-prev-link" onClick={folder}>{t('files.folder')}</span>
     </span>
   );
 }
@@ -192,7 +192,7 @@ export function Notif({ notif, dismiss }) {
 }
 
 export function Pipeline({ stage }) {
-  const stages = ['FETCH', 'META', 'DOWNLOAD', 'MERGE', 'INDEX', 'WRITE DB'];
+  const stages = ['fetch', 'meta', 'download', 'merge', 'index', 'writeDb'].map(name => t('pipeline.' + name));
   const idx = { starting: 0, processing: 3, indexing: 4, done: 5 }[stage] ?? 2;
 
   const items = [];
@@ -376,11 +376,11 @@ export function FolderInput({ value, onChange, recent, placeholder, onBrowse }) 
           onKeyDown={onKeyDown}
         />
         {value && (
-          <span className="folder-clear" title="Use the default folder" onMouseDown={e => { e.preventDefault(); keep(''); }}>✕</span>
+          <span className="folder-clear" title={t('folders.useDefault')} onMouseDown={e => { e.preventDefault(); keep(''); }}>✕</span>
         )}
         {showMenu && at && (
           <div className="folder-menu" style={at}>
-            <div className="folder-menu-head">RECENT FOLDERS · ↑↓ PICK · ENTER KEEP · ESC BACK</div>
+            <div className="folder-menu-head">{t('folders.menuHead')}</div>
             {list.map((path, i) => {
               const { name, parent } = splitFolder(path);
               return (
@@ -394,7 +394,7 @@ export function FolderInput({ value, onChange, recent, placeholder, onBrowse }) 
           </div>
         )}
       </div>
-      {onBrowse && <button className="btn btn-secondary btn-sm" onClick={onBrowse}>BROWSE</button>}
+      {onBrowse && <button className="btn btn-secondary btn-sm" onClick={onBrowse}>{t('folders.browse')}</button>}
     </div>
   );
 }

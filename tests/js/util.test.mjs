@@ -1,12 +1,20 @@
 // node --test tests/js — frontend helpers (gui/lib/util.js, formats.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   applyTheme, themeCards, estimateDownloadBytes, fitCanvas, fmtAmount, fmtBytes, fmtTotal, savedQuality, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
   logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, thumbRetryDelay, thumbRetryUrl, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
+import { qualityName, timeAgo } from '../../gui/lib/util.js';
+import { LANGUAGES, addLanguage, setLanguage } from '../../gui/lib/i18n.js';
+
+// The words util.js writes come from the dictionaries (gui/i18n/<id>.json), registered as the app does
+for (const { id } of LANGUAGES) {
+  addLanguage(id, JSON.parse(readFileSync(new URL(`../../gui/i18n/${id}.json`, import.meta.url), 'utf8')));
+}
 
 test('idxRanges compresses playlist positions', () => {
   assert.equal(idxRanges([9, 1, 2, 3, 5, 8, 3]), '1-3,5,8-9');
@@ -194,6 +202,21 @@ test('the Feed says the quality a video really gets, not one it promised', () =>
   assert.equal(savedQuality({ size_estimates: { heights: { '4k': 2160 } } }, '4k').label, '4K');
   assert.deepEqual(savedQuality(null, '1080p'), { label: '1080P', note: null });                  // not analyzed
   assert.deepEqual(savedQuality({ is_playlist: true, size_estimates: info.size_estimates }, '1080p').label, '1080P');
+  setLanguage('fr');
+  assert.deepEqual(savedQuality(info, '1080p'), { label: '720P', note: "1080P choisi : cette vidéo va jusqu'à 720p" });
+  assert.equal(savedQuality(info, 'best').label, 'MAX');
+  assert.equal(qualityName('4k'), '4K');
+  setLanguage('en');
+  assert.equal(qualityName('best'), 'BEST');
+});
+
+test('timeAgo in English and in French', () => {
+  const ago = mins => new Date(Date.now() - mins * 60000).toISOString();
+  assert.deepEqual([0, 5, 120, 3 * 1440].map(m => timeAgo(ago(m))), ['just now', '5m ago', '2h ago', '3d ago']);
+  setLanguage('fr');
+  assert.deepEqual([0, 5, 120, 3 * 1440].map(m => timeAgo(ago(m))), ["à l'instant", 'il y a 5 min', 'il y a 2 h', 'il y a 3 j']);
+  setLanguage('en');
+  assert.equal(timeAgo(null), '');
 });
 
 test('a clip being cut shows its time, not a size guessed from its first bytes', () => {

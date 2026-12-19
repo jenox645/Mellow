@@ -102,5 +102,248 @@
       "upToDate": "✓ UP TO DATE",
       "failed": "⚠ {count} PLAYLIST(S) COULDN'T BE READ"
     }
+  },
+  "feed": {
+    "label": "COMMAND FEED",
+    "titleAccent": "FEED",
+    "title": "COMMAND",
+    "user": "USER",
+    "admin": "ADMIN",
+    "ingest": {
+      "tag": "INGEST",
+      "title": "URL PASTE",
+      "sub": "PASTE URL HERE",
+      "placeholder": "Paste a link (YouTube or any supported site) — or type words to search YouTube",
+      "options": "OPTIONS",
+      "analyze": "ANALYZE →",
+      "analyzing": "ANALYZING...",
+      "search": "SEARCH →",
+      "searching": "SEARCHING...",
+      "paste": "PASTE",
+      "importFile": "IMPORT FILE",
+      "importHint": "Import URLs from .txt file",
+      "enter": "ENTER: {action}",
+      "enterPaste": "paste",
+      "enterAnalyze": "analyze",
+      "enterSearch": "search",
+      "enterDownload": "download",
+      "imported": "↑ {name} ({count} URLs)",
+      "slow": "STILL ANALYZING — big playlists take a while. If it never finishes, try Config → Network → Force IPv4.",
+      "stop": "STOP"
+    },
+    "saveTo": {
+      "label": "SAVE TO",
+      "default": "Default — {folder}",
+      "unset": "set in Config",
+      "recentHint": "   (↑ recent folders)"
+    },
+    "presets": {
+      "label": "PRESETS",
+      "apply": "Apply \"{name}\"",
+      "delete": "Delete preset",
+      "namePlaceholder": "Preset name…",
+      "saveHint": "Save current options as a preset",
+      "save": "+ SAVE CURRENT"
+    },
+    "options": {
+      "video": "VIDEO",
+      "audio": "AUDIO ONLY",
+      "quality": "QUALITY",
+      "container": "CONTAINER",
+      "format": "FORMAT",
+      "bitrate": "BITRATE",
+      "lossless": "{format} is lossless: bitrate does not apply",
+      "bitrateHint": "Target bitrate of the converted file",
+      "subsHint": "Embedded in the video — languages: {langs}{kept} (Config → Download Defaults)",
+      "subsKept": ", also kept as .srt files"
+    },
+    "chapters": {
+      "count": "CHAPTERS · {count}",
+      "chosen": "{count} CHOSEN",
+      "hint": "Each chosen chapter is saved as its own file (clip start/end is ignored).",
+      "all": "ALL",
+      "none": "NONE"
+    },
+    "advanced": {
+      "title": "ADVANCED OPTIONS",
+      "clipStart": "CLIP START (HH:MM:SS)",
+      "clipEnd": "CLIP END (HH:MM:SS)",
+      "customFormat": "CUSTOM FORMAT STRING"
+    },
+    "info": {
+      "renameHint": "Click to rename the file before DOWNLOAD (video: {title})",
+      "fileName": "File name",
+      "resetName": "Back to the name Config's file name template gives",
+      "unknownTitle": "Unknown Title",
+      "items": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "already": "✓ ALREADY DOWNLOADED {when}",
+      "open": "OPEN",
+      "showInFolder": "SHOW IN FOLDER",
+      "gone": "file moved or deleted since",
+      "fromMix": "FROM A YOUTUBE MIX",
+      "fromPlaylist": "FROM A PLAYLIST",
+      "justThis": "just this video",
+      "wholeMix": "THE WHOLE MIX",
+      "wholePlaylist": "THE WHOLE PLAYLIST",
+      "playlistHint": "Items left to download, and their total length (where the site says)",
+      "playlistTag": "PLAYLIST · {count}",
+      "onlyFree": "Only {free} free on the download drive",
+      "estimated": "Estimated from the formats the site offers",
+      "wontFit": " · WON'T FIT"
+    },
+    "actions": {
+      "starting": "STARTING...",
+      "at": "⏾ AT {time}",
+      "active": "ACTIVE...",
+      "download": "DOWNLOAD",
+      "laterHint": "Queue it to start at {time} (Config → Behavior)",
+      "later": "⏾ LATER",
+      "rescanHint": "Re-analyze URL",
+      "rescan": "↺ RESCAN"
+    },
+    "syncStandby": "⚠ SYNC IN PROGRESS — Your previous analysis is on standby",
+    "progress": {
+      "tag": "ACTIVE",
+      "title": "NOW PROCESSING",
+      "activeCount": "{done} / {total} ACTIVE",
+      "downloading": "DOWNLOADING",
+      "waiting": "WAITING",
+      "from": "FROM: {title}",
+      "downloadingTitle": "Downloading...",
+      "sponsorblock": "SPONSORBLOCK",
+      "paused": "PAUSED",
+      "eta": "ETA",
+      "details": "DETAILS",
+      "format": "FORMAT",
+      "quality": "QUALITY",
+      "platform": "PLATFORM",
+      "size": "SIZE",
+      "lossless": "LOSSLESS",
+      "resume": "▶ RESUME",
+      "pause": "⏸ PAUSE",
+      "cancel": "CANCEL"
+    },
+    "queue": {
+      "tag": "QUEUE",
+      "title": "WAITING",
+      "items": {
+        "one": "{count} ITEM",
+        "other": "{count} ITEMS"
+      },
+      "refresh": "Refresh queue",
+      "pending": "PENDING ({count})",
+      "completed": "COMPLETED ({count})",
+      "fetching": "FETCHING PLAYLIST ITEMS...",
+      "viewQueue": "VIEW QUEUE →"
+    },
+    "stats": {
+      "records": "TOTAL RECORDS",
+      "allTime": "all time",
+      "storage": "STORAGE USED",
+      "totalSize": "total size",
+      "platforms": "PLATFORMS",
+      "sources": "distinct sources",
+      "library": "LIBRARY",
+      "tracked": "playlists tracked"
+    },
+    "search": {
+      "tag": "SEARCH",
+      "ticked": "{count} TICKED",
+      "results": {
+        "one": "{count} RESULT",
+        "other": "{count} RESULTS"
+      },
+      "listHint": "Put the ticked videos in one list, then DOWNLOAD them with the options below",
+      "list": "LIST {count} →",
+      "close": "Close the results",
+      "analyzeHint": "Analyze this one",
+      "tickHint": "Tick to download several",
+      "views": {
+        "one": "{views} view",
+        "other": "{views} views"
+      },
+      "picked": "PICKED",
+      "analyze": "ANALYZE"
+    },
+    "toast": {
+      "scheduled": "Scheduled",
+      "scheduledText": "Starts at {time} — see the Queue page to start it sooner",
+      "lowDisk": "Low Disk Space",
+      "noResults": "No Results",
+      "nothingFound": "Nothing found for \"{query}\"",
+      "searchFailed": "Search Failed",
+      "presetApplied": "Preset Applied",
+      "presetSaved": "Preset Saved",
+      "noUrls": "No URLs",
+      "noUrlsText": "{file} contains no valid URLs or archive entries",
+      "archiveImported": "Archive imported",
+      "oneUrlFrom": "1 URL from {file}",
+      "imported": "Imported",
+      "importedText": "{count} URLs from {file}{archive}",
+      "archiveFormat": " (archive format)",
+      "nothing": "Nothing To Download",
+      "noLinksLeft": "Every imported link was removed",
+      "noItemsLeft": "Every item of the playlist was removed",
+      "importedList": "Imported URLs",
+      "pickedFrom": "{count} picked from \"{query}\""
+    }
+  },
+  "pending": {
+    "selected": "{count} OF {total} SELECTED",
+    "all": "ALL",
+    "none": "NONE",
+    "invert": "INVERT",
+    "toGo": "{count} TO GO",
+    "skipsAnItem": "✕ SKIPS AN ITEM",
+    "skip": "SKIP",
+    "queued": "QUEUED",
+    "skipThis": "Skip this one",
+    "skipThisForGood": "Skip this one: it won't be downloaded",
+    "more": "+{count} more",
+    "notRemoved": "Not Removed"
+  },
+  "files": {
+    "open": "OPEN",
+    "folder": "FOLDER"
+  },
+  "folders": {
+    "useDefault": "Use the default folder",
+    "menuHead": "RECENT FOLDERS · ↑↓ PICK · ENTER KEEP · ESC BACK",
+    "browse": "BROWSE"
+  },
+  "pipeline": {
+    "fetch": "FETCH",
+    "meta": "META",
+    "download": "DOWNLOAD",
+    "merge": "MERGE",
+    "index": "INDEX",
+    "writeDb": "WRITE DB"
+  },
+  "formats": {
+    "toggles": {
+      "embed_thumbnail": "Embed Thumbnail",
+      "embed_subs": "Subtitles",
+      "normalize_audio": "Normalize Volume",
+      "music_tags": "Album Tags",
+      "embed_chapters": "Chapters",
+      "embed_metadata": "Metadata",
+      "sponsorblock": "SponsorBlock"
+    },
+    "hints": {
+      "normalize_audio": "Even out loudness across tracks (EBU R128, -14 LUFS, as streaming services play them). Re-encodes the audio",
+      "music_tags": "A playlist plays as one album in music apps: its name as the album, each song's position as the track number, artists without \"- Topic\". A real album (YouTube Music) is kept",
+      "sponsorblock": "Cut sponsor, intro, outro and self-promo segments out of YouTube downloads"
+    },
+    "best": "BEST",
+    "savedNote": "{asked} picked: this video's best is {height}p"
+  },
+  "time": {
+    "justNow": "just now",
+    "minutes": "{count}m ago",
+    "hours": "{count}h ago",
+    "days": "{count}d ago"
   }
 }

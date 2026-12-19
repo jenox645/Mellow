@@ -8,6 +8,7 @@ import { estimateDownloadBytes, idxRanges, isLinkLike, savedQuality, videoInPlay
 import { defaultToggles, togglesFrom } from '../lib/formats.js';
 import { hasSession, useSessionState } from '../lib/hooks.js';
 import { ANALYZE_SLOW_MS } from '../lib/constants.js';
+import { t } from '../lib/i18n.js';
 
 export function useFeedPage(props) {
   const { dlState, endedJobs, sysInfo, showNotif, config, setConfig, suggestedUrl, onSuggestedConsumed, onPlaylistDownload, playlistItems, setPlaylistItems, setPlaylistJobId, errorActions } = props;
@@ -18,8 +19,8 @@ export function useFeedPage(props) {
   const [analyzeSlow, setAnalyzeSlow] = React.useState(false);
   React.useEffect(() => {
     if (!analyzing) { setAnalyzeSlow(false); return undefined; }
-    const t = setTimeout(() => setAnalyzeSlow(true), ANALYZE_SLOW_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setAnalyzeSlow(true), ANALYZE_SLOW_MS);
+    return () => clearTimeout(timer);
   }, [analyzing]);
   const [fetchingItems, setFetchingItems] = React.useState(false);
   const [info, setInfo] = useSessionState('feed_info', null);
@@ -40,7 +41,7 @@ export function useFeedPage(props) {
   const [audioQuality, setAudioQuality] = useSessionState('feed_audioQuality', 'best');
   // The on/off options (FORMAT_TOGGLES) as one {key: bool}
   const [toggles, setToggles] = useSessionState('feed_toggles', defaultToggles());
-  const setToggle = (key, value) => setToggles(t => ({ ...t, [key]: value }));
+  const setToggle = (key, value) => setToggles(prev => ({ ...prev, [key]: value }));
   const [startTime, setStartTime] = useSessionState('feed_startTime', '');
   const [endTime, setEndTime] = useSessionState('feed_endTime', '');
   const [customFmt, setCustomFmt] = useSessionState('feed_customFmt', '');
@@ -126,9 +127,9 @@ export function useFeedPage(props) {
     if (d.status === 'scheduled') {
       setSubmitting(false);
       setScheduleLater(false);
-      showNotif('Scheduled', 'Starts at ' + scheduleStart + ' — see the Queue page to start it sooner', 'success');
+      showNotif(t('feed.toast.scheduled'), t('feed.toast.scheduledText', { time: scheduleStart }), 'success');
     }
-    if (d.disk_warning) showNotif('Low Disk Space', d.disk_warning, 'warn');
+    if (d.disk_warning) showNotif(t('feed.toast.lowDisk'), d.disk_warning, 'warn');
     if (d.recent_output_dirs) setConfig(c => ({ ...c, recent_output_dirs: d.recent_output_dirs }));
   }, [scheduleStart, showNotif, setConfig]);
   React.useEffect(() => { setSubmitting(false); }, [dlState]);
@@ -158,12 +159,12 @@ export function useFeedPage(props) {
         .then(d => {
           if (!current()) return;
           setSearchResults({ query: d.query, items: d.items || [] });
-          if (!(d.items || []).length) showNotif('No Results', 'Nothing found for "' + d.query + '"', 'warn');
+          if (!(d.items || []).length) showNotif(t('feed.toast.noResults'), t('feed.toast.nothingFound', { query: d.query }), 'warn');
         })
         .catch(e => {
           if (!current()) return;
           const d = e.data || {};
-          showNotif(d.title || 'Search Failed', d.hint || e.message, 'error', errorActions && errorActions(d.action));
+          showNotif(d.title || t('feed.toast.searchFailed'), d.hint || e.message, 'error', errorActions && errorActions(d.action));
         })
         .finally(done);
       return;
@@ -201,7 +202,7 @@ export function useFeedPage(props) {
         if (!current()) return;
         // Explained when the backend recognises it; the raw text otherwise
         const d = e.data || {};
-        showNotif(d.title || 'Error', d.hint || e.message, 'error', errorActions && errorActions(d.action));
+        showNotif(d.title || t('common.error'), d.hint || e.message, 'error', errorActions && errorActions(d.action));
       })
       .finally(done);
   }, [url, showNotif, setPlaylistItems, errorActions]);
@@ -246,13 +247,13 @@ export function useFeedPage(props) {
     if (o.audio_format) setAudioFmt(o.audio_format);
     if (o.audio_quality) setAudioQuality(o.audio_quality);
     setToggles(togglesFrom(o));
-    showNotif('Preset Applied', p.name, 'success');
+    showNotif(t('feed.toast.presetApplied'), p.name, 'success');
   };
 
   const persistPresets = (presets) => {
     API.post('/api/config', { download_presets: presets })
       .then(() => setConfig && setConfig(c => ({ ...c, download_presets: presets })))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const savePreset = () => {
@@ -263,7 +264,7 @@ export function useFeedPage(props) {
     persistPresets(presets);
     setSavingPreset(false);
     setPresetName('');
-    showNotif('Preset Saved', name, 'success');
+    showNotif(t('feed.toast.presetSaved'), name, 'success');
   };
 
   const deletePreset = (name) => {
@@ -280,14 +281,14 @@ export function useFeedPage(props) {
             const fname = d.path.split(/[\\/]/).pop();
             const isArchive = r.format === 'archive';
             if (!urls.length) {
-              showNotif('No URLs', fname + ' contains no valid URLs or archive entries', 'error');
+              showNotif(t('feed.toast.noUrls'), t('feed.toast.noUrlsText', { file: fname }), 'error');
               return;
             }
             if (urls.length === 1) {
               setUrl(urls[0]);
               setImportedUrls(null);
               setImportedFileName('');
-              if (isArchive) showNotif('Archive imported', '1 URL from ' + fname, 'success');
+              if (isArchive) showNotif(t('feed.toast.archiveImported'), t('feed.toast.oneUrlFrom', { file: fname }), 'success');
             } else {
               setImportedUrls(urls);
               setImportedFileName(fname);
@@ -295,10 +296,11 @@ export function useFeedPage(props) {
               setPlaylistItems && setPlaylistItems(fakeItems);
               setPlaylistJobId && setPlaylistJobId(null);
               setInfo({ is_playlist: true, is_imported: true, title: fname, playlist_count: urls.length });
-              showNotif('Imported', urls.length + ' URLs from ' + fname + (isArchive ? ' (archive format)' : ''), 'success');
+              showNotif(t('feed.toast.imported'), t('feed.toast.importedText', {
+                count: urls.length, file: fname, archive: isArchive ? t('feed.toast.archiveFormat') : '' }), 'success');
             }
           })
-          .catch(e => showNotif('Error', e.message, 'error'));
+          .catch(e => showNotif(t('common.error'), e.message, 'error'));
       })
       .catch(() => {});
   }, [showNotif, setPlaylistItems]);
@@ -311,7 +313,7 @@ export function useFeedPage(props) {
     setImportedFileName('"' + query + '"');
     setPlaylistItems && setPlaylistItems(items.map((it, n) => ({ ...it, idx: n + 1, selected: true })));
     setPlaylistJobId && setPlaylistJobId(null);
-    setInfo({ is_playlist: true, is_imported: true, title: items.length + ' picked from "' + query + '"',
+    setInfo({ is_playlist: true, is_imported: true, title: t('feed.toast.pickedFrom', { count: items.length, query }),
       playlist_count: items.length, thumbnail: items[0] && items[0].thumbnail });
   }, [searchResults, setPlaylistItems, setPlaylistJobId]);
 
@@ -322,10 +324,10 @@ export function useFeedPage(props) {
       ? importedUrls.filter(u => playlistItems.some(i => i.url === u && i.selected !== false))
       : importedUrls;
     if (!urls.length) {
-      showNotif('Nothing To Download', 'Every imported link was removed', 'warn');
+      showNotif(t('feed.toast.nothing'), t('feed.toast.noLinksLeft'), 'warn');
       return;
     }
-    if (onPlaylistDownload) onPlaylistDownload(urls.length, importedFileName || 'Imported URLs');
+    if (onPlaylistDownload) onPlaylistDownload(urls.length, importedFileName || t('feed.toast.importedList'));
     setSubmitting(true);
     API.post('/api/download', {
       url: urls[0],
@@ -339,7 +341,7 @@ export function useFeedPage(props) {
       scheduled: scheduleLater,
       ...(downloadPath ? { output_dir: downloadPath } : {}),
     }).then(d => { onQueued(d); onListQueued(d); })
-      .catch(e => { showNotif('Error', e.message, 'error'); setSubmitting(false); });
+      .catch(e => { showNotif(t('common.error'), e.message, 'error'); setSubmitting(false); });
   }, [importedUrls, playlistItems, importedFileName, mode, quality, container, audioFmt, audioQuality, toggles, downloadPath, onPlaylistDownload, showNotif, scheduleLater, onQueued, onListQueued]);
 
   // Ref so handleDownload/handleUrlKeyDown can call latest startImportDownload without stale closure
@@ -374,7 +376,7 @@ export function useFeedPage(props) {
       const selected = playlistItems.filter(i => i.selected !== false);
       const whole = Math.max(info.playlist_count || 0, ...playlistItems.map(i => i.idx));
       if (selected.length === 0) {
-        showNotif('Nothing To Download', 'Every item of the playlist was removed', 'warn');
+        showNotif(t('feed.toast.nothing'), t('feed.toast.noItemsLeft'), 'warn');
         setSubmitting(false);
         return;
       }
@@ -398,14 +400,14 @@ export function useFeedPage(props) {
       scheduled: scheduleLater,
       ...extra,
     }).then(d => { onQueued(d); if (info && info.is_playlist) onListQueued(d); })
-      .catch(e => { showNotif('Error', e.message, 'error'); setSubmitting(false); });
+      .catch(e => { showNotif(t('common.error'), e.message, 'error'); setSubmitting(false); });
   }, [url, mode, quality, container, audioFmt, audioQuality, toggles, startTime, endTime, customFmt, downloadPath, playlistItems, info, showNotif, scheduleLater, onQueued, onListQueued, chosenChapters, customFileName]);
 
   // Keep ref in sync with latest startDownload (assigned during render, safe to read in callbacks)
   startDownloadRef.current = startDownload;
 
   const handleCancel = React.useCallback(() => {
-    cancelShownDownload(dlState).catch(e => showNotif('Error', e.message, 'error'));
+    cancelShownDownload(dlState).catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [dlState, showNotif]);
 
   const estimatedBytes = info && !info.is_playlist
