@@ -92,7 +92,7 @@ test('a change of language reaches every listener, and t follows it', () => {
 });
 
 // Pages whose words are all in the dictionaries: no English left in their markup
-const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx'];
+const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx', 'gui/pages/signal.jsx'];
 // What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
 const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
 

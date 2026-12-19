@@ -5,23 +5,24 @@
 
 import { API } from '../lib/api.js';
 import { LIVE_EVENTS_KEEP } from '../lib/constants.js';
+import { t, dateLocale } from '../lib/i18n.js';
 
 export const PRESET_QUERIES = [
-  { label: 'Most downloaded channels', sql: "SELECT uploader, COUNT(*) as downloads, SUM(file_size_bytes) as total_bytes\nFROM downloads\nWHERE status='success' AND uploader IS NOT NULL\nGROUP BY uploader\nORDER BY downloads DESC\nLIMIT 15" },
-  { label: 'Storage by format', sql: "SELECT format, COUNT(*) as count, SUM(file_size_bytes) as total_bytes, AVG(file_size_bytes) as avg_bytes\nFROM downloads\nWHERE status='success'\nGROUP BY format\nORDER BY total_bytes DESC" },
-  { label: 'Downloads this week', sql: "SELECT strftime(timestamp, '%Y-%m-%d') as day, COUNT(*) as downloads\nFROM downloads\nWHERE status='success'\n  AND timestamp >= now() - INTERVAL '7 days'\nGROUP BY day\nORDER BY day DESC" },
-  { label: 'Largest files', sql: "SELECT title, format, quality, file_size_bytes, timestamp\nFROM downloads\nWHERE status='success' AND file_size_bytes IS NOT NULL\nORDER BY file_size_bytes DESC\nLIMIT 10" },
-  { label: 'Failed downloads', sql: "SELECT title, url, error_message, timestamp\nFROM downloads\nWHERE status='error'\nORDER BY timestamp DESC\nLIMIT 20" },
-  { label: 'Downloads by hour', sql: "SELECT EXTRACT(hour FROM timestamp)::INTEGER as hour, COUNT(*) as count\nFROM downloads\nWHERE status='success'\nGROUP BY hour\nORDER BY hour" },
-  { label: 'Platform breakdown', sql: "SELECT platform, COUNT(*) as downloads,\n  ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 1) as pct\nFROM downloads\nWHERE status='success'\nGROUP BY platform\nORDER BY downloads DESC" },
-  { label: 'All downloads', sql: "SELECT id, title, platform, format, quality,\n  file_size_bytes, timestamp, status\nFROM downloads\nORDER BY timestamp DESC\nLIMIT 50" },
-  { label: 'Library folders & linked playlists', sql: "SELECT l.name, l.folder, l.quality, l.mode,\n  l.embed_thumbnail, l.embed_subs, l.sponsorblock,\n  l.last_synced,\n  (SELECT COUNT(*) FROM sync_log sl WHERE sl.library_id = l.id) as total_syncs\nFROM library l\nORDER BY l.last_synced DESC NULLS LAST" },
-  { label: 'Sync history (all runs)', sql: "SELECT l.name as folder, sl.synced_at, sl.new_items,\n  sl.skipped, sl.errors, sl.duration_seconds\nFROM sync_log sl\nJOIN library l ON l.id = sl.library_id\nORDER BY sl.synced_at DESC\nLIMIT 30" },
-  { label: 'Downloads per library folder', sql: "-- An entry's files live in folder/folder_name when it uses a subfolder\nSELECT l.name as library, l.folder,\n  COUNT(d.id) as downloads,\n  SUM(d.file_size_bytes) as total_bytes,\n  MAX(d.timestamp) as last_download\nFROM library l\nLEFT JOIN downloads d\n  ON replace(d.file_path, '\\', '/') LIKE replace(l.folder, '\\', '/')\n     || CASE WHEN l.use_subfolder AND coalesce(l.folder_name, '') <> ''\n             THEN '/' || l.folder_name ELSE '' END || '/%'\n  AND d.status='success'\nGROUP BY l.id, l.name, l.folder\nORDER BY downloads DESC" },
-  { label: 'Duplicates by title', sql: "-- wasted = every copy but the largest\nSELECT title, COUNT(*) as count,\n  SUM(file_size_bytes) - MAX(file_size_bytes) as wasted_bytes\nFROM downloads\nWHERE status='success' AND title IS NOT NULL\nGROUP BY title\nHAVING COUNT(*) > 1\nORDER BY wasted_bytes DESC\nLIMIT 20" },
-  { label: 'Audio vs Video split', sql: "-- format is 'audio' or 'video'; container is the file type\nSELECT format as type, COUNT(*) as count,\n  SUM(file_size_bytes) as total_bytes,\n  string_agg(DISTINCT container, ', ') as containers\nFROM downloads\nWHERE status='success'\nGROUP BY format" },
-  { label: 'Download speed stats', sql: "SELECT\n  DATE_TRUNC('day', timestamp) as day,\n  AVG(download_speed_avg_bps) / 1048576.0 as avg_mbps,\n  MAX(download_speed_avg_bps) / 1048576.0 as peak_mbps,\n  COUNT(*) as count\nFROM downloads\nWHERE status='success' AND download_speed_avg_bps IS NOT NULL\nGROUP BY day\nORDER BY day DESC\nLIMIT 14" },
-  { label: 'Longest downloads (time)', sql: "SELECT title, platform, format, elapsed_seconds,\n  file_size_bytes, timestamp\nFROM downloads\nWHERE status='success' AND elapsed_seconds IS NOT NULL\nORDER BY elapsed_seconds DESC\nLIMIT 10" },
+  { id: 'channels', label: 'Most downloaded channels', sql: "SELECT uploader, COUNT(*) as downloads, SUM(file_size_bytes) as total_bytes\nFROM downloads\nWHERE status='success' AND uploader IS NOT NULL\nGROUP BY uploader\nORDER BY downloads DESC\nLIMIT 15" },
+  { id: 'byFormat', label: 'Storage by format', sql: "SELECT format, COUNT(*) as count, SUM(file_size_bytes) as total_bytes, AVG(file_size_bytes) as avg_bytes\nFROM downloads\nWHERE status='success'\nGROUP BY format\nORDER BY total_bytes DESC" },
+  { id: 'thisWeek', label: 'Downloads this week', sql: "SELECT strftime(timestamp, '%Y-%m-%d') as day, COUNT(*) as downloads\nFROM downloads\nWHERE status='success'\n  AND timestamp >= now() - INTERVAL '7 days'\nGROUP BY day\nORDER BY day DESC" },
+  { id: 'largest', label: 'Largest files', sql: "SELECT title, format, quality, file_size_bytes, timestamp\nFROM downloads\nWHERE status='success' AND file_size_bytes IS NOT NULL\nORDER BY file_size_bytes DESC\nLIMIT 10" },
+  { id: 'failed', label: 'Failed downloads', sql: "SELECT title, url, error_message, timestamp\nFROM downloads\nWHERE status='error'\nORDER BY timestamp DESC\nLIMIT 20" },
+  { id: 'byHour', label: 'Downloads by hour', sql: "SELECT EXTRACT(hour FROM timestamp)::INTEGER as hour, COUNT(*) as count\nFROM downloads\nWHERE status='success'\nGROUP BY hour\nORDER BY hour" },
+  { id: 'platforms', label: 'Platform breakdown', sql: "SELECT platform, COUNT(*) as downloads,\n  ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 1) as pct\nFROM downloads\nWHERE status='success'\nGROUP BY platform\nORDER BY downloads DESC" },
+  { id: 'all', label: 'All downloads', sql: "SELECT id, title, platform, format, quality,\n  file_size_bytes, timestamp, status\nFROM downloads\nORDER BY timestamp DESC\nLIMIT 50" },
+  { id: 'library', label: 'Library folders & linked playlists', sql: "SELECT l.name, l.folder, l.quality, l.mode,\n  l.embed_thumbnail, l.embed_subs, l.sponsorblock,\n  l.last_synced,\n  (SELECT COUNT(*) FROM sync_log sl WHERE sl.library_id = l.id) as total_syncs\nFROM library l\nORDER BY l.last_synced DESC NULLS LAST" },
+  { id: 'syncs', label: 'Sync history (all runs)', sql: "SELECT l.name as folder, sl.synced_at, sl.new_items,\n  sl.skipped, sl.errors, sl.duration_seconds\nFROM sync_log sl\nJOIN library l ON l.id = sl.library_id\nORDER BY sl.synced_at DESC\nLIMIT 30" },
+  { id: 'perFolder', label: 'Downloads per library folder', sql: "-- An entry's files live in folder/folder_name when it uses a subfolder\nSELECT l.name as library, l.folder,\n  COUNT(d.id) as downloads,\n  SUM(d.file_size_bytes) as total_bytes,\n  MAX(d.timestamp) as last_download\nFROM library l\nLEFT JOIN downloads d\n  ON replace(d.file_path, '\\', '/') LIKE replace(l.folder, '\\', '/')\n     || CASE WHEN l.use_subfolder AND coalesce(l.folder_name, '') <> ''\n             THEN '/' || l.folder_name ELSE '' END || '/%'\n  AND d.status='success'\nGROUP BY l.id, l.name, l.folder\nORDER BY downloads DESC" },
+  { id: 'duplicates', label: 'Duplicates by title', sql: "-- wasted = every copy but the largest\nSELECT title, COUNT(*) as count,\n  SUM(file_size_bytes) - MAX(file_size_bytes) as wasted_bytes\nFROM downloads\nWHERE status='success' AND title IS NOT NULL\nGROUP BY title\nHAVING COUNT(*) > 1\nORDER BY wasted_bytes DESC\nLIMIT 20" },
+  { id: 'audioVideo', label: 'Audio vs Video split', sql: "-- format is 'audio' or 'video'; container is the file type\nSELECT format as type, COUNT(*) as count,\n  SUM(file_size_bytes) as total_bytes,\n  string_agg(DISTINCT container, ', ') as containers\nFROM downloads\nWHERE status='success'\nGROUP BY format" },
+  { id: 'speed', label: 'Download speed stats', sql: "SELECT\n  DATE_TRUNC('day', timestamp) as day,\n  AVG(download_speed_avg_bps) / 1048576.0 as avg_mbps,\n  MAX(download_speed_avg_bps) / 1048576.0 as peak_mbps,\n  COUNT(*) as count\nFROM downloads\nWHERE status='success' AND download_speed_avg_bps IS NOT NULL\nGROUP BY day\nORDER BY day DESC\nLIMIT 14" },
+  { id: 'longest', label: 'Longest downloads (time)', sql: "SELECT title, platform, format, elapsed_seconds,\n  file_size_bytes, timestamp\nFROM downloads\nWHERE status='success' AND elapsed_seconds IS NOT NULL\nORDER BY elapsed_seconds DESC\nLIMIT 10" },
 ];
 
 export const SCHEMA_TEXT = `-- downloads
@@ -81,7 +82,7 @@ export function useSignalPage(props) {
         const d = JSON.parse(e.data);
         if (d.status === 'ping') return;
         setLiveEvents(prev => {
-          const entry = { ts: new Date().toLocaleTimeString(), ...d };
+          const entry = { ts: new Date().toLocaleTimeString(dateLocale()), ...d };
           return [entry, ...prev].slice(0, LIVE_EVENTS_KEEP);
         });
       } catch {}
@@ -131,6 +132,8 @@ export function useSignalPage(props) {
     URL.revokeObjectURL(url);
   }, [result]);
 
+  // The presets with their names in the app's language (their SQL is SQL)
+  const presets = PRESET_QUERIES.map(p => ({ ...p, label: t('signal.presets.' + p.id) }));
   // A preset fills the editor; typing makes it the user's own query
   const pickPreset = i => { setActivePreset(i); setSql(PRESET_QUERIES[i].sql); };
   const editSql = text => { setSql(text); setActivePreset(-1); };
@@ -142,7 +145,7 @@ export function useSignalPage(props) {
   return {
     ...props,
     // the SQL terminal
-    presets: PRESET_QUERIES, activePreset, pickPreset, sql, editSql, runQuery, running, result, handleExportResult,
+    presets, activePreset, pickPreset, sql, editSql, runQuery, running, result, handleExportResult,
     // the folding sections
     schemaOpen, setSchemaOpen, schemaText: SCHEMA_TEXT, docsOpen, setDocsOpen, webhooksOpen, setWebhooksOpen,
     eventsOpen, setEventsOpen,

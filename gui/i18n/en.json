@@ -345,5 +345,69 @@
     "minutes": "{count}m ago",
     "hours": "{count}h ago",
     "days": "{count}d ago"
+  },
+  "signal": {
+    "label": "SIGNAL API",
+    "title": "SIGNAL",
+    "titleAccent": "API",
+    "terminal": "LIVE QUERY TERMINAL",
+    "localOnly": "LOCAL DATA LAKE ONLY",
+    "presetsTag": "PRESETS",
+    "quickQueries": "QUICK QUERIES",
+    "presets": {
+      "channels": "Most downloaded channels",
+      "byFormat": "Storage by format",
+      "thisWeek": "Downloads this week",
+      "largest": "Largest files",
+      "failed": "Failed downloads",
+      "byHour": "Downloads by hour",
+      "platforms": "Platform breakdown",
+      "all": "All downloads",
+      "library": "Library folders & linked playlists",
+      "syncs": "Sync history (all runs)",
+      "perFolder": "Downloads per library folder",
+      "duplicates": "Duplicates by title",
+      "audioVideo": "Audio vs Video split",
+      "speed": "Download speed stats",
+      "longest": "Longest downloads (time)"
+    },
+    "sqlLabel": "SQL QUERY (SELECT ONLY)",
+    "execute": "EXECUTE",
+    "executing": "EXECUTING...",
+    "rows": {
+      "one": "{count} row · {ms}ms",
+      "other": "{count} rows · {ms}ms"
+    },
+    "export": "EXPORT RESULT",
+    "empty": "SELECT A PRESET OR WRITE A QUERY",
+    "schema": "SCHEMA REFERENCE",
+    "api": {
+      "title": "API REFERENCE",
+      "intro": "For programs on this computer. Every request sends {header}; make a key, and choose what it may do, in Config → API ACCESS.",
+      "key": "key",
+      "anyKey": "any key",
+      "status": "App and yt-dlp versions, queued and active downloads",
+      "downloads": "Queue a download  {url, mode?, quality?, container?, audio_format?, audio_quality?}",
+      "queue": "The queue: each job's link, label and status",
+      "events": "Progress as server-sent events (text/event-stream)",
+      "where": "Downloads go to the download folder with your Config defaults. Settings, files, history and backups are for MellowDLP's own window only.",
+      "baseUrl": "Base URL:",
+      "copy": "COPY"
+    },
+    "webhooks": {
+      "title": "OUTBOUND WEBHOOKS",
+      "sub": "POST JSON to external URLs on download events",
+      "on": "ON {event}",
+      "complete": "COMPLETE",
+      "error": "ERROR",
+      "save": "SAVE WEBHOOKS",
+      "saving": "SAVING..."
+    },
+    "events": {
+      "title": "LIVE EVENT STREAM",
+      "connected": "● CONNECTED",
+      "clear": "CLEAR",
+      "waiting": "Waiting for events..."
+    }
   }
 }
