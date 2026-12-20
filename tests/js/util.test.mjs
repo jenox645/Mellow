@@ -120,6 +120,9 @@ test('fmtWait says how long until auto-sync tries again', () => {
   assert.equal(fmtWait(3 * 3600 - 1), '3 H');
   assert.equal(fmtWait(26 * 3600), '2 D');
   assert.equal(fmtWait(null), '1 MIN');
+  setLanguage('fr');
+  assert.equal(fmtWait(26 * 3600), '2 J');
+  setLanguage('en');
 });
 
 // The theme helpers touch `document` only when called: stand-ins for the page

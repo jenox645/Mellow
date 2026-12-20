@@ -14,13 +14,16 @@ import { useProgressiveBlocks, useProgressiveList } from '../lib/hooks.js';
 import { useFitInWindow } from '../components/common.jsx';
 import { useMarquee } from '../components/marquee.jsx';
 import { clickSelect } from '../lib/selection.js';
+import { onLanguageChange, t } from '../lib/i18n.js';
 
 export const BYTES_PER_GB = 1024 ** 3;
 const NO_FILES = [];
 
 export const isVideoExt = (ext) => VIDEO_EXTS.includes((ext || '').toLowerCase());
-// A folder card marked `missing` (vault.folder_gone): it was there, it isn't now
-export const MISSING_HINT = "The folder isn't there: is its drive plugged in? Auto-sync and SYNC ALL wait until it's back.";
+// A folder card marked `missing` (vault.folder_gone): it was there, it isn't now. In the current
+// language: every theme's view imports it, and an imported `let` follows each change of it
+export let MISSING_HINT = t('vault.card.missingHint');
+onLanguageChange(() => { MISSING_HINT = t('vault.card.missingHint'); });
 // In-app preview: streams through /api/vault/stream (Range-aware, seekable)
 export const mediaStreamUrl = (path) => '/api/vault/stream?path=' + encodeURIComponent(path);
 
@@ -77,25 +80,25 @@ export function useVaultPage(props) {
   const handleSetBudget = React.useCallback((folderPath, gb) => {
     const bytes = gb ? Math.round(parseFloat(gb) * BYTES_PER_GB) : null;
     if (gb && (!Number.isFinite(parseFloat(gb)) || parseFloat(gb) <= 0)) {
-      showNotif('Invalid budget', 'Enter a size in GB (e.g. 25)', 'error');
+      showNotif(t('vault.toast.invalidBudget'), t('vault.toast.invalidBudgetText'), 'error');
       return;
     }
     API.post('/api/vault/budget', { path: folderPath, budget_bytes: bytes })
       .then(d => {
         setConfig && setConfig(c => ({ ...c, vault_budgets: d.budgets }));
         const folderName = folderPath.split(/[\\/]/).pop();
-        showNotif(bytes ? 'Budget Set' : 'Budget Cleared',
-          bytes ? fmtBytes(bytes) + ' for ' + folderName : folderName, 'success');
+        showNotif(bytes ? t('vault.toast.budgetSet') : t('vault.toast.budgetCleared'),
+          bytes ? t('vault.toast.budgetFor', { size: fmtBytes(bytes), folder: folderName }) : folderName, 'success');
         setCleanupData(null);
       })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [setConfig, showNotif]);
 
   const loadCleanupCandidates = React.useCallback((folderPath) => {
     setCleanupData('loading');
     API.get('/api/vault/cleanup-candidates?path=' + encodeURIComponent(folderPath))
       .then(setCleanupData)
-      .catch(e => { showNotif('Error', e.message, 'error'); setCleanupData(null); });
+      .catch(e => { showNotif(t('common.error'), e.message, 'error'); setCleanupData(null); });
   }, [showNotif]);
 
   const refreshLibraryEntries = React.useCallback(() => {
@@ -183,7 +186,7 @@ export function useVaultPage(props) {
   // made before playlists were linked to folders.
   const handleSync = React.useCallback(() => {
     if (!selectedFolder) return;
-    if (isDownloading) showNotif('Note', 'Sync will queue after current download', 'info');
+    if (isDownloading) showNotif(t('vault.toast.note'), t('vault.toast.syncAfter'), 'info');
     setSyncingId(selectedFolder);
     const label = libEntry ? libEntry.name : selectedFolder.split(/[\\/]/).pop();
     API.post('/api/vault/sync', { path: selectedFolder })
@@ -191,8 +194,8 @@ export function useVaultPage(props) {
         if (!libEntry || e.status !== 400) throw e;
         return API.post('/api/library/' + libEntry.id + '/sync', { mode: libEntry.sync_mode || 'add' });
       })
-      .then(() => showNotif('Sync started', label))
-      .catch(e => showNotif('Error', e.message, 'error'))
+      .then(() => showNotif(t('vault.toast.syncStarted'), label))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setSyncingId(null));
   }, [selectedFolder, libEntry, isDownloading, showNotif]);
 
@@ -212,12 +215,13 @@ export function useVaultPage(props) {
     API.post('/api/vault/retag', { path: selectedFolder })
       .then(r => {
         setRetagOpen(false);
-        const numbered = r.numbered ? `, numbered in playlist order (${r.numbered})` : '';
-        showNotif('Tags Updated', `${r.tagged} file${r.tagged === 1 ? '' : 's'} tagged as the album "${r.album}"${numbered}`
-          + (r.unchanged ? ` · ${r.unchanged} already right` : '') + (r.failed ? ` · ${r.failed} couldn't be written` : ''),
+        const numbered = r.numbered ? t('vault.toast.numbered', { count: r.numbered }) : '';
+        showNotif(t('vault.toast.tagsUpdated'), t('vault.toast.tagged', { count: r.tagged, album: r.album }) + numbered
+          + (r.unchanged ? t('vault.toast.unchanged', { count: r.unchanged }) : '')
+          + (r.failed ? t('vault.toast.notWritten', { count: r.failed }) : ''),
           r.failed ? 'warn' : 'success');
       })
-      .catch(e => showNotif('Re-tag Failed', e.message, 'error'))
+      .catch(e => showNotif(t('vault.toast.retagFailed'), e.message, 'error'))
       .finally(() => setRetagging(false));
   }, [selectedFolder, showNotif]);
 
@@ -233,7 +237,7 @@ export function useVaultPage(props) {
 
   const handleRandomize = React.useCallback(() => {
     // The folder listing holds media files only
-    if (!files.length) { showNotif('No media', 'No media files in this folder', 'error'); return; }
+    if (!files.length) { showNotif(t('vault.toast.noMedia'), t('vault.toast.noMediaText'), 'error'); return; }
     // Fisher–Yates: sort() with a random comparator favours some orders
     const shuffled = [...files];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -287,8 +291,8 @@ export function useVaultPage(props) {
     const paths = shownFiles.map(f => f.path);
     if (!paths.length) return;
     API.post('/api/vault/play-files', { paths })
-      .then(() => showNotif('Playing', paths.length + ' files opened in player', 'success'))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => showNotif(t('vault.toast.playing'), t('vault.toast.playingText', { count: paths.length }), 'success'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [shownFiles, showNotif]);
 
   const handlePlayRandom = React.useCallback(() => {
@@ -297,16 +301,16 @@ export function useVaultPage(props) {
     const paths = [...new Set([...randPaths, ...manualPaths])];
     if (!paths.length) return;
     API.post('/api/vault/play-files', { paths })
-      .then(() => showNotif('Playing', paths.length + ' files opened in player', 'success'))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => showNotif(t('vault.toast.playing'), t('vault.toast.playingText', { count: paths.length }), 'success'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [randomizedFiles, selectedFiles, files, showNotif]);
 
   const handlePlaySelected = React.useCallback(() => {
     if (!selectedFiles.size) return;
     const paths = files.filter(f => selectedFiles.has(f.path)).map(f => f.path);
     API.post('/api/vault/play-files', { paths })
-      .then(() => showNotif('Playing', paths.length + ' files opened in player', 'success'))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => showNotif(t('vault.toast.playing'), t('vault.toast.playingText', { count: paths.length }), 'success'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [selectedFiles, files, showNotif]);
 
   const handleDeleteSelected = React.useCallback(() => {
@@ -317,8 +321,8 @@ export function useVaultPage(props) {
         const deleted = new Set(results.filter(Boolean));
         setFiles(f => f.filter(x => !deleted.has(x.path)));
         const failed = paths.length - deleted.size;
-        if (deleted.size) showNotif('Deleted', deleted.size + ' file(s)');
-        if (failed) showNotif('Not Deleted', failed + ' file(s) could not be deleted (in use or read-only?)', 'error');
+        if (deleted.size) showNotif(t('vault.toast.deleted'), t('vault.toast.deletedCount', { count: deleted.size }));
+        if (failed) showNotif(t('vault.toast.notDeleted'), t('vault.toast.notDeletedText', { count: failed }), 'error');
         setSelectedFiles(new Set());
         setSelectionMode(false);
         setDeleteManyConfirm(false);
@@ -343,9 +347,9 @@ export function useVaultPage(props) {
     API.del('/api/vault/file', { path: deleteConfirm.path })
       .then(() => {
         setFiles(f => f.filter(x => x.path !== deleteConfirm.path));
-        showNotif('Deleted', deleteConfirm.name);
+        showNotif(t('vault.toast.deleted'), deleteConfirm.name);
       })
-      .catch(e => showNotif('Error', e.message, 'error'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setDeleteConfirm(null));
   }, [deleteConfirm, showNotif]);
 
@@ -358,13 +362,13 @@ export function useVaultPage(props) {
   const handleVaultRemove = React.useCallback((folder) => {
     API.post('/api/vault/remove', { path: folder.path })
       .then(() => {
-        showNotif('Removed', folder.name);
+        showNotif(t('vault.toast.removed'), folder.name);
         if (selectedFolder === folder.path) setSelectedFolder(null);
         setFolderMosaics(prev => { const next = { ...prev }; delete next[folder.path]; return next; });
         onRefreshVault && onRefreshVault();
         refreshLibraryEntries();
       })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
     setCardMenuData(null);
   }, [showNotif, onRefreshVault, selectedFolder, setSelectedFolder, refreshLibraryEntries]);
 
@@ -375,7 +379,7 @@ export function useVaultPage(props) {
         onRefreshVault && onRefreshVault();
         refreshLibraryEntries();
       })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
     setRenameModal(null);
   }, [showNotif, onRefreshVault, refreshLibraryEntries]);
 
@@ -393,14 +397,14 @@ export function useVaultPage(props) {
     setMoveModal(m => ({ ...m, moving: true }));
     API.post('/api/vault/move', { path: folder.path, into })
       .then(d => {
-        showNotif('Folder Moved', folder.name + ' → ' + d.path, 'success');
+        showNotif(t('vault.toast.moved'), folder.name + ' → ' + d.path, 'success');
         setFolderMosaics(prev => { const next = { ...prev }; delete next[folder.path]; return next; });
         if (selectedFolder === folder.path) setSelectedFolder(d.path);
         onRefreshVault && onRefreshVault();
         refreshLibraryEntries();
         setMoveModal(null);
       })
-      .catch(e => { showNotif('Not Moved', e.message, 'error'); setMoveModal(m => m && { ...m, moving: false }); });
+      .catch(e => { showNotif(t('vault.toast.notMoved'), e.message, 'error'); setMoveModal(m => m && { ...m, moving: false }); });
   }, [moveModal, showNotif, selectedFolder, setSelectedFolder, onRefreshVault, refreshLibraryEntries]);
 
 
@@ -415,10 +419,10 @@ export function useVaultPage(props) {
     setWatchArchivePrompt(null);
     API.post('/api/vault/watch', { path: folderPath, create_archive: createArchive })
       .then(() => {
-        showNotif('Watch Folder Added', folderPath.split(/[\\/]/).pop() + (createArchive ? ' · mellow_archive.txt created' : ''), 'success');
+        showNotif(t('vault.toast.watchAdded'), folderPath.split(/[\\/]/).pop() + (createArchive ? t('vault.toast.archiveCreated') : ''), 'success');
         onRefreshVault && onRefreshVault();
       })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [showNotif, onRefreshVault]);
 
   const handleDragOver = (e) => { e.preventDefault(); e.stopPropagation(); setDragOver(true); };
@@ -473,12 +477,12 @@ export function useVaultPage(props) {
       .then(d => {
         // A folder whose drive is unplugged waits until it's back (vault.folder_gone)
         const missing = (d.missing || []).length;
-        if (!missing) showNotif('Sync All Queued', d.count + ' folder(s) queued', 'success');
-        else showNotif(d.count ? 'Sync All Queued' : 'Nothing Synced',
-          (d.count ? d.count + ' folder(s) queued. ' : '') + missing + ' not found: is the drive plugged in?',
+        if (!missing) showNotif(t('vault.toast.syncAllQueued'), t('vault.toast.foldersQueued', { count: d.count }), 'success');
+        else showNotif(d.count ? t('vault.toast.syncAllQueued') : t('vault.toast.nothingSynced'),
+          (d.count ? t('vault.toast.foldersQueuedThen', { count: d.count }) : '') + t('vault.toast.notFound', { count: missing }),
           d.count ? 'info' : 'error');
       })
-      .catch(e => showNotif('Sync Error', e.message, 'error'));
+      .catch(e => showNotif(t('vault.toast.syncError'), e.message, 'error'));
   }, [showNotif]);
 
   // Stats & Budget of a folder card: the dialog opens, its numbers follow
@@ -494,21 +498,21 @@ export function useVaultPage(props) {
   const generateArchive = React.useCallback((f) => {
     setCardMenuData(null);
     API.post('/api/vault/archive-generate', { path: f.path })
-      .then(d => showNotif('Archive Ready', d.migrated ? 'Migrated old archive → mellow_archive.txt' : 'mellow_archive.txt ready in ' + f.name, 'success'))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(d => showNotif(t('vault.toast.archiveReady'), d.migrated ? t('vault.toast.archiveMigrated') : t('vault.toast.archiveIn', { folder: f.name }), 'success'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [showNotif]);
 
   // One of the cleanup candidates (oldest files of a folder over its budget)
   const deleteCleanupCandidate = React.useCallback((f) => {
     API.del('/api/vault/file', { path: f.path })
-      .then(() => { showNotif('Deleted', f.name); loadCleanupCandidates(folderStatsModal.path); onRefreshVault && onRefreshVault(); })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => { showNotif(t('vault.toast.deleted'), f.name); loadCleanupCandidates(folderStatsModal.path); onRefreshVault && onRefreshVault(); })
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [showNotif, loadCleanupCandidates, folderStatsModal, onRefreshVault]);
 
   // A failed item of the last sync, into this folder in the format it syncs with
   const retrySyncItem = React.useCallback((url) => API.post('/api/vault/retry-item', { path: selectedFolder, url })
-    .then(() => showNotif('Re-queued', url))
-    .catch(e => showNotif('Error', e.message, 'error')), [selectedFolder, showNotif]);
+    .then(() => showNotif(t('vault.toast.requeued'), url))
+    .catch(e => showNotif(t('common.error'), e.message, 'error')), [selectedFolder, showNotif]);
 
   return {
     ...props,

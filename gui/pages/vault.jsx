@@ -4,6 +4,7 @@
 'use strict';
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../lib/util.js';
+import { language, t, tp } from '../lib/i18n.js';
 import { Ico } from '../components/icons.jsx';
 import { ListBlock, Modal, Mascot } from '../components/common.jsx';
 import { MediaMark } from '../components/media-mark.jsx';
@@ -22,8 +23,8 @@ function MediaPreviewModal({ file, onClose }) {
   const src = mediaStreamUrl(file.path);
   const isVideo = isVideoExt(file.ext);
   return (
-    <Modal title={'PREVIEW — ' + file.name.toUpperCase().slice(0, 40)} onClose={onClose} footer={
-      <button className="btn btn-secondary btn-sm" onClick={onClose}>CLOSE</button>
+    <Modal title={t('vault.file.previewTitle', { name: file.name.toUpperCase().slice(0, 40) })} onClose={onClose} footer={
+      <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.close')}</button>
     }>
       {isVideo ? (
         <video src={src} controls autoPlay style={{ width: '100%', maxHeight: 380, background: 'var(--media-bg)' }} />
@@ -40,22 +41,24 @@ export function SyncReport({ report, onRetry }) {
   const [open, setOpen] = React.useState(false);
   const added = report.added || [], failed = report.failed || [], filtered = report.filtered || [];
   const parts = [
-    added.length + ' new',
-    (report.archived || 0) + ' already there',
-    filtered.length ? filtered.length + ' skipped (Shorts / live)' : null,
-    failed.length ? failed.length + ' failed' : null,
+    t('vault.report.new', { count: added.length }),
+    t('vault.report.already', { count: report.archived || 0 }),
+    filtered.length ? t('vault.report.skipped', { count: filtered.length }) : null,
+    failed.length ? t('vault.report.failed', { count: failed.length }) : null,
   ].filter(Boolean);
+  const status = report.status || '';
+  const statusName = ['complete', 'error', 'failed', 'cancelled'].includes(status) ? t('vault.report.status.' + status) : status.toUpperCase();
   const mono = { fontFamily: 'var(--font-mono)', fontSize: 10.5 };
   const statusColor = report.status === 'complete' ? 'var(--success)' : report.status === 'failed' ? 'var(--danger)' : 'var(--t3)';
   return (
     <div style={{ padding: '8px 14px', borderTop: '1px solid var(--border)', ...mono }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'var(--t2)' }}>
-        <span style={{ color: statusColor }}>{(report.status || '').toUpperCase()}</span>
+        <span style={{ color: statusColor }}>{statusName}</span>
         <span>{parts.join(' · ')}</span>
         <span style={{ color: 'var(--t4)' }}>{timeAgo(report.finished_at)}</span>
         {(added.length || failed.length || filtered.length || report.error) ? (
           <span style={{ marginLeft: 'auto', cursor: 'pointer', color: 'var(--accent)' }} onClick={() => setOpen(o => !o)}>
-            {open ? 'HIDE' : 'DETAILS'}
+            {open ? t('vault.report.hide') : t('vault.report.details')}
           </span>
         ) : null}
       </div>
@@ -64,19 +67,19 @@ export function SyncReport({ report, onRetry }) {
           {report.error && <div style={{ color: 'var(--danger)' }}>{report.error}</div>}
           {failed.map((f, i) => (
             <div key={'f' + i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ color: 'var(--danger)', minWidth: 52 }}>FAILED</span>
+              <span style={{ color: 'var(--danger)', minWidth: 52 }}>{t('vault.report.failedTag')}</span>
               <span style={{ flex: 1, minWidth: 0, color: 'var(--t2)' }} title={f.message}>
                 {f.title ? <span style={{ color: 'var(--t1)' }}>{f.title} — {f.hint} </span> : null}
                 <span style={{ color: f.title ? 'var(--t4)' : undefined }}>{f.message}</span>
               </span>
-              {f.url && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 7px', fontSize: 9.5 }} onClick={() => onRetry(f.url)}>↻ RETRY</button>}
+              {f.url && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 7px', fontSize: 9.5 }} onClick={() => onRetry(f.url)}>{t('vault.report.retry')}</button>}
             </div>
           ))}
-          {added.map((t, i) => (
-            <div key={'a' + i}><span style={{ color: 'var(--success)', display: 'inline-block', minWidth: 60 }}>NEW</span>{t}</div>
+          {added.map((title, i) => (
+            <div key={'a' + i}><span style={{ color: 'var(--success)', display: 'inline-block', minWidth: 60 }}>{t('vault.report.newTag')}</span>{title}</div>
           ))}
-          {filtered.map((t, i) => (
-            <div key={'s' + i}><span style={{ color: 'var(--warn)', display: 'inline-block', minWidth: 60 }}>SKIPPED</span>{t}</div>
+          {filtered.map((title, i) => (
+            <div key={'s' + i}><span style={{ color: 'var(--warn)', display: 'inline-block', minWidth: 60 }}>{t('vault.report.skippedTag')}</span>{title}</div>
           ))}
         </div>
       )}
@@ -113,36 +116,36 @@ export function ClassicVaultView(v) {
       >
         <div className="vhead">
           <div>
-            <div className="vlabel">メディアボールト / MEDIA VAULT</div>
-            <div className="vtitle">VAULT <span className="c">BROWSER</span></div>
+            <div className="vlabel">{'メディアボールト / ' + t('vault.label')}</div>
+            <div className="vtitle">{t('vault.title') + ' '}<span className="c">{t('vault.browser')}</span></div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div className="pills" style={{ marginBottom: 0 }}>
               {['sm','md','lg'].map(s => (
                 <div key={s} className={'pill' + (gridScale === s ? ' active' : '')}
                   onClick={() => setScale(s)}>
-                  {s.toUpperCase()}
+                  {t('vault.scale.' + s)}
                 </div>
               ))}
             </div>
-            <button className="btn btn-secondary btn-sm" onClick={refreshAll} title="Refresh vault">↻ REFRESH</button>
+            <button className="btn btn-secondary btn-sm" onClick={refreshAll} title={t('vault.root.refreshHint')}>{t('vault.root.refresh')}</button>
             {vaultFolders.some(f => f.playlist_count > 0) && (
-              <button className="btn btn-secondary btn-sm" title="Sync all folders with linked playlists"
-                onClick={syncAll} data-tour="vault-sync-all">↻ SYNC ALL</button>
+              <button className="btn btn-secondary btn-sm" title={t('vault.root.syncAllHint')}
+                onClick={syncAll} data-tour="vault-sync-all">{t('vault.root.syncAll')}</button>
             )}
-            <button className="btn btn-secondary btn-sm" data-tour="vault-dupes" onClick={() => setDupModal(true)} title="Find duplicate files across folders">⧉ FIND DUPES</button>
+            <button className="btn btn-secondary btn-sm" data-tour="vault-dupes" onClick={() => setDupModal(true)} title={t('vault.root.dupesHint')}>{t('vault.root.dupes')}</button>
             <button className="btn btn-secondary btn-sm" data-tour="vault-watch" onClick={handleWatchFolder}>
-              <Ico name="folder" /> WATCH FOLDER
+              <Ico name="folder" />{' ' + t('vault.root.watch')}
             </button>
-            <button className="btn btn-primary btn-sm" data-tour="vault-add" onClick={onAddVault}>ADD PLAYLIST</button>
+            <button className="btn btn-primary btn-sm" data-tour="vault-add" onClick={onAddVault}>{t('vault.root.addPlaylist')}</button>
           </div>
         </div>
 
         {vaultFolders.length === 0 ? (
           <div className="empty-state" data-tour="vault-folders">
             <Mascot src={MASCOT_COMFY_SAFE || MASCOT_CHILLING} className="empty-mascot" wrapClass="empty-mascot-wrap" />
-            <div className="empty-title">VAULT EMPTY</div>
-            <div className="empty-sub" onClick={onAddVault}>Add a playlist or watch folder to get started</div>
+            <div className="empty-title">{t('vault.root.empty')}</div>
+            <div className="empty-sub" onClick={onAddVault}>{t('vault.root.emptySub')}</div>
           </div>
         ) : (
           <div className="vault-folder-grid" data-tour="vault-folders" style={{ '--vault-card-width': gridScale === 'sm' ? '160px' : gridScale === 'lg' ? '280px' : '200px' }}>
@@ -186,34 +189,34 @@ export function ClassicVaultView(v) {
 
                   {/* Quick sync button — only shows when folder has a linked playlist */}
                   {(folder.playlist_count > 0 || folder.library_id) && (
-                    <div className="vfc-sync-btn" title="Sync" onClick={e => { e.stopPropagation(); setSyncModal(folder); }}>↻</div>
+                    <div className="vfc-sync-btn" title={t('vault.card.sync')} onClick={e => { e.stopPropagation(); setSyncModal(folder); }}>↻</div>
                   )}
 
-                  {folder.watched && <span className="vfc-watched-badge">WATCHED</span>}
+                  {folder.watched && <span className="vfc-watched-badge">{t('vault.card.watched')}</span>}
                   {budgets[folder.path] && folder.size_bytes > budgets[folder.path] && (
-                    <span className="vfc-watched-badge" style={{ background: 'var(--danger)', top: 6, left: 6, right: 'auto' }} title={'Over the ' + fmtBytes(budgets[folder.path]) + ' budget'}>
-                      OVER BUDGET
+                    <span className="vfc-watched-badge" style={{ background: 'var(--danger)', top: 6, left: 6, right: 'auto' }} title={t('vault.card.overBudgetHint', { budget: fmtBytes(budgets[folder.path]) })}>
+                      {t('vault.card.overBudget')}
                     </span>
                   )}
                   <div className="vfc-bottom">
                     <div className="vfc-name">{folder.name}</div>
                     <div className="vfc-meta-text">
-                      {folder.item_count || 0} MEDIA · {fmtBytes(folder.size_bytes)}
+                      {tp('vault.card.media', { count: folder.item_count || 0, size: fmtBytes(folder.size_bytes) })}
                       {budgets[folder.path] ? ' / ' + fmtBytes(budgets[folder.path]) : ''}
                     </div>
                     {folder.library_name && (
                       <div className="vfc-lib-tag"><Ico name="sync" size={9} />{folder.library_name}</div>
                     )}
                     {folder.last_synced && (
-                      <div className="vfc-synced">SYNCED {timeAgo(folder.last_synced)}</div>
+                      <div className="vfc-synced">{tp('vault.card.synced', { when: timeAgo(folder.last_synced) })}</div>
                     )}
                     {folder.missing && (
-                      <div className="vfc-sync-failed" title={MISSING_HINT}>⚠ NOT FOUND</div>
+                      <div className="vfc-sync-failed" title={MISSING_HINT}>{t('vault.card.missing')}</div>
                     )}
                     {folder.sync_failures > 0 && (
-                      <div className="vfc-sync-failed" title="Open the folder to see the last sync's report">
-                        ⚠ {folder.sync_failures > 1 ? 'LAST ' + folder.sync_failures + ' SYNCS FAILED' : 'LAST SYNC FAILED'}
-                        {folder.sync_retry_in > 0 ? ' · RETRY IN ' + fmtWait(folder.sync_retry_in) : ''}
+                      <div className="vfc-sync-failed" title={t('vault.card.failuresHint')}>
+                        ⚠ {t('vault.card.failures', { count: folder.sync_failures })}
+                        {folder.sync_retry_in > 0 ? t('vault.card.retryIn', { wait: fmtWait(folder.sync_retry_in) }) : ''}
                       </div>
                     )}
                   </div>
@@ -254,7 +257,7 @@ export function ClassicVaultView(v) {
     </div>
   );
   // Everything a file card reads: a block of cards is drawn again only when one changes
-  const cardDeps = [selectedFiles, randomizedFiles, fileThumbs, showChecks, selectionMode, shownFiles, vaultScale];
+  const cardDeps = [selectedFiles, randomizedFiles, fileThumbs, showChecks, selectionMode, shownFiles, vaultScale, language()];
   const fileMenu = (file) => (
     <div className="lib-menu" onClick={(e) => {
       e.stopPropagation();
@@ -275,47 +278,47 @@ export function ClassicVaultView(v) {
     >
       <div className="vhead">
         <div>
-          <div className="vlabel">メディアボールト / MEDIA VAULT</div>
-          <div className="vtitle">VAULT <span className="c">{folderName.toUpperCase().slice(0, 16)}</span></div>
+          <div className="vlabel">{'メディアボールト / ' + t('vault.label')}</div>
+          <div className="vtitle">{t('vault.title') + ' '}<span className="c">{folderName.toUpperCase().slice(0, 16)}</span></div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div className="pills" style={{ marginBottom: 0 }} data-tour="vault-view">
             {['list','sm','md','lg'].map(s => (
               <div key={s} className={'pill' + (vaultScale === s ? ' active' : '')}
-                title={s === 'list' ? 'One line per file: name, type, size, date' : 'Cards, ' + { sm: 'small', md: 'medium', lg: 'large' }[s]}
+                title={s === 'list' ? t('vault.scale.listHint') : t('vault.scale.cardsHint', { size: t('vault.scale.' + { sm: 'small', md: 'medium', lg: 'large' }[s]) })}
                 onClick={() => setScale(s)}>
-                {s === 'list' ? '☰ LIST' : s.toUpperCase()}
+                {t('vault.scale.' + s)}
               </div>
             ))}
           </div>
           {canSync && (
             <button className="btn btn-amber btn-sm" data-tour="vault-sync" onClick={handleSync} disabled={!!syncingId}>
-              {syncingId ? 'SYNCING...' : (<><Ico name="sync" /> SYNC NOW</>)}
+              {syncingId ? t('vault.folder.syncing') : (<><Ico name="sync" />{' ' + t('vault.folder.syncNow')}</>)}
             </button>
           )}
           {canSync && selectedFolderMeta && (
-            <button className="btn btn-secondary btn-sm" title="Sync options / selective playlist sync" data-tour="vault-sync-options"
-              onClick={() => setSyncModal(selectedFolderMeta)}>SYNC OPTIONS</button>
+            <button className="btn btn-secondary btn-sm" title={t('vault.folder.syncOptionsHint')} data-tour="vault-sync-options"
+              onClick={() => setSyncModal(selectedFolderMeta)}>{t('vault.folder.syncOptions')}</button>
           )}
           {taggableCount > 0 && (
             <button className="btn btn-secondary btn-sm" data-tour="vault-retag" onClick={() => setRetagOpen(true)}
-              title="Album, track numbers and artists for the songs in this folder">♪ RE-TAG</button>
+              title={t('vault.folder.retagHint')}>{t('vault.folder.retag')}</button>
           )}
-          <button className="btn btn-secondary btn-sm" onClick={() => loadFolder(selectedFolder)}>↻ REFRESH</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => loadFolder(selectedFolder)}>{t('vault.folder.refresh')}</button>
           <button className="btn btn-secondary btn-sm" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>
-            OPEN IN EXPLORER
+            {t('vault.folder.open')}
           </button>
           <button className="btn btn-secondary btn-sm" data-tour="vault-move"
-            title="Move this folder somewhere else; its playlists, sync settings and history follow"
+            title={t('vault.folder.moveHint')}
             onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>
-            ⇄ MOVE
+            {t('vault.folder.move')}
           </button>
         </div>
       </div>
 
       {/* BREADCRUMB */}
       <div className="vault-breadcrumb" data-tour="vault-back">
-        <span className="vbc-root" onClick={() => setSelectedFolder(null)}>VAULT ROOT</span>
+        <span className="vbc-root" onClick={() => setSelectedFolder(null)}>{t('vault.folder.root')}</span>
         <span className="vbc-sep">›</span>
         <span className="vbc-current">{folderName.toUpperCase()}</span>
       </div>
@@ -323,10 +326,10 @@ export function ClassicVaultView(v) {
       {(libEntry || canSync || syncReport) && (
         <div className="panel" style={{ marginBottom: 16 }} data-tour="vault-report">
           <div className="ph">
-            <span className="ptag cyan">SYNCED</span>
+            <span className="ptag cyan">{t('vault.folder.syncedTag')}</span>
             <span className="ptitle">{libEntry ? libEntry.name : folderName}</span>
             <span className="psub">
-              {lastSynced ? 'Last sync: ' + timeAgo(lastSynced) : 'Never synced'}
+              {lastSynced ? t('vault.folder.lastSync', { when: timeAgo(lastSynced) }) : t('vault.folder.neverSynced')}
             </span>
           </div>
           {syncReport && <SyncReport report={syncReport} onRetry={retrySyncItem} />}
@@ -342,25 +345,25 @@ export function ClassicVaultView(v) {
               <span className="vault-lib-search-icon"><Ico name="signal" size={12} /></span>
               <input
                 className="vault-lib-search"
-                placeholder="SEARCH IN LIBRARY — ライブラリを検索"
+                placeholder={t('vault.folder.search') + ' — ライブラリを検索'}
                 value={vaultSearch}
                 onChange={e => setVaultSearch(e.target.value)}
               />
             </div>
             <select className="vault-lib-sort" value={vaultSort} onChange={e => setVaultSort(e.target.value)}>
-              <option value="name">SORT BY: NAME</option>
-              <option value="size">SORT BY: SIZE</option>
-              <option value="date">SORT BY: DATE</option>
+              <option value="name">{t('vault.folder.sortName')}</option>
+              <option value="size">{t('vault.folder.sortSize')}</option>
+              <option value="date">{t('vault.folder.sortDate')}</option>
             </select>
           </div>
-          <div className="vault-lib-count">TOTAL: <span>{shownFiles.length} ITEMS</span></div>
+          <div className="vault-lib-count">{t('vault.folder.total')}<span>{tp('vault.folder.items', { count: shownFiles.length })}</span></div>
           <div className="randomizer-bar" data-tour="vault-random">
-            <span className="opts-label">RANDOMIZE</span>
+            <span className="opts-label">{t('vault.folder.randomize')}</span>
             <div className="rand-stepper">
               <button className="rand-step-btn" onClick={() => setRandomizerCount(c => Math.max(1, (Number(c) || 1) - 1))}>−</button>
               {/* Type a number too: stepping to 150 one click at a time was no fun */}
               <input className="rand-step-val" type="number" inputMode="numeric" min={1} max={Math.max(1, files.length)}
-                aria-label="How many files to pick" value={randomizerCount}
+                aria-label={t('vault.folder.howMany')} value={randomizerCount}
                 onFocus={e => e.target.select()}
                 onChange={e => setRandomizerCount(e.target.value === '' ? ''
                   : Math.max(1, Math.min(Math.max(1, files.length), parseInt(e.target.value, 10) || 1)))}
@@ -368,18 +371,18 @@ export function ClassicVaultView(v) {
                 onKeyDown={e => { if (e.key === 'Enter') handleRandomize(); }} />
               <button className="rand-step-btn" onClick={() => setRandomizerCount(c => Math.min(files.length || 99, (Number(c) || 0) + 1))}>+</button>
             </div>
-            <button className="btn btn-secondary btn-sm" onClick={handleRandomize}>PICK</button>
+            <button className="btn btn-secondary btn-sm" onClick={handleRandomize}>{t('vault.folder.pick')}</button>
             <button className="btn btn-primary btn-sm" data-tour="vault-play-all" onClick={handlePlayAll}
-              disabled={!shownFiles.length} title="Play every file shown here, in this order">
-              ▶ PLAY ALL ({shownFiles.length})
+              disabled={!shownFiles.length} title={t('vault.folder.playAllHint')}>
+              {tp('vault.folder.playAll', { count: shownFiles.length })}
             </button>
             {randomizedFiles && (
               <>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--accent)' }}>
-                  {new Set([...randomizedFiles.map(f => f.path), ...selectedFiles]).size} selected
+                  {tp('vault.folder.picked', { count: new Set([...randomizedFiles.map(f => f.path), ...selectedFiles]).size })}
                 </span>
                 <button className="btn btn-primary btn-sm" onClick={handlePlayRandom}>
-                  ▶ PLAY ({new Set([...randomizedFiles.map(f => f.path), ...selectedFiles]).size})
+                  {tp('vault.folder.play', { count: new Set([...randomizedFiles.map(f => f.path), ...selectedFiles]).size })}
                 </button>
                 <button className="btn btn-secondary btn-sm" onClick={() => { setRandomizedFiles(null); setSelectedFiles(new Set()); setSelectionMode(false); }}>✕</button>
               </>
@@ -388,18 +391,18 @@ export function ClassicVaultView(v) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingBottom: 4 }}>
             <button className={'btn btn-sm ' + (selectionMode ? 'btn-primary' : 'btn-secondary')} data-tour="vault-select"
               onClick={() => { setSelectionMode(s => !s); setSelectedFiles(new Set()); }}>
-              {selectionMode ? 'EXIT SELECT' : 'SELECT'}
+              {selectionMode ? t('vault.folder.exitSelect') : t('vault.folder.select')}
             </button>
             {selectedFiles.size > 0 ? (
               <>
-                <span className="vault-sel-count">{selectedFiles.size} SELECTED</span>
-                <button className="btn btn-secondary btn-sm" onClick={() => setSelectedFiles(new Set(shownFiles.map(f => f.path)))}>ALL</button>
-                <button className="btn btn-secondary btn-sm" onClick={() => setSelectedFiles(new Set())}>NONE</button>
-                <button className="btn btn-primary btn-sm" onClick={handlePlaySelected}>▶ PLAY ({selectedFiles.size})</button>
-                <button className="btn btn-danger btn-sm" onClick={() => setDeleteManyConfirm(true)}>DELETE ({selectedFiles.size})</button>
+                <span className="vault-sel-count">{tp('vault.folder.selectedCount', { count: selectedFiles.size })}</span>
+                <button className="btn btn-secondary btn-sm" onClick={() => setSelectedFiles(new Set(shownFiles.map(f => f.path)))}>{t('vault.folder.all')}</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => setSelectedFiles(new Set())}>{t('vault.folder.none')}</button>
+                <button className="btn btn-primary btn-sm" onClick={handlePlaySelected}>{tp('vault.folder.play', { count: selectedFiles.size })}</button>
+                <button className="btn btn-danger btn-sm" onClick={() => setDeleteManyConfirm(true)}>{tp('vault.folder.delete', { count: selectedFiles.size })}</button>
               </>
             ) : (
-              <span className="vault-sel-hint">or drag over files · Ctrl+click · Shift+click a range</span>
+              <span className="vault-sel-hint">{t('vault.folder.selectHint')}</span>
             )}
           </div>
         </>
@@ -408,13 +411,13 @@ export function ClassicVaultView(v) {
       {loading ? (
         <div className="empty-state">
           <Mascot src={MASCOT_CHILLING} className="empty-mascot" wrapClass="empty-mascot-wrap" />
-          <div className="empty-title">LOADING...</div>
+          <div className="empty-title">{t('vault.folder.loading')}</div>
         </div>
       ) : files.length === 0 ? (
         <div className="empty-state">
           <Mascot src={MASCOT_TIRED} className="empty-mascot" wrapClass="empty-mascot-wrap" />
-          <div className="empty-title">NO MEDIA HERE</div>
-          <div className="empty-sub">Download something to this folder</div>
+          <div className="empty-title">{t('vault.folder.empty')}</div>
+          <div className="empty-sub">{t('vault.folder.emptySub')}</div>
         </div>
       ) : (
         <div className="vault-files" data-tour="vault-files">
@@ -484,31 +487,31 @@ export function VaultRootDialogs(v) {
           style={{ top: cardMenuData.top, right: cardMenuData.right }}
           onClick={e => e.stopPropagation()}
         >
-          <div className="vfc-menu-item" onClick={() => openFolderStats(cardMenuData.folder)}>Stats &amp; Budget</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setLinkPlModal(cardMenuData.folder); }}>Link Playlist</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setSyncModal(cardMenuData.folder); }}>Sync</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); handleOpenFolder(cardMenuData.folder.path); }}>Open in Explorer</div>
-          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setRenameModal({ folder: cardMenuData.folder, name: cardMenuData.folder.name }); }}>Rename</div>
+          <div className="vfc-menu-item" onClick={() => openFolderStats(cardMenuData.folder)}>{t('vault.menu.stats')}</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setLinkPlModal(cardMenuData.folder); }}>{t('vault.menu.link')}</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setSyncModal(cardMenuData.folder); }}>{t('vault.menu.sync')}</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); handleOpenFolder(cardMenuData.folder.path); }}>{t('vault.menu.open')}</div>
+          <div className="vfc-menu-item" onClick={() => { setCardMenuData(null); setRenameModal({ folder: cardMenuData.folder, name: cardMenuData.folder.name }); }}>{t('vault.menu.rename')}</div>
           <div className="vfc-menu-item" onClick={() => pickMoveTarget(cardMenuData.folder)}
-            title="Move the folder somewhere else; its playlists, sync settings and history follow">Move to…</div>
-          <div className="vfc-menu-item" onClick={() => generateArchive(cardMenuData.folder)}>Generate Archive File</div>
-          <div className="vfc-menu-item danger" onClick={() => handleVaultRemove(cardMenuData.folder)}>Remove from Vault</div>
+            title={t('vault.menu.moveHint')}>{t('vault.menu.move')}</div>
+          <div className="vfc-menu-item" onClick={() => generateArchive(cardMenuData.folder)}>{t('vault.menu.archive')}</div>
+          <div className="vfc-menu-item danger" onClick={() => handleVaultRemove(cardMenuData.folder)}>{t('vault.menu.remove')}</div>
         </div>
       )}
 
       {dropModal && (
-        <Modal title="DROP DETECTED" onClose={() => setDropModal(null)}
+        <Modal title={t('vault.drop.title')} onClose={() => setDropModal(null)}
           footer={
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setDropModal(null)}>CANCEL</button>
-              <button className="btn btn-secondary btn-sm" onClick={() => { setDropModal(null); handleWatchFolder(); }}>WATCH FOLDER</button>
-              <button className="btn btn-primary btn-sm" onClick={() => { setDropModal(null); onAddVault && onAddVault(); }}>LINK PLAYLIST</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setDropModal(null)}>{t('common.cancel')}</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => { setDropModal(null); handleWatchFolder(); }}>{t('vault.drop.watch')}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => { setDropModal(null); onAddVault && onAddVault(); }}>{t('vault.drop.link')}</button>
             </>
           }
         >
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center', lineHeight: 2 }}>
-            Dropped: <span style={{ color: 'var(--accent)' }}>{dropModal.name}</span><br />
-            <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>What would you like to do?</span>
+            {t('vault.drop.dropped')}<span style={{ color: 'var(--accent)' }}>{dropModal.name}</span><br />
+            <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.drop.ask')}</span>
           </div>
         </Modal>
       )}
@@ -530,30 +533,30 @@ export function VaultRootDialogs(v) {
       )}
 
       {watchArchivePrompt && (
-        <Modal title="WATCH FOLDER — ARCHIVE FILE" onClose={() => setWatchArchivePrompt(null)}
+        <Modal title={t('vault.watch.title')} onClose={() => setWatchArchivePrompt(null)}
           footer={
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setWatchArchivePrompt(null)}>CANCEL</button>
-              <button className="btn btn-secondary btn-sm" onClick={() => confirmWatchFolder(watchArchivePrompt.path, false)}>NO ARCHIVE</button>
-              <button className="btn btn-primary btn-sm" onClick={() => confirmWatchFolder(watchArchivePrompt.path, true)}>YES, CREATE FILE</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setWatchArchivePrompt(null)}>{t('common.cancel')}</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => confirmWatchFolder(watchArchivePrompt.path, false)}>{t('vault.watch.noArchive')}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => confirmWatchFolder(watchArchivePrompt.path, true)}>{t('vault.watch.yes')}</button>
             </>
           }
         >
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', lineHeight: 2 }}>
             <div style={{ color: 'var(--accent)', marginBottom: 6 }}>{watchArchivePrompt.path}</div>
-            <div>Create a <span style={{ color: 'var(--accent-2)' }}>mellow_archive.txt</span> in this folder?</div>
+            <div>{tp('vault.watch.ask', { file: <span key="file" style={{ color: 'var(--accent-2)' }}>{'mellow_archive.txt'}</span> })}</div>
             <div style={{ color: 'var(--t4)', fontSize: 10.5, marginTop: 4 }}>
-              This file tracks downloaded items so syncs skip duplicates,<br />
-              and can be imported as a URL list in the Feed section.
+              {t('vault.watch.why')}<br />
+              {t('vault.watch.why2')}
             </div>
           </div>
         </Modal>
       )}
 
       {folderStatsModal && (
-        <Modal title={'STATS — ' + folderStatsModal.name.toUpperCase()} onClose={() => setFolderStatsModal(null)}>
+        <Modal title={t('vault.stats.title', { name: folderStatsModal.name.toUpperCase() })} onClose={() => setFolderStatsModal(null)}>
           {!folderStatsData ? (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>Loading...</div>
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>{t('vault.stats.loading')}</div>
           ) : folderStatsData.error ? (
             <div style={{ padding: 24, color: 'var(--danger)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>{folderStatsData.error}</div>
           ) : (
@@ -561,16 +564,16 @@ export function VaultRootDialogs(v) {
               {(() => {
                 const s = folderStatsData;
                 const rows = [
-                  ['Path', s.path],
-                  ['Media Files', (s.media_count || 0) + ' items  (' + (s.audio_count || 0) + ' audio · ' + (s.video_count || 0) + ' video)'],
-                  ['Total Size', fmtBytes(s.total_size_bytes)],
-                  ['Avg File Size', fmtBytes(s.avg_size_bytes)],
-                  ['Linked Playlists', (s.linked_playlists || 0) + ' playlist(s)'],
-                  ['Formats', Object.entries(s.formats || {}).sort((a,b)=>b[1]-a[1]).map(([ext,n])=>ext.toUpperCase()+'('+n+')').join('  ')],
-                  ['Largest File', s.largest_file ? s.largest_file.name + '  · ' + fmtBytes(s.largest_file.size) : '—'],
-                  ['Smallest File', s.smallest_file ? s.smallest_file.name + '  · ' + fmtBytes(s.smallest_file.size) : '—'],
-                  ['Newest File', s.newest_file ? s.newest_file.name + '  · ' + timeAgo(s.newest_file.ts * 1000) : '—'],
-                  ['Oldest File', s.oldest_file ? s.oldest_file.name + '  · ' + timeAgo(s.oldest_file.ts * 1000) : '—'],
+                  [t('vault.stats.path'), s.path],
+                  [t('vault.stats.media'), t('vault.stats.mediaValue', { count: s.media_count || 0, audio: s.audio_count || 0, video: s.video_count || 0 })],
+                  [t('vault.stats.total'), fmtBytes(s.total_size_bytes)],
+                  [t('vault.stats.average'), fmtBytes(s.avg_size_bytes)],
+                  [t('vault.stats.playlists'), t('vault.stats.playlistsValue', { count: s.linked_playlists || 0 })],
+                  [t('vault.stats.formats'), Object.entries(s.formats || {}).sort((a,b)=>b[1]-a[1]).map(([ext,n])=>ext.toUpperCase()+'('+n+')').join('  ')],
+                  [t('vault.stats.largest'), s.largest_file ? s.largest_file.name + '  · ' + fmtBytes(s.largest_file.size) : '—'],
+                  [t('vault.stats.smallest'), s.smallest_file ? s.smallest_file.name + '  · ' + fmtBytes(s.smallest_file.size) : '—'],
+                  [t('vault.stats.newest'), s.newest_file ? s.newest_file.name + '  · ' + timeAgo(s.newest_file.ts * 1000) : '—'],
+                  [t('vault.stats.oldest'), s.oldest_file ? s.oldest_file.name + '  · ' + timeAgo(s.oldest_file.ts * 1000) : '—'],
                 ];
                 return rows.map(([label, val]) => (
                   <div key={label} style={{ display: 'flex', gap: 12, padding: '5px 0', borderBottom: '1px solid var(--border)' }}>
@@ -581,37 +584,37 @@ export function VaultRootDialogs(v) {
               })()}
               {/* STORAGE BUDGET */}
               <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-                <div style={{ color: 'var(--accent-2)', fontSize: 10.5, letterSpacing: '0.1em', marginBottom: 6 }}>STORAGE BUDGET</div>
+                <div style={{ color: 'var(--accent-2)', fontSize: 10.5, letterSpacing: '0.1em', marginBottom: 6 }}>{t('vault.stats.budget')}</div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                   <input
                     className="inp-sm" type="number" min="0" step="0.5" style={{ width: 90 }}
-                    placeholder="GB" value={budgetInput}
+                    placeholder={t('vault.stats.gb')} value={budgetInput}
                     onChange={e => setBudgetInput(e.target.value)}
                   />
-                  <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>GB</span>
-                  <button className="btn btn-primary btn-sm" onClick={() => handleSetBudget(folderStatsModal.path, budgetInput)}>SET</button>
+                  <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.stats.gb')}</span>
+                  <button className="btn btn-primary btn-sm" onClick={() => handleSetBudget(folderStatsModal.path, budgetInput)}>{t('vault.stats.set')}</button>
                   {budgets[folderStatsModal.path] && (
-                    <button className="btn btn-secondary btn-sm" onClick={() => { setBudgetInput(''); handleSetBudget(folderStatsModal.path, null); }}>CLEAR</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => { setBudgetInput(''); handleSetBudget(folderStatsModal.path, null); }}>{t('vault.stats.clear')}</button>
                   )}
                 </div>
                 {budgets[folderStatsModal.path] && folderStatsData.total_size_bytes > budgets[folderStatsModal.path] && (
                   <div style={{ marginTop: 8 }}>
                     <div style={{ color: 'var(--danger)', fontSize: 11 }}>
-                      ⚠ {fmtBytes(folderStatsData.total_size_bytes - budgets[folderStatsModal.path])} over budget
+                      {tp('vault.stats.over', { size: fmtBytes(folderStatsData.total_size_bytes - budgets[folderStatsModal.path]) })}
                     </div>
                     <button className="btn btn-secondary btn-sm" style={{ marginTop: 6 }}
                       onClick={() => loadCleanupCandidates(folderStatsModal.path)}>
-                      VIEW CLEANUP CANDIDATES
+                      {t('vault.stats.candidates')}
                     </button>
                   </div>
                 )}
                 {cleanupData === 'loading' && (
-                  <div style={{ color: 'var(--t4)', fontSize: 10.5, marginTop: 6 }}>SCANNING...</div>
+                  <div style={{ color: 'var(--t4)', fontSize: 10.5, marginTop: 6 }}>{t('vault.stats.scanning')}</div>
                 )}
                 {cleanupData && cleanupData !== 'loading' && (cleanupData.candidates || []).length > 0 && (
                   <div style={{ maxHeight: 140, overflow: 'auto', marginTop: 8 }}>
                     <div style={{ color: 'var(--t3)', fontSize: 10.5, marginBottom: 4 }}>
-                      Oldest files to free {fmtBytes(cleanupData.over_bytes)} (nothing is deleted automatically):
+                      {tp('vault.stats.toFree', { size: fmtBytes(cleanupData.over_bytes) })}
                     </div>
                     {cleanupData.candidates.map(f => (
                       <div key={f.path} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10.5, padding: '2px 0', borderBottom: '1px solid var(--border)' }}>
@@ -626,7 +629,7 @@ export function VaultRootDialogs(v) {
               </div>
 
               <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-                <button className="btn btn-secondary btn-sm" onClick={() => { setFolderStatsModal(null); handleOpenFolder(folderStatsModal.path); }}>OPEN IN EXPLORER</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => { setFolderStatsModal(null); handleOpenFolder(folderStatsModal.path); }}>{t('vault.stats.open')}</button>
               </div>
             </div>
           )}
@@ -644,98 +647,104 @@ export function VaultFolderDialogs(v) {
     setCtxMenu, ctxMenuRef, previewFile, setPreviewFile, selectedFiles, deleteManyConfirm, setDeleteManyConfirm,
     handleDeleteSelected
   } = v;
+  // A word the RE-TAG dialog puts in bold (or italics) inside its sentence
+  const retagWord = (key, Tag = 'b') => <Tag key={key}>{t('vault.retag.' + key + 'Word')}</Tag>;
   return (
     <>
       {ctxMenu && (
         <div className="ctx-menu" ref={ctxMenuRef} style={{ left: ctxMenu.x, top: ctxMenu.y }} onClick={e => e.stopPropagation()}>
           <div className="ctx-item" onClick={() => { setPreviewFile(ctxMenu.file); setCtxMenu(null); }}>
-            <Ico name="play" /> Preview in App
+            <Ico name="play" />{' ' + t('vault.file.preview')}
           </div>
           <div className="ctx-item" onClick={() => { handleOpenFile(ctxMenu.file.path); setCtxMenu(null); }}>
-            <Ico name="external" /> Open in Player
+            <Ico name="external" />{' ' + t('vault.file.player')}
           </div>
           <div className="ctx-item" onClick={() => { handleOpenFolder(ctxMenu.file.path); setCtxMenu(null); }}>
-            <Ico name="folder" /> Open in Explorer
+            <Ico name="folder" />{' ' + t('vault.file.explorer')}
           </div>
           <div className="ctx-item danger" onClick={() => handleDeleteFile(ctxMenu.file)}>
-            <Ico name="trash" /> Delete
+            <Ico name="trash" />{' ' + t('vault.file.delete')}
           </div>
         </div>
       )}
 
       {retagOpen && (
-        <Modal title="RE-TAG — ALBUM TAGS" onClose={() => !retagging && setRetagOpen(false)}
+        <Modal title={t('vault.retag.title')} onClose={() => !retagging && setRetagOpen(false)}
           footer={
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setRetagOpen(false)} disabled={retagging}>CANCEL</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setRetagOpen(false)} disabled={retagging}>{t('common.cancel')}</button>
               <button className="btn btn-primary btn-sm" data-tour="vault-retag-go" onClick={handleRetag} disabled={retagging}>
-                {retagging ? 'TAGGING…' : `♪ RE-TAG ${taggableCount} FILE${taggableCount === 1 ? '' : 'S'}`}
+                {retagging ? t('vault.retag.tagging') : t('vault.retag.go', { count: taggableCount })}
               </button>
             </>
           }
         >
           <div className="retag-info">
-            <p>Writes into the {taggableCount} song{taggableCount === 1 ? '' : 's'} of this folder, as new downloads get them:</p>
+            <p>{tp('vault.retag.intro', { count: taggableCount, s: taggableCount === 1 ? '' : 's' })}</p>
             <ul>
-              <li><b>Album</b>: {canSync ? 'the linked playlist\'s name' : 'the folder\'s name'}, and <b>album artist</b> Various Artists</li>
-              {canSync && <li><b>Track number</b>: each song's place in the playlist <i>now</i> (reads the playlist, so a reordered one is renumbered)</li>}
-              <li><b>Artist</b>: without "- Topic" or "VEVO"</li>
+              <li>{tp('vault.retag.album', {
+                album: retagWord('album'),
+                source: canSync ? t('vault.retag.fromPlaylist') : t('vault.retag.fromFolder'),
+                albumArtist: retagWord('albumArtist'),
+              })}</li>
+              {canSync && <li>{tp('vault.retag.track', { track: retagWord('track'), now: retagWord('now', 'i') })}</li>}
+              <li>{tp('vault.retag.artist', { artist: retagWord('artist') })}</li>
             </ul>
-            <p className="retag-note">A song with a real album of its own (YouTube Music) keeps it. Only tags change: the files, their names and the sound stay as they are.</p>
+            <p className="retag-note">{t('vault.retag.note')}</p>
           </div>
         </Modal>
       )}
 
       {deleteConfirm && (
-        <Modal title="CONFIRM DELETE" onClose={() => setDeleteConfirm(null)}
+        <Modal title={t('vault.delete.title')} onClose={() => setDeleteConfirm(null)}
           footer={
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirm(null)}>CANCEL</button>
-              <button className="btn btn-danger btn-sm" onClick={confirmDelete}>DELETE PERMANENTLY</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirm(null)}>{t('common.cancel')}</button>
+              <button className="btn btn-danger btn-sm" onClick={confirmDelete}>{t('vault.delete.go')}</button>
             </>
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
             <Mascot src={MASCOT_FRUSTRATED} className="error-mascot" wrapClass="error-mascot" style={{ width: 80 }} />
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center' }}>
-              Delete <span style={{ color: 'var(--danger)' }}>{deleteConfirm.name}</span>?<br />
-              <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>This cannot be undone.</span>
+              {tp('vault.delete.ask', { name: <span key="name" style={{ color: 'var(--danger)' }}>{deleteConfirm.name}</span> })}<br />
+              <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.delete.undone')}</span>
             </div>
           </div>
         </Modal>
       )}
 
       {deleteManyConfirm && selectedFiles.size > 0 && (
-        <Modal title="CONFIRM DELETE" onClose={() => setDeleteManyConfirm(false)}
+        <Modal title={t('vault.delete.title')} onClose={() => setDeleteManyConfirm(false)}
           footer={
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setDeleteManyConfirm(false)}>CANCEL</button>
-              <button className="btn btn-danger btn-sm" onClick={handleDeleteSelected}>DELETE {selectedFiles.size} PERMANENTLY</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setDeleteManyConfirm(false)}>{t('common.cancel')}</button>
+              <button className="btn btn-danger btn-sm" onClick={handleDeleteSelected}>{tp('vault.delete.goMany', { count: selectedFiles.size })}</button>
             </>
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
             <Mascot src={MASCOT_FRUSTRATED} className="error-mascot" wrapClass="error-mascot" style={{ width: 80 }} />
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center' }}>
-              Delete <span style={{ color: 'var(--danger)' }}>{selectedFiles.size} file{selectedFiles.size === 1 ? '' : 's'}</span>?<br />
-              <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>This cannot be undone.</span>
+              {tp('vault.delete.ask', { name: <span key="name" style={{ color: 'var(--danger)' }}>{tp('vault.delete.files', { count: selectedFiles.size, s: selectedFiles.size === 1 ? '' : 's' })}</span> })}<br />
+              <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.delete.undone')}</span>
             </div>
           </div>
         </Modal>
       )}
 
       {dropModal && (
-        <Modal title="DROP DETECTED" onClose={() => setDropModal(null)}
+        <Modal title={t('vault.drop.title')} onClose={() => setDropModal(null)}
           footer={
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setDropModal(null)}>CANCEL</button>
-              <button className="btn btn-secondary btn-sm" onClick={() => { setDropModal(null); handleOpenFolder(selectedFolder); }}>OPEN FOLDER</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setDropModal(null)}>{t('common.cancel')}</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => { setDropModal(null); handleOpenFolder(selectedFolder); }}>{t('vault.drop.openFolder')}</button>
             </>
           }
         >
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center', lineHeight: 2 }}>
-            Dropped: <span style={{ color: 'var(--accent)' }}>{dropModal.name}</span><br />
-            <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>Open the folder to manage files directly.</span>
+            {t('vault.drop.dropped')}<span style={{ color: 'var(--accent)' }}>{dropModal.name}</span><br />
+            <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.drop.manage')}</span>
           </div>
         </Modal>
       )}
@@ -752,22 +761,18 @@ export function VaultFolderDialogs(v) {
 
 function MoveDialog({ moveModal, setMoveModal, handleMove }) {
   return moveModal && (
-    <Modal title="MOVE FOLDER" onClose={() => !moveModal.moving && setMoveModal(null)}
+    <Modal title={t('vault.move.title')} onClose={() => !moveModal.moving && setMoveModal(null)}
       footer={<>
-        <button className="btn btn-secondary btn-sm" disabled={moveModal.moving} onClick={() => setMoveModal(null)}>CANCEL</button>
+        <button className="btn btn-secondary btn-sm" disabled={moveModal.moving} onClick={() => setMoveModal(null)}>{t('common.cancel')}</button>
         <button className="btn btn-primary btn-sm" data-tour="vault-move-go" disabled={moveModal.moving} onClick={handleMove}>
-          {moveModal.moving ? 'MOVING…' : '⇄ MOVE'}
+          {moveModal.moving ? t('vault.move.moving') : t('vault.move.go')}
         </button>
       </>}>
       <div className="move-folder-body">
-        <div><span className="move-folder-label">FOLDER</span>{moveModal.folder.path}</div>
-        <div><span className="move-folder-label">INTO</span>{moveModal.into}</div>
-        <p>
-          The folder and everything in it moves there. Its linked playlists, sync format and schedule, name,
-          budget and download history go with it, and its archive file too: the next sync won&apos;t download
-          what it already has.
-        </p>
-        <p className="move-folder-note">Another drive: the files are copied first, which takes a while for a big folder.</p>
+        <div><span className="move-folder-label">{t('vault.move.folder')}</span>{moveModal.folder.path}</div>
+        <div><span className="move-folder-label">{t('vault.move.into')}</span>{moveModal.into}</div>
+        <p>{t('vault.move.body')}</p>
+        <p className="move-folder-note">{t('vault.move.note')}</p>
       </div>
     </Modal>
   );

@@ -72,9 +72,9 @@ export function fmtTimestamp(ts) {
 // A wait, in the unit it is best read in: "45 MIN", "3 H", "2 D" (rounded up)
 export function fmtWait(secs) {
   const s = Math.max(0, Number(secs) || 0);
-  if (s < 3600) return Math.max(1, Math.ceil(s / 60)) + ' MIN';
-  if (s < 86400) return Math.ceil(s / 3600) + ' H';
-  return Math.ceil(s / 86400) + ' D';
+  if (s < 3600) return t('time.wait.minutes', { count: Math.max(1, Math.ceil(s / 60)) });
+  if (s < 86400) return t('time.wait.hours', { count: Math.ceil(s / 3600) });
+  return t('time.wait.days', { count: Math.ceil(s / 86400) });
 }
 
 export function timeAgo(ts) {

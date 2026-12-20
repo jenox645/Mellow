@@ -37,8 +37,11 @@ test('every translation has the same placeholders as the English', () => {
     const wanted = new Set(placeholders(valueAt(dictionaries.en, key)));
     for (const [id, dictionary] of Object.entries(dictionaries)) {
       for (const found of placeholders(valueAt(dictionary, key))) {
-        // A plural form may leave out {count} ("one" written as a word) but never invents one
-        assert.ok(wanted.has(found) || [...wanted].some(w => w.split(',').filter(x => x !== 'count').join(',') === found),
+        // A plural form may leave out {count} ("one" written as a word) and English's {s} (the plural
+        // ending English keeps as its own text: "song{s}", the same text nodes as before), but never
+        // invents one
+        const optional = w => w.split(',').filter(x => x !== 'count' && x !== 's').join(',');
+        assert.ok(wanted.has(found) || [...wanted].some(w => optional(w) === found || optional(w) === optional(found)),
           `${id} ${key}: {${found}} vs {${[...wanted]}}`);
       }
     }
@@ -56,6 +59,13 @@ test('placeholders, plurals and the English fallback', () => {
   assert.equal(translate('xx', 'queue.clearQueue'), 'CLEAR QUEUE');                 // missing: English
   assert.equal(translate('xx', 'no.such.key'), 'no.such.key');
   assert.equal(translate('en', 'queue.jobs.startsAt'), 'Starts {when}');           // a missing var stays visible
+});
+
+test("English's {s}: a plural ending of its own, which another language leaves out", () => {
+  assert.deepEqual(tp('vault.delete.files', { count: 2, s: 's' }), [2, ' file', 's']);
+  assert.equal(translate('en', 'vault.delete.files', { count: 1, s: '' }), '1 file');
+  assert.equal(translate('fr', 'vault.delete.files', { count: 2, s: 's' }), '2 fichiers');
+  assert.equal(translate('fr', 'vault.delete.files', { count: 1, s: '' }), '1 fichier');
 });
 
 test('tp splits the text at its placeholders, as the markup did before ({n} QUEUED)', () => {
@@ -92,7 +102,8 @@ test('a change of language reaches every listener, and t follows it', () => {
 });
 
 // Pages whose words are all in the dictionaries: no English left in their markup
-const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx', 'gui/pages/signal.jsx'];
+const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx', 'gui/pages/signal.jsx',
+  'gui/pages/vault.jsx', 'gui/components/vault-modals.jsx'];
 // What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
 const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
 
@@ -101,8 +112,8 @@ function englishIn(source) {
   // Text between tags: <div>QUEUE EMPTY</div> (a tag's > follows a name, a quote, a brace or a slash;
   // a comparison's ` > 0` follows a space)
   for (const m of source.matchAll(/(?<=["}\w/])>([^<>{}]*)</g)) {
-    // Code between two elements (`) : tab === 'x' ? (`) is no text
-    if (/===|&&|\|\||\) :|\? \(/.test(m[1])) continue;
+    // Code between two elements (`) : tab === 'x' ? (`, `);  return (`) is no text
+    if (/===|&&|\|\||\) :|\? \(|\breturn \(/.test(m[1])) continue;
     if (/[A-Za-z]/.test(m[1]) && !ALLOWED.test(m[1])) found.push(m[1].trim());
   }
   // Words in attributes a reader sees
