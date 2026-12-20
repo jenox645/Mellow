@@ -216,7 +216,7 @@ export function useVaultPage(props) {
       .then(r => {
         setRetagOpen(false);
         const numbered = r.numbered ? t('vault.toast.numbered', { count: r.numbered }) : '';
-        showNotif(t('vault.toast.tagsUpdated'), t('vault.toast.tagged', { count: r.tagged, album: r.album }) + numbered
+        showNotif(t('vault.toast.tagsUpdated'), t('vault.toast.tagged', { count: r.tagged, s: r.tagged === 1 ? '' : 's', album: r.album }) + numbered
           + (r.unchanged ? t('vault.toast.unchanged', { count: r.unchanged }) : '')
           + (r.failed ? t('vault.toast.notWritten', { count: r.failed }) : ''),
           r.failed ? 'warn' : 'success');

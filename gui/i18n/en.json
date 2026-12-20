@@ -629,7 +629,7 @@
       "syncAfter": "Sync will queue after current download",
       "syncStarted": "Sync started",
       "tagsUpdated": "Tags Updated",
-      "tagged": "{count} file(s) tagged as the album \"{album}\"",
+      "tagged": "{count} file{s} tagged as the album \"{album}\"",
       "numbered": ", numbered in playlist order ({count})",
       "unchanged": " · {count} already right",
       "notWritten": " · {count} couldn't be written",
