@@ -5,6 +5,7 @@
 
 import { API, download } from '../lib/api.js';
 import { HISTORY_LIMIT, HISTORY_SEARCH_DEBOUNCE_MS } from '../lib/constants.js';
+import { t } from '../lib/i18n.js';
 
 // Per-day counts with the days that had none filled in as 0. The query only
 // returns active days, so a line through them drew 1 Jan next to 20 Jan.
@@ -49,8 +50,8 @@ function useHistory({ showNotif, refreshStats }) {
 
   const redownload = (r) => {
     API.post('/api/download', { url: r.url, mode: r.format === 'audio' ? 'audio' : 'video', quality: r.quality || 'best' })
-      .then(() => showNotif('Re-queued', r.title || r.url))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => showNotif(t('analytics.toast.requeued'), r.title || r.url))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const openFile = (r) => {
@@ -60,7 +61,7 @@ function useHistory({ showNotif, refreshStats }) {
   const deleteRow = (r) => {
     API.del('/api/history', { ids: [r.id] })
       .then(() => { setRows(rs => rs.filter(x => x.id !== r.id)); refreshStats && refreshStats(); })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   return {
@@ -133,7 +134,7 @@ export function useAnalyticsPage(props) {
   const statVal = (key, computed) => (key in overrides && overrides[key] !== '' && overrides[key] !== null) ? overrides[key] : computed;
 
   const handleExport = () => {
-    download('/api/analytics/export').catch(e => showNotif('Export Failed', e.message, 'error'));
+    download('/api/analytics/export').catch(e => showNotif(t('analytics.toast.exportFailed'), e.message, 'error'));
   };
 
   const history = useHistory({ showNotif, refreshStats });

@@ -5,7 +5,8 @@
     "close": "FERMER",
     "cancel": "ANNULER",
     "back": "RETOUR",
-    "save": "ENREGISTRER"
+    "save": "ENREGISTRER",
+    "clickToEdit": "Cliquer pour modifier"
   },
   "config": {
     "language": {
@@ -453,6 +454,139 @@
       "connected": "● CONNECTÉ",
       "clear": "EFFACER",
       "waiting": "En attente d'événements…"
+    }
+  },
+  "analytics": {
+    "label": "LAC DE DONNÉES",
+    "title": "LAC DE",
+    "titleAccent": "DONNÉES",
+    "range": {
+      "7d": "7 J",
+      "30d": "30 J",
+      "all": "TOUT"
+    },
+    "span": {
+      "7d": "7 DERNIERS JOURS",
+      "30d": "30 DERNIERS JOURS",
+      "all": "DEPUIS LE DÉBUT"
+    },
+    "exportCsv": "EXPORTER EN CSV",
+    "successRate": "TAUX DE RÉUSSITE",
+    "hours": "{hours} h",
+    "downloads": {
+      "one": "{count} téléchargement",
+      "other": "{count} téléchargements"
+    },
+    "total": "TOTAL",
+    "kpi": {
+      "downloads": "TÉLÉCHARGEMENTS",
+      "downloadsSub": "depuis le début",
+      "storage": "ESPACE UTILISÉ",
+      "storageSub": "sur le disque",
+      "platforms": "PLATEFORMES",
+      "platformsSub": "sources différentes",
+      "speed": "VITESSE MOY.",
+      "speedSub": "octets/s",
+      "successSub": "des essais (annulations à part)",
+      "duration": "DURÉE DES MÉDIAS",
+      "durationSub": "heures de médias",
+      "failures": "ÉCHECS",
+      "failuresSub": "téléchargements en erreur",
+      "lastSync": "DERNIÈRE SYNCHRO",
+      "never": "JAMAIS",
+      "syncRuns": {
+        "one": "{count} synchro enregistrée",
+        "other": "{count} synchros enregistrées"
+      }
+    },
+    "charts": {
+      "trend": "Rythme des téléchargements",
+      "trendSub": "TÉLÉCHARGEMENTS PAR JOUR — {span}",
+      "formats": "Espace par format",
+      "formatsSub": "RÉPARTITION DE L'ESPACE DISQUE",
+      "platforms": "Par plateforme",
+      "platformsSub": "TÉLÉCHARGEMENTS PAR SOURCE",
+      "hours": "Heures d'activité",
+      "hoursSub": "TÉLÉCHARGEMENTS PAR HEURE DE LA JOURNÉE",
+      "growth": "Croissance du stockage",
+      "growthSub": "ESPACE DISQUE CUMULÉ AU FIL DU TEMPS",
+      "speed": "Évolution de la vitesse",
+      "speedSub": "VITESSE MOYENNE PAR JOUR",
+      "failures": "Échecs dans le temps",
+      "failuresSub": "TÉLÉCHARGEMENTS EN ERREUR PAR JOUR",
+      "noFailures": "AUCUN ÉCHEC SUR LA PÉRIODE",
+      "week": "Semaine × heure",
+      "weekSub": "QUAND TÉLÉCHARGEZ-VOUS — JOUR × HEURE",
+      "weekdays": "DIM LUN MAR MER JEU VEN SAM"
+    },
+    "sync": {
+      "title": "Santé des synchros",
+      "sub": "LES 10 DERNIÈRES SYNCHROS (BIBLIOTHÈQUE / VAULT)",
+      "when": "QUAND",
+      "folder": "DOSSIER",
+      "new": "NOUVEAUX",
+      "errors": "ERREURS",
+      "duration": "DURÉE",
+      "none": "AUCUNE SYNCHRO ENREGISTRÉE — LANCEZ UNE SYNCHRO DU VAULT OU DE LA BIBLIOTHÈQUE"
+    },
+    "recent": {
+      "title": "Derniers téléchargements",
+      "sub": "LES 10 DERNIERS ENREGISTREMENTS DE DUCKDB",
+      "none": "RIEN D'ENREGISTRÉ POUR L'INSTANT — TÉLÉCHARGEZ POUR REMPLIR LE LAC DE DONNÉES"
+    },
+    "columns": {
+      "title": "TITRE",
+      "type": "TYPE",
+      "platform": "PLATEFORME",
+      "format": "FORMAT",
+      "size": "TAILLE",
+      "date": "DATE",
+      "status": "ÉTAT",
+      "actions": "ACTIONS"
+    },
+    "types": {
+      "all": "TOUS LES TYPES",
+      "video": "VIDÉO",
+      "audio": "AUDIO"
+    },
+    "status": {
+      "success": "RÉUSSI",
+      "error": "ERREUR",
+      "cancelled": "ANNULÉ"
+    },
+    "history": {
+      "title": "Tout l'historique",
+      "sub": "CHAQUE TÉLÉCHARGEMENT — RECHERCHER · RETÉLÉCHARGER · OUVRIR",
+      "search": "Titre, lien ou chaîne…",
+      "prev": "‹ PRÉC.",
+      "next": "SUIV. ›",
+      "again": "Télécharger à nouveau",
+      "againButton": "↻ DL",
+      "open": "Ouvrir le fichier",
+      "openButton": "▶ OUVRIR",
+      "delete": "Effacer de l'historique",
+      "none": "AUCUN ENREGISTREMENT NE CORRESPOND"
+    },
+    "wrapped": {
+      "button": "✦ WRAPPED",
+      "hint": "Le bilan de l'année",
+      "title": "✦ MELLOW WRAPPED {year}",
+      "loading": "ON FAIT LES COMPTES…",
+      "failed": "IMPOSSIBLE DE CHARGER {year}. RÉESSAYEZ DANS UN INSTANT.",
+      "quiet": "RIEN TÉLÉCHARGÉ EN {year} — UNE ANNÉE CALME.",
+      "downloads": "TÉLÉCHARGEMENTS",
+      "hours": "HEURES DE MÉDIAS",
+      "storage": "ESPACE",
+      "topChannels": "CHAÎNES EN TÊTE",
+      "months": "MOIS PAR MOIS",
+      "busiest": {
+        "one": "Jour record : {day}, avec {count} téléchargement",
+        "other": "Jour record : {day}, avec {count} téléchargements"
+      }
+    },
+    "toast": {
+      "requeued": "Remis dans la file",
+      "exportFailed": "Échec de l'export"
     }
   },
   "vault": {

@@ -115,7 +115,7 @@ export function EditableStat({ value, colorClass, format, onSave }) {
     <div
       className={'stat-value editable ' + (colorClass || '')}
       onClick={startEdit}
-      title="Click to edit"
+      title={t('common.clickToEdit')}
     >
       {format ? format(value) : value}
     </div>
