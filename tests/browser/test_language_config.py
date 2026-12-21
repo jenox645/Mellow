@@ -154,3 +154,29 @@ def test_the_config_page_reads_in_french(page, app_url, downloads):
     for english in ("BROWSE", "Download Path", "AUTHENTICATION", "NETWORK SETTINGS", "IN THE BACKGROUND", "DANGER ZONE",
                     "Up to date", "MAKE KEY"):
         expect(content).not_to_contain_text(english)
+
+
+@pytest.mark.parametrize("theme", ["tactical", "archive", "studio"])
+def test_a_themes_section_index_follows_the_language(browser, app_url, downloads, theme):
+    """English picked on a French system: the index once kept the language the app had loaded in."""
+    from mellow import config, session
+    config.update_config(lambda c: c.update(ui_theme=theme, ui_language="en"))
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, locale="fr-FR")
+    try:
+        page = context.new_page()
+        page.goto(f"{app_url}/launch?t={session.launch_token()}")
+        page.wait_for_function("id => document.documentElement.dataset.theme === id", arg=theme)
+        page.keyboard.press("6")
+        index = page.locator(".content.active nav ol")
+        # Any case: Studio writes its titles in lower case
+        english = [re.compile(w, re.I) for w in ("storage", "authentication", "api access", "danger zone")]
+        french = [re.compile(w, re.I) for w in ("stockage", "connexion", "accès api", "zone dangereuse")]
+        for word in english:
+            expect(index).to_contain_text(word)
+        picker = page.get_by_role("combobox", name=re.compile("Language|Langue"))
+        for language, words in (("fr", french), ("en", english)):
+            picker.select_option(language)
+            for word in words:
+                expect(index).to_contain_text(word)
+    finally:
+        context.close()

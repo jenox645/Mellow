@@ -5,13 +5,16 @@
 
 import { ApiAccessPanel } from '../../components/api-access.jsx';
 import { CONFIG_SECTIONS, CfgDangerModal } from '../../pages/config.jsx';
+import { t } from '../../lib/i18n.js';
 import { Rule } from './ornaments.jsx';
 
-const SECTIONS = [...CONFIG_SECTIONS.slice(0, 8), ['api', 'API ACCESS', null], CONFIG_SECTIONS[8]];
-const title = label => label.charAt(0) + label.slice(1).toLowerCase().replace(/^pi /, 'PI ');
+// Built at each render: the labels follow the language
+const sections = () => [...CONFIG_SECTIONS.slice(0, 8), ['api', t('config.api.title'), null], CONFIG_SECTIONS[8]];
+const title = label => (label.charAt(0) + label.slice(1).toLowerCase()).replace(/\bapi\b/i, 'API');
 
 export function StudioConfigView(props) {
   const { local, set, showNotif, handleSave, handleReset, sysInfo } = props;
+  const SECTIONS = sections();
   const doc = React.useRef(null);
   const [current, setCurrent] = React.useState(SECTIONS[0][0]);
 

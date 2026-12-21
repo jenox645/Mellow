@@ -8,16 +8,18 @@
 import { ApiAccessPanel } from '../../components/api-access.jsx';
 import { DesktopAppPanel } from '../../components/desktop-app.jsx';
 import { CONFIG_SECTIONS, CfgDangerModal } from '../../pages/config.jsx';
+import { t } from '../../lib/i18n.js';
 import { fmtBytes } from '../../lib/util.js';
 import { Node, Reg } from './ornaments.jsx';
 import { PageHead } from './feed.jsx';
 
 const pad = n => String(n).padStart(2, '0');
 // Config's sections plus IN THE BACKGROUND and API ACCESS (components of their own), in the order they are read
+// (built at each render: the labels follow the language)
 const Background = ({ local, set, sysInfo }) => <DesktopAppPanel local={local} set={set} sysInfo={sysInfo} />;
 const Api = ({ local, set, showNotif }) => <ApiAccessPanel local={local} set={set} showNotif={showNotif} />;
-const SECTIONS = [
-  ...CONFIG_SECTIONS.slice(0, 8), ['background', 'IN THE BACKGROUND', Background], ['api', 'API ACCESS', Api],
+const sections = () => [
+  ...CONFIG_SECTIONS.slice(0, 8), ['background', t('config.background.title'), Background], ['api', t('config.api.title'), Api],
   CONFIG_SECTIONS[8],
 ];
 const JP = {
@@ -27,6 +29,7 @@ const JP = {
 
 export function TacticalConfigView(props) {
   const { handleSave, handleReset, sysInfo } = props;
+  const SECTIONS = sections();
   const mods = React.useRef(null);
   const [current, setCurrent] = React.useState(SECTIONS[0][0]);
   const si = sysInfo || {};
