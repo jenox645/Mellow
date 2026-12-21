@@ -2,10 +2,27 @@
 'use strict';
 
 import { API } from '../lib/api.js';
-import { fmtBytes } from '../lib/util.js';
+import { fmtBytes, qualityName } from '../lib/util.js';
+import { t, tp } from '../lib/i18n.js';
 import { FormatToggles, Modal } from './common.jsx';
 import { defaultToggles, togglesFrom } from '../lib/formats.js';
 import { AUDIO_FORMATS, CONTAINERS, QUALITIES } from '../lib/constants.js';
+
+// The form fields' sample values: a link and a Windows path read the same in every language
+const PLAYLIST_URL_EXAMPLE = 'https://youtube.com/playlist?list=...';
+const FOLDER_EXAMPLE = 'C:\\Users\\...';
+
+// ADD ONLY / MIRROR DESTRUCTIVE, in the Add and Sync dialogs
+function SyncModePills({ mode, setMode }) {
+  return (
+    <div className="pills">
+      <div className={'pill' + (mode === 'add' ? ' active' : '')} onClick={() => setMode('add')}>{t('vaultDialogs.format.addOnly')}</div>
+      <div className={'pill' + (mode === 'mirror' ? ' active' : '')} onClick={() => setMode('mirror')}>
+        {t('vaultDialogs.format.mirror') + ' '}<span style={{ color: 'var(--warn)', fontSize: 9.5 }}>{t('vaultDialogs.format.destructive')}</span>
+      </div>
+    </div>
+  );
+}
 
 export function AddVaultModal({ onClose, onSaved, showNotif }) {
   const [name, setName] = React.useState('');
@@ -24,7 +41,7 @@ export function AddVaultModal({ onClose, onSaved, showNotif }) {
   };
 
   const handleSave = () => {
-    if (!name.trim()) { showNotif('Error', 'Name is required', 'error'); return; }
+    if (!name.trim()) { showNotif(t('common.error'), t('vaultDialogs.add.nameRequired'), 'error'); return; }
     const validUrls = urls.map(u => u.trim()).filter(Boolean);
     setSaving(true);
     // Save library entry with the first URL (primary), link all URLs to vault_playlists
@@ -45,34 +62,34 @@ export function AddVaultModal({ onClose, onSaved, showNotif }) {
       sync_mode: mode,
       ...toggles,
     }).then(() => onSaved())
-      .catch(e => showNotif('Error', e.message, 'error'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setSaving(false));
   };
 
   return (
     <Modal
-      title="ADD PLAYLIST TO VAULT"
+      title={t('vaultDialogs.add.title')}
       onClose={onClose}
       footer={
         <>
-          <button className="btn btn-secondary btn-sm" onClick={onClose}>CANCEL</button>
+          <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.cancel')}</button>
           <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>
-            {saving ? 'SAVING...' : 'ADD TO VAULT'}
+            {saving ? t('vaultDialogs.add.saving') : t('vaultDialogs.add.go')}
           </button>
         </>
       }
     >
       <div className="form-row">
-        <div className="form-label">PLAYLIST NAME</div>
-        <input className="form-input" value={name} onChange={e => setName(e.target.value)} placeholder="My Playlist" />
+        <div className="form-label">{t('vaultDialogs.add.name')}</div>
+        <input className="form-input" value={name} onChange={e => setName(e.target.value)} placeholder={t('vaultDialogs.add.namePlaceholder')} />
       </div>
       <div className="form-row">
-        <div className="form-label">PLAYLIST URL(S)</div>
+        <div className="form-label">{t('vaultDialogs.add.urls')}</div>
         {urls.map((u, i) => (
           <div key={i} className="input-row" style={{ marginBottom: 4 }}>
             <input className="form-input" value={u}
               onChange={e => setUrls(prev => prev.map((x, j) => j === i ? e.target.value : x))}
-              placeholder="https://youtube.com/playlist?list=..." />
+              placeholder={PLAYLIST_URL_EXAMPLE} />
             {urls.length > 1 && (
               <button className="btn btn-secondary btn-sm" style={{ flexShrink: 0 }}
                 onClick={() => setUrls(prev => prev.filter((_, j) => j !== i))}>✕</button>
@@ -80,34 +97,34 @@ export function AddVaultModal({ onClose, onSaved, showNotif }) {
           </div>
         ))}
         <button className="btn btn-secondary btn-sm" style={{ marginTop: 4 }}
-          onClick={() => setUrls(prev => [...prev, ''])}>+ ADD URL</button>
+          onClick={() => setUrls(prev => [...prev, ''])}>{t('vaultDialogs.add.addUrl')}</button>
       </div>
       <div className="form-row">
-        <div className="form-label">SAVE FOLDER</div>
+        <div className="form-label">{t('vaultDialogs.add.folder')}</div>
         <div className="input-row">
-          <input className="form-input" value={folder} onChange={e => setFolder(e.target.value)} placeholder="C:\Users\..." />
-          <button className="btn btn-secondary btn-sm" onClick={browseFolder}>BROWSE</button>
+          <input className="form-input" value={folder} onChange={e => setFolder(e.target.value)} placeholder={FOLDER_EXAMPLE} />
+          <button className="btn btn-secondary btn-sm" onClick={browseFolder}>{t('folders.browse')}</button>
         </div>
       </div>
       <div className="form-row">
-        <div className="form-label">MEDIA TYPE</div>
+        <div className="form-label">{t('vaultDialogs.format.mediaType')}</div>
         <div className="opts-tabs" style={{ marginTop: 0 }}>
-          <div className={'opts-tab' + (mediaType === 'video' ? ' active' : '')} onClick={() => setMediaType('video')}>VIDEO</div>
-          <div className={'opts-tab' + (mediaType === 'audio' ? ' active' : '')} onClick={() => setMediaType('audio')}>AUDIO ONLY</div>
+          <div className={'opts-tab' + (mediaType === 'video' ? ' active' : '')} onClick={() => setMediaType('video')}>{t('feed.options.video')}</div>
+          <div className={'opts-tab' + (mediaType === 'audio' ? ' active' : '')} onClick={() => setMediaType('audio')}>{t('feed.options.audio')}</div>
         </div>
       </div>
       {mediaType === 'video' ? (
         <>
           <div className="form-row">
-            <div className="form-label">QUALITY</div>
+            <div className="form-label">{t('feed.options.quality')}</div>
             <div className="pills">
               {QUALITIES.map(q => (
-                <div key={q} className={'pill' + (quality === q ? ' active' : '')} onClick={() => setQuality(q)}>{q.toUpperCase()}</div>
+                <div key={q} className={'pill' + (quality === q ? ' active' : '')} onClick={() => setQuality(q)}>{qualityName(q)}</div>
               ))}
             </div>
           </div>
           <div className="form-row">
-            <div className="form-label">CONTAINER</div>
+            <div className="form-label">{t('feed.options.container')}</div>
             <div className="pills">
               {CONTAINERS.map(c => (
                 <div key={c} className={'pill' + (container === c ? ' active' : '')} onClick={() => setContainer(c)}>{c.toUpperCase()}</div>
@@ -117,7 +134,7 @@ export function AddVaultModal({ onClose, onSaved, showNotif }) {
         </>
       ) : (
         <div className="form-row">
-          <div className="form-label">FORMAT</div>
+          <div className="form-label">{t('feed.options.format')}</div>
           <div className="pills">
             {AUDIO_FORMATS.map(f => (
               <div key={f} className={'pill' + (audioFmt === f ? ' active' : '')} onClick={() => setAudioFmt(f)}>{f.toUpperCase()}</div>
@@ -126,21 +143,16 @@ export function AddVaultModal({ onClose, onSaved, showNotif }) {
         </div>
       )}
       <div className="form-row">
-        <div className="form-label">SYNC MODE</div>
-        <div className="pills">
-          <div className={'pill' + (mode === 'add' ? ' active' : '')} onClick={() => setMode('add')}>ADD ONLY</div>
-          <div className={'pill' + (mode === 'mirror' ? ' active' : '')} onClick={() => setMode('mirror')}>
-            MIRROR <span style={{ color: 'var(--warn)', fontSize: 9.5 }}> DESTRUCTIVE</span>
-          </div>
-        </div>
+        <div className="form-label">{t('vaultDialogs.format.syncMode')}</div>
+        <SyncModePills mode={mode} setMode={setMode} />
         <div data-testid="mirror-hint" style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t3)', marginTop: 6 }}>
-          MIRROR runs from the folder&apos;s SYNC OPTIONS: it lists what it would delete and asks first. SYNC NOW and auto-sync only add.
+          {t('vaultDialogs.format.mirrorHint')}
         </div>
       </div>
       <div className="form-row">
-        <div className="form-label">OPTIONS</div>
+        <div className="form-label">{t('vaultDialogs.format.options')}</div>
         <FormatToggles values={toggles} media={mediaType === 'audio' ? 'audio' : 'video'}
-          onChange={(key, value) => setToggles(t => ({ ...t, [key]: value }))} />
+          onChange={(key, value) => setToggles(prev => ({ ...prev, [key]: value }))} />
       </div>
     </Modal>
   );
@@ -164,14 +176,14 @@ export function LinkPlaylistModal({ folder, onClose, showNotif }) {
     setSaving(true);
     API.post('/api/vault/playlists', { path: folder.path, url: u })
       .then(d => { setPlaylists(d.playlists || []); setNewUrl(''); })
-      .catch(e => showNotif('Error', e.message, 'error'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setSaving(false));
   };
 
   const handleUnlink = (url) => {
     API.del('/api/vault/playlists', { path: folder.path, url })
       .then(() => setPlaylists(pl => pl.filter(p => p !== url)))
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const handleImportFile = () => {
@@ -182,32 +194,32 @@ export function LinkPlaylistModal({ folder, onClose, showNotif }) {
         return API.post('/api/read-url-file', { path: d.path })
           .then(r => {
             const urls = r.urls || [];
-            if (!urls.length) { showNotif('No URLs', 'No valid URLs found in file (format: http... or "youtube VIDEO_ID")', 'error'); setImporting(false); return; }
-            const fmt = r.format === 'archive' ? 'archive' : 'URL list';
+            if (!urls.length) { showNotif(t('feed.toast.noUrls'), t('vaultDialogs.link.noUrlsText'), 'error'); setImporting(false); return; }
+            const fmt = r.format === 'archive' ? t('vaultDialogs.link.archive') : t('vaultDialogs.link.urlList');
             return urls.reduce((chain, url) =>
               chain.then(() => API.post('/api/vault/playlists', { path: folder.path, url }))
             , Promise.resolve())
               .then(() => API.get('/api/vault/playlists?path=' + encodeURIComponent(folder.path)))
-              .then(d2 => { setPlaylists(d2.playlists || []); showNotif('Imported', urls.length + ' URL(s) from ' + fmt, 'success'); });
+              .then(d2 => { setPlaylists(d2.playlists || []); showNotif(t('feed.toast.imported'), t('vaultDialogs.link.importedText', { count: urls.length, format: fmt }), 'success'); });
           });
       })
-      .catch(e => showNotif('Error', e.message || 'Import failed', 'error'))
+      .catch(e => showNotif(t('common.error'), e.message || t('vaultDialogs.link.importFailed'), 'error'))
       .finally(() => setImporting(false));
   };
 
   return (
-    <Modal title={'LINK PLAYLIST — ' + folder.name.toUpperCase()} onClose={onClose} footer={
-      <button className="btn btn-secondary btn-sm" onClick={onClose}>CLOSE</button>
+    <Modal title={t('vaultDialogs.link.title', { name: folder.name.toUpperCase() })} onClose={onClose} footer={
+      <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.close')}</button>
     }>
       <div className="form-row">
-        <div className="form-label">PLAYLIST URL</div>
+        <div className="form-label">{t('vaultDialogs.link.url')}</div>
         <div className="input-row">
           <input className="form-input" value={newUrl} onChange={e => setNewUrl(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleAdd()}
-            placeholder="https://youtube.com/playlist?list=..." />
-          <button className="btn btn-primary btn-sm" onClick={handleAdd} disabled={saving || !newUrl.trim()}>LINK</button>
-          <button className="btn btn-secondary btn-sm" onClick={handleImportFile} disabled={importing} title="Import URLs from .txt file (one URL per line)">
-            {importing ? '...' : 'FROM FILE'}
+            placeholder={PLAYLIST_URL_EXAMPLE} />
+          <button className="btn btn-primary btn-sm" onClick={handleAdd} disabled={saving || !newUrl.trim()}>{t('vaultDialogs.link.go')}</button>
+          <button className="btn btn-secondary btn-sm" onClick={handleImportFile} disabled={importing} title={t('vaultDialogs.link.fromFileHint')}>
+            {importing ? '...' : t('vaultDialogs.link.fromFile')}
           </button>
         </div>
       </div>
@@ -222,7 +234,7 @@ export function LinkPlaylistModal({ folder, onClose, showNotif }) {
         </div>
       )}
       {playlists.length === 0 && (
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)', textAlign: 'center', padding: '12px 0' }}>NO PLAYLISTS LINKED YET</div>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)', textAlign: 'center', padding: '12px 0' }}>{t('vaultDialogs.link.none')}</div>
       )}
     </Modal>
   );
@@ -284,7 +296,7 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
     else next[folder.path] = val;
     setScheduleMap(next);
     API.post('/api/config', { vault_sync_schedule: next })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const buildFmtOpts = () => ({
@@ -299,23 +311,23 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
   React.useEffect(() => {
     if (!formatTouched) return;
     API.post('/api/vault/sync-format', { path: folder.path, ...buildFmtOpts() })
-      .catch(e => showNotif('Options Not Saved', e.message, 'error'));
+      .catch(e => showNotif(t('vaultDialogs.sync.optionsNotSaved'), e.message, 'error'));
   }, [formatTouched, syncMediaType, syncQuality, syncContainer, syncAudioFmt, syncToggles]);
 
   const doSync = (fmtOpts) => {
     const activePlaylists = playlists.filter(p => !selectedPlaylists || selectedPlaylists.has(p));
-    if (!activePlaylists.length) { showNotif('No Playlists', 'Select at least one playlist', 'error'); return; }
+    if (!activePlaylists.length) { showNotif(t('vaultDialogs.sync.noPlaylists'), t('vaultDialogs.sync.selectOne'), 'error'); return; }
     setSyncing(true);
     API.post('/api/vault/sync', { path: folder.path, mode: syncMode, playlist_urls: activePlaylists, ...fmtOpts })
       .then(() => {
-        const label = folder.name + ' — ' + activePlaylists.length + ' playlist(s)';
-        showNotif('Sync Queued', label, 'success');
+        const label = t('vaultDialogs.sync.label', { name: folder.name, count: activePlaylists.length });
+        showNotif(t('vaultDialogs.sync.queued'), label, 'success');
         // The sync reads its playlists when it starts and lists them in the Queue (sync_plan)
         onSyncStart && onSyncStart(label);
         onRefreshVault && onRefreshVault();
         onClose();
       })
-      .catch(e => showNotif('Error', e.message || 'Sync failed', 'error'))
+      .catch(e => showNotif(t('common.error'), e.message || t('vaultDialogs.sync.failed'), 'error'))
       .finally(() => setSyncing(false));
   };
 
@@ -325,7 +337,7 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
       setPreviewing(true);
       API.post('/api/vault/mirror-preview', { path: folder.path })
         .then(d => { setMirrorPreview({ ...d, fmtOpts }); setPreviewing(false); })
-        .catch(e => { showNotif('Error', e.message || 'Preview failed', 'error'); setPreviewing(false); });
+        .catch(e => { showNotif(t('common.error'), e.message || t('vaultDialogs.sync.previewFailed'), 'error'); setPreviewing(false); });
       return;
     }
     if (isDownloading) {
@@ -345,16 +357,16 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
       .then(r => { removed = r; })
       .then(() => API.post('/api/vault/sync', { path: folder.path, mode: 'add', playlist_urls: activePlaylists.length ? activePlaylists : undefined, ...fmtOpts }))
       .then(() => {
-        const label = folder.name + ' — mirror sync';
-        showNotif('Mirror Done', 'Deleted ' + removed.deleted + ' file(s), syncing new items', 'success');
+        const label = t('vaultDialogs.mirror.label', { name: folder.name });
+        showNotif(t('vaultDialogs.mirror.done'), t('vaultDialogs.mirror.doneText', { count: removed.deleted }), 'success');
         if (removed.errors && removed.errors.length) {
-          showNotif('Not Deleted', removed.errors.length + ' file(s) could not be deleted (in use or read-only?)', 'error');
+          showNotif(t('vault.toast.notDeleted'), t('vault.toast.notDeletedText', { count: removed.errors.length }), 'error');
         }
         onSyncStart && onSyncStart(label);
         onRefreshVault && onRefreshVault();
         onClose();
       })
-      .catch(e => showNotif('Error', e.message || 'Mirror failed', 'error'))
+      .catch(e => showNotif(t('common.error'), e.message || t('vaultDialogs.mirror.failed'), 'error'))
       .finally(() => setConfirming(false));
   };
 
@@ -366,25 +378,24 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
     const toAddCount = mirrorPreview.to_add_count || 0;
     const unchangedCount = mirrorPreview.unchanged_count || 0;
     return (
-      <Modal title={'MIRROR DIFF — ' + folder.name.toUpperCase()} onClose={onClose} footer={
+      <Modal title={t('vaultDialogs.mirror.title', { name: folder.name.toUpperCase() })} onClose={onClose} footer={
         <>
-          <button className="btn btn-secondary btn-sm" onClick={() => setMirrorPreview(null)}>BACK</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => setMirrorPreview(null)}>{t('common.back')}</button>
           <button className="btn btn-danger btn-sm" onClick={handleMirrorConfirm} disabled={confirming}>
-            {confirming ? 'APPLYING...' : 'APPLY MIRROR'}
+            {confirming ? t('vaultDialogs.mirror.applying') : t('vaultDialogs.mirror.apply')}
           </button>
         </>
       }>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, padding: '6px 0', borderBottom: '1px solid var(--border)', marginBottom: 8 }}>
-          {toAddCount > 0 && <div style={{ color: 'var(--accent)' }}>+ {toAddCount} new item(s) will be downloaded</div>}
-          {toDelete.length > 0 && <div style={{ color: 'var(--danger)' }}>− {toDelete.length} item(s) will be deleted (not in any playlist)</div>}
-          {unchangedCount > 0 && <div style={{ color: 'var(--t4)' }}>= {unchangedCount} item(s) unchanged</div>}
+          {toAddCount > 0 && <div style={{ color: 'var(--accent)' }}>{tp('vaultDialogs.mirror.add', { count: toAddCount })}</div>}
+          {toDelete.length > 0 && <div style={{ color: 'var(--danger)' }}>{tp('vaultDialogs.mirror.delete', { count: toDelete.length })}</div>}
+          {unchangedCount > 0 && <div style={{ color: 'var(--t4)' }}>{tp('vaultDialogs.mirror.same', { count: unchangedCount })}</div>}
           {(mirrorPreview.fetch_errors || []).length > 0 ? (
             <div style={{ color: 'var(--warn)' }}>
-              ⚠ {mirrorPreview.fetch_errors.length} playlist(s) could not be read, so nothing will be deleted this time
-              (their files would look orphaned). New items are still downloaded.
+              {tp('vaultDialogs.mirror.unread', { count: mirrorPreview.fetch_errors.length })}
             </div>
           ) : toAddCount === 0 && toDelete.length === 0 && (
-            <div style={{ color: 'var(--t3)' }}>No changes — folder matches all linked playlists.</div>
+            <div style={{ color: 'var(--t3)' }}>{t('vaultDialogs.mirror.noChanges')}</div>
           )}
         </div>
         {toDelete.length > 0 && (
@@ -401,28 +412,29 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
   }
 
   return (
-    <Modal title={'SYNC — ' + folder.name.toUpperCase()} onClose={onClose} footer={
+    <Modal title={t('vaultDialogs.sync.title', { name: folder.name.toUpperCase() })} onClose={onClose} footer={
       hasPlaylist ? (
         <>
-          <button className="btn btn-secondary btn-sm" onClick={onClose}>CLOSE</button>
+          <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.close')}</button>
           <button className="btn btn-primary btn-sm" onClick={handleSync} disabled={syncing || previewing}>
-            {previewing ? 'CHECKING...' : syncing ? 'SYNCING...' : syncMode === 'mirror' ? 'PREVIEW MIRROR' : 'SYNC NOW'}
+            {previewing ? t('vaultDialogs.sync.checking') : syncing ? t('vaultDialogs.sync.syncing')
+              : syncMode === 'mirror' ? t('vaultDialogs.sync.previewMirror') : t('vaultDialogs.sync.syncNow')}
           </button>
         </>
       ) : (
-        <button className="btn btn-secondary btn-sm" onClick={onClose}>CLOSE</button>
+        <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.close')}</button>
       )
     }>
       {playlists === null ? (
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)', textAlign: 'center', padding: '12px 0' }}>LOADING...</div>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)', textAlign: 'center', padding: '12px 0' }}>{t('vaultDialogs.sync.loading')}</div>
       ) : !hasPlaylist ? (
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)', textAlign: 'center', padding: '12px 0' }}>
-          No playlist linked. Use ⋮ → Link Playlist first.
+          {t('vaultDialogs.sync.noPlaylist')}
         </div>
       ) : (
         <>
           <div className="form-row">
-            <div className="form-label">LINKED PLAYLISTS ({playlists.length})</div>
+            <div className="form-label">{t('vaultDialogs.sync.linked', { count: playlists.length })}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '4px 0' }}>
               {playlists.map((pl, i) => {
                 const checked = !selectedPlaylists || selectedPlaylists.has(pl);
@@ -442,24 +454,24 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
             </div>
           </div>
           <div className="form-row">
-            <div className="form-label">MEDIA TYPE</div>
+            <div className="form-label">{t('vaultDialogs.format.mediaType')}</div>
             <div className="opts-tabs" style={{ marginTop: 0 }}>
-              <div className={'opts-tab' + (syncMediaType === 'video' ? ' active' : '')} onClick={() => choose(setSyncMediaType)('video')}>VIDEO</div>
-              <div className={'opts-tab' + (syncMediaType === 'audio' ? ' active' : '')} onClick={() => choose(setSyncMediaType)('audio')}>AUDIO ONLY</div>
+              <div className={'opts-tab' + (syncMediaType === 'video' ? ' active' : '')} onClick={() => choose(setSyncMediaType)('video')}>{t('feed.options.video')}</div>
+              <div className={'opts-tab' + (syncMediaType === 'audio' ? ' active' : '')} onClick={() => choose(setSyncMediaType)('audio')}>{t('feed.options.audio')}</div>
             </div>
           </div>
           {syncMediaType === 'video' ? (
             <>
               <div className="form-row">
-                <div className="form-label">QUALITY</div>
+                <div className="form-label">{t('feed.options.quality')}</div>
                 <div className="pills">
                   {QUALITIES.map(q => (
-                    <div key={q} className={'pill' + (syncQuality === q ? ' active' : '')} onClick={() => choose(setSyncQuality)(q)}>{q.toUpperCase()}</div>
+                    <div key={q} className={'pill' + (syncQuality === q ? ' active' : '')} onClick={() => choose(setSyncQuality)(q)}>{qualityName(q)}</div>
                   ))}
                 </div>
               </div>
               <div className="form-row">
-                <div className="form-label">CONTAINER</div>
+                <div className="form-label">{t('feed.options.container')}</div>
                 <div className="pills">
                   {CONTAINERS.map(c => (
                     <div key={c} className={'pill' + (syncContainer === c ? ' active' : '')} onClick={() => choose(setSyncContainer)(c)}>{c.toUpperCase()}</div>
@@ -469,7 +481,7 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
             </>
           ) : (
             <div className="form-row">
-              <div className="form-label">FORMAT</div>
+              <div className="form-label">{t('feed.options.format')}</div>
               <div className="pills">
                 {AUDIO_FORMATS.map(f => (
                   <div key={f} className={'pill' + (syncAudioFmt === f ? ' active' : '')} onClick={() => choose(setSyncAudioFmt)(f)}>{f.toUpperCase()}</div>
@@ -478,34 +490,28 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
             </div>
           )}
           <div className="form-row">
-            <div className="form-label">SYNC MODE</div>
-            <div className="pills">
-              <div className={'pill' + (syncMode === 'add' ? ' active' : '')} onClick={() => setSyncMode('add')}>ADD ONLY</div>
-              <div className={'pill' + (syncMode === 'mirror' ? ' active' : '')} onClick={() => setSyncMode('mirror')}>
-                MIRROR <span style={{ color: 'var(--warn)', fontSize: 9.5 }}> DESTRUCTIVE</span>
-              </div>
-            </div>
+            <div className="form-label">{t('vaultDialogs.format.syncMode')}</div>
+            <SyncModePills mode={syncMode} setMode={setSyncMode} />
           </div>
           <div className="form-row">
-            <div className="form-label">AUTO-SYNC SCHEDULE</div>
+            <div className="form-label">{t('vaultDialogs.sync.schedule')}</div>
             <div className="pills">
-              {[['default', 'DEFAULT'], ['off', 'OFF'], ['6h', 'EVERY 6H'], ['daily', 'DAILY'], ['weekly', 'WEEKLY']].map(([val, label]) => (
-                <div key={val} className={'pill' + (schedule === val ? ' active' : '')} onClick={() => updateSchedule(val)}>{label}</div>
+              {[['default', 'scheduleDefault'], ['off', 'scheduleOff'], ['6h', 'schedule6h'], ['daily', 'scheduleDaily'], ['weekly', 'scheduleWeekly']].map(([val, label]) => (
+                <div key={val} className={'pill' + (schedule === val ? ' active' : '')} onClick={() => updateSchedule(val)}>{t('vaultDialogs.sync.' + label)}</div>
               ))}
             </div>
             {!autoSyncEnabled && schedule !== null && (
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--warn)', marginTop: 4 }}>
-                Auto-sync is OFF globally — enable it in CONFIG → BEHAVIOR for schedules to run.
+                {t('vaultDialogs.sync.autoOff')}
               </div>
             )}
           </div>
           <div className="form-row">
-            <div className="form-label">OPTIONS</div>
+            <div className="form-label">{t('vaultDialogs.format.options')}</div>
             <FormatToggles values={syncToggles} media={syncMediaType === 'audio' ? 'audio' : 'video'}
-              onChange={(key, value) => choose(setSyncToggles)(t => ({ ...t, [key]: value }))} />
+              onChange={(key, value) => choose(setSyncToggles)(prev => ({ ...prev, [key]: value }))} />
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t3)', marginTop: 6 }}>
-              Format and options are saved for this folder as you pick them: the folder&apos;s SYNC NOW, SYNC ALL
-              and auto-sync use them too.
+              {t('vaultDialogs.sync.saved')}
             </div>
           </div>
         </>
@@ -513,14 +519,14 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
       {conflictDialog && (
         <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--bg3)', border: '1px solid var(--warn)', borderRadius: 4 }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--warn)', marginBottom: 8 }}>
-            ⚠ A download is in progress. Sync will be queued after it completes.
+            {t('vaultDialogs.sync.busy')}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-primary btn-sm" onClick={() => { setConflictDialog(false); doSync(buildFmtOpts()); }}>
-              QUEUE SYNC
+              {t('vaultDialogs.sync.queueSync')}
             </button>
             <button className="btn btn-secondary btn-sm" onClick={() => setConflictDialog(false)}>
-              CANCEL
+              {t('common.cancel')}
             </button>
           </div>
         </div>
@@ -537,7 +543,7 @@ export function DuplicatesModal({ onClose, showNotif, onRefreshVault }) {
     setData(null);
     API.get('/api/vault/duplicates')
       .then(setData)
-      .catch(e => { showNotif('Error', e.message, 'error'); setData({ groups: [] }); });
+      .catch(e => { showNotif(t('common.error'), e.message, 'error'); setData({ groups: [] }); });
   }, [showNotif]);
 
   React.useEffect(() => { load(); }, [load]);
@@ -551,8 +557,8 @@ export function DuplicatesModal({ onClose, showNotif, onRefreshVault }) {
       .then(results => {
         const deleted = results.filter(Boolean).length;
         const failed = results.length - deleted;
-        if (deleted) showNotif('Deduplicated', deleted + ' smaller cop' + (deleted === 1 ? 'y' : 'ies') + ' deleted', 'success');
-        if (failed) showNotif('Not Deleted', failed + ' cop' + (failed === 1 ? 'y' : 'ies') + ' could not be deleted', 'error');
+        if (deleted) showNotif(t('vaultDialogs.dupes.deduplicated'), t('vaultDialogs.dupes.deletedCopies', { count: deleted }), 'success');
+        if (failed) showNotif(t('vault.toast.notDeleted'), t('vaultDialogs.dupes.notDeletedCopies', { count: failed }), 'error');
         onRefreshVault && onRefreshVault();
         load();
       })
@@ -562,40 +568,40 @@ export function DuplicatesModal({ onClose, showNotif, onRefreshVault }) {
   const groups = (data && data.groups) || [];
 
   return (
-    <Modal title="DUPLICATE FINDER" onClose={onClose} footer={
+    <Modal title={t('vaultDialogs.dupes.title')} onClose={onClose} footer={
       <>
-        <button className="btn btn-secondary btn-sm" onClick={onClose}>CLOSE</button>
+        <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.close')}</button>
         {groups.length > 0 && (
           <button className="btn btn-danger btn-sm" disabled={deleting} onClick={() => deleteSmaller(groups)}>
-            {deleting ? 'DELETING...' : 'DELETE ALL SMALLER COPIES (' + fmtBytes(data.total_wasted_bytes) + ')'}
+            {deleting ? t('vaultDialogs.dupes.deleting') : t('vaultDialogs.dupes.deleteAll', { size: fmtBytes(data.total_wasted_bytes) })}
           </button>
         )}
       </>
     }>
       {data === null ? (
         <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)' }}>
-          SCANNING VAULT FOLDERS...
+          {t('vaultDialogs.dupes.scanning')}
         </div>
       ) : groups.length === 0 ? (
         <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)' }}>
-          NO DUPLICATES FOUND — every [videoID] appears only once.
+          {t('vaultDialogs.dupes.none')}
         </div>
       ) : (
         <div style={{ maxHeight: 320, overflow: 'auto' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--warn)', marginBottom: 8 }}>
-            {groups.length} duplicated video(s) · {fmtBytes(data.total_wasted_bytes)} reclaimable
+            {tp('vaultDialogs.dupes.summary', { count: groups.length, size: fmtBytes(data.total_wasted_bytes) })}
           </div>
           {groups.map(g => (
             <div key={g.video_id} style={{ marginBottom: 10, borderBottom: '1px solid var(--border)', paddingBottom: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--accent)' }}>[{g.video_id}]</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--t4)' }}>{g.copies.length} copies · {fmtBytes(g.wasted_bytes)} wasted</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--t4)' }}>{tp('vaultDialogs.dupes.copies', { count: g.copies.length, size: fmtBytes(g.wasted_bytes) })}</span>
                 <button className="btn btn-danger btn-sm" style={{ marginLeft: 'auto', padding: '2px 6px', fontSize: 9.5 }} disabled={deleting}
-                  onClick={() => deleteSmaller([g])}>DELETE SMALLER</button>
+                  onClick={() => deleteSmaller([g])}>{t('vaultDialogs.dupes.deleteSmaller')}</button>
               </div>
               {g.copies.map((c, i) => (
                 <div key={c.path} style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: i === 0 ? 'var(--success)' : 'var(--t3)', padding: '2px 0 0 12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={c.path}>
-                  {i === 0 ? '✓ KEEP ' : '✕ DEL  '}{c.name} · {fmtBytes(c.size)} · {c.folder}
+                  {i === 0 ? t('vaultDialogs.dupes.keep') : t('vaultDialogs.dupes.drop')}{c.name} · {fmtBytes(c.size)} · {c.folder}
                 </div>
               ))}
             </div>
@@ -609,14 +615,14 @@ export function DuplicatesModal({ onClose, showNotif, onRefreshVault }) {
 export function RenameVaultModal({ folder, initialName, onClose, onSave }) {
   const [name, setName] = React.useState(initialName || '');
   return (
-    <Modal title={'RENAME — ' + (folder.name || '').toUpperCase()} onClose={onClose} footer={
+    <Modal title={t('vaultDialogs.rename.title', { name: (folder.name || '').toUpperCase() })} onClose={onClose} footer={
       <>
-        <button className="btn btn-secondary btn-sm" onClick={onClose}>CANCEL</button>
-        <button className="btn btn-primary btn-sm" onClick={() => { if (name.trim()) onSave(name.trim()); }}>SAVE</button>
+        <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn btn-primary btn-sm" onClick={() => { if (name.trim()) onSave(name.trim()); }}>{t('common.save')}</button>
       </>
     }>
       <div className="form-row">
-        <div className="form-label">DISPLAY NAME</div>
+        <div className="form-label">{t('vaultDialogs.rename.name')}</div>
         <input className="form-input" value={name} onChange={e => setName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && name.trim() && onSave(name.trim())}
           autoFocus />
@@ -660,15 +666,15 @@ export function VaultLinkPromptModal({ info, url, config, opts, onClose, onJustD
     // Actually link the playlist, so the folder's Sync picks it up later
     API.post('/api/vault/playlists', { path: selectedFolder, url: url.trim(), sync_format: syncFormat })
       .then(() => {
-        showNotif('Linked', 'Playlist linked to ' + selectedFolder.split(/[\\/]/).pop(), 'success');
+        showNotif(t('vaultDialogs.prompt.linked'), t('vaultDialogs.prompt.linkedText', { folder: selectedFolder.split(/[\\/]/).pop() }), 'success');
         downloadInto(selectedFolder);
       })
-      .catch(e => { showNotif('Error', e.message, 'error'); setSaving(false); });
+      .catch(e => { showNotif(t('common.error'), e.message, 'error'); setSaving(false); });
   };
 
   const handleCreateNew = () => {
     const name = newName.trim();
-    if (!name) { showNotif('Error', 'Name required', 'error'); return; }
+    if (!name) { showNotif(t('common.error'), t('vaultDialogs.prompt.nameRequired'), 'error'); return; }
     setSaving(true);
     API.post('/api/library', {
       name, url: url.trim(),
@@ -684,36 +690,36 @@ export function VaultLinkPromptModal({ info, url, config, opts, onClose, onJustD
       return API.post('/api/vault/playlists', { path: entry.folder_path, url: url.trim(), sync_format: syncFormat })
         .then(() => entry);
     }).then(entry => {
-      showNotif('Added to VAULT', name + ' saved to library', 'success');
+      showNotif(t('vaultDialogs.prompt.added'), t('vaultDialogs.prompt.addedText', { name }), 'success');
       downloadInto(entry.folder_path);
-    }).catch(e => { showNotif('Error', e.message, 'error'); setSaving(false); });
+    }).catch(e => { showNotif(t('common.error'), e.message, 'error'); setSaving(false); });
   };
 
   return (
-    <Modal title="SAVE TO VAULT?" onClose={onClose} footer={null}>
+    <Modal title={t('vaultDialogs.prompt.title')} onClose={onClose} footer={null}>
       {step === 'choose' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)', textAlign: 'center', marginBottom: 6 }}>
-            This is a playlist. Would you like to save it to the Vault?
+            {t('vaultDialogs.prompt.ask')}
           </div>
-          <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => setStep('link-existing')}>LINK TO EXISTING VAULT FOLDER</button>
-          <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => setStep('create-new')}>CREATE NEW VAULT ENTRY</button>
-          <button className="btn btn-primary btn-sm" style={{ width: '100%' }} onClick={onJustDownload}>JUST DOWNLOAD</button>
+          <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => setStep('link-existing')}>{t('vaultDialogs.prompt.linkExisting')}</button>
+          <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => setStep('create-new')}>{t('vaultDialogs.prompt.createNew')}</button>
+          <button className="btn btn-primary btn-sm" style={{ width: '100%' }} onClick={onJustDownload}>{t('vaultDialogs.prompt.justDownload')}</button>
         </div>
       )}
       {step === 'link-existing' && (
         <div>
           <div className="form-row">
-            <div className="form-label">SELECT VAULT FOLDER</div>
+            <div className="form-label">{t('vaultDialogs.prompt.selectFolder')}</div>
             <select className="sel" style={{ width: '100%' }} value={selectedFolder} onChange={e => setSelectedFolder(e.target.value)}>
-              <option value="">— Select folder —</option>
+              <option value="">{t('vaultDialogs.prompt.selectPlaceholder')}</option>
               {vaultFolders.map(f => <option key={f.path} value={f.path}>{f.name}</option>)}
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
-            <button className="btn btn-secondary btn-sm" onClick={() => setStep('choose')}>BACK</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setStep('choose')}>{t('common.back')}</button>
             <button className="btn btn-primary btn-sm" onClick={handleLinkExisting} disabled={!selectedFolder || saving}>
-              {saving ? 'LINKING...' : 'LINK AND DOWNLOAD'}
+              {saving ? t('vaultDialogs.prompt.linking') : t('vaultDialogs.prompt.linkAndDownload')}
             </button>
           </div>
         </div>
@@ -721,20 +727,20 @@ export function VaultLinkPromptModal({ info, url, config, opts, onClose, onJustD
       {step === 'create-new' && (
         <div>
           <div className="form-row">
-            <div className="form-label">VAULT ENTRY NAME</div>
-            <input className="form-input" value={newName} onChange={e => setNewName(e.target.value)} placeholder="My Playlist" />
+            <div className="form-label">{t('vaultDialogs.prompt.entryName')}</div>
+            <input className="form-input" value={newName} onChange={e => setNewName(e.target.value)} placeholder={t('vaultDialogs.add.namePlaceholder')} />
           </div>
           <div className="form-row">
-            <div className="form-label">SAVE FOLDER (OPTIONAL)</div>
+            <div className="form-label">{t('vaultDialogs.prompt.folder')}</div>
             <div className="input-row">
-              <input className="form-input" value={newFolder} onChange={e => setNewFolder(e.target.value)} placeholder="Uses Config default if empty" />
-              <button className="btn btn-secondary btn-sm" onClick={browseNewFolder}>BROWSE</button>
+              <input className="form-input" value={newFolder} onChange={e => setNewFolder(e.target.value)} placeholder={t('vaultDialogs.prompt.folderPlaceholder')} />
+              <button className="btn btn-secondary btn-sm" onClick={browseNewFolder}>{t('folders.browse')}</button>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
-            <button className="btn btn-secondary btn-sm" onClick={() => setStep('choose')}>BACK</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setStep('choose')}>{t('common.back')}</button>
             <button className="btn btn-primary btn-sm" onClick={handleCreateNew} disabled={saving || !newName.trim()}>
-              {saving ? 'SAVING...' : 'CREATE AND DOWNLOAD'}
+              {saving ? t('vaultDialogs.prompt.saving') : t('vaultDialogs.prompt.createAndDownload')}
             </button>
           </div>
         </div>
