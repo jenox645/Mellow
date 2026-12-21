@@ -66,8 +66,8 @@ export function useConfigPage(props) {
       toSave[k] = v;
     });
     API.post('/api/config', toSave)
-      .then(() => { setConfig(c => ({ ...c, ...toSave })); showNotif('Saved', 'Configuration updated', 'success'); })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => { setConfig(c => ({ ...c, ...toSave })); showNotif(t('config.toast.saved'), t('config.toast.savedText'), 'success'); })
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   // APPEARANCE: a theme applies and saves when picked (the App follows config.ui_theme), no SAVE needed
@@ -86,7 +86,7 @@ export function useConfigPage(props) {
       .then(() => { s.saved = id; }, e => {
         // Not saved: if it's still the latest pick, back to the saved theme so the next launch doesn't disagree
         if (pick === s.last) setConfig(c => (c.ui_theme === id ? { ...c, ui_theme: s.saved } : c));
-        showNotif('Error', e.message, 'error');
+        showNotif(t('common.error'), e.message, 'error');
       })
       .finally(() => { s.pending--; });
   };
@@ -109,8 +109,8 @@ export function useConfigPage(props) {
   // most of them); vault playlists, schedules, budgets and presets stay
   const handleReset = () => {
     API.post('/api/config/reset', {})
-      .then(c => { setLocal(c); setConfig(c); showNotif('Reset', 'Defaults restored', 'success'); })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(c => { setLocal(c); setConfig(c); showNotif(t('config.toast.reset'), t('config.toast.resetText'), 'success'); })
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   const browseFolder = () => {
@@ -120,8 +120,8 @@ export function useConfigPage(props) {
       // Saved at once, so the rest of the app (status bar OUT, the Feed's default folder) follows now
       API.post('/api/config', { output_dir: d.path })
         .then(() => setConfig(c => ({ ...c, output_dir: d.path })))
-        .catch(e => showNotif('Error', e.message, 'error'));
-    }).catch(e => showNotif('Error', e.message, 'error'));
+        .catch(e => showNotif(t('common.error'), e.message, 'error'));
+    }).catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   // What a download would be named with the template being typed
@@ -145,13 +145,13 @@ export function useConfigPage(props) {
       cookies_file: local.cookies_file,
     })
       .then(d => {
-        const yt = d.youtube_signed_in ? 'signed in to YouTube' : 'not signed in to YouTube';
+        const yt = d.youtube_signed_in ? t('config.cookies.youtubeIn') : t('config.cookies.youtubeOut');
         if (d.undecryptable) {
-          showNotif('Cookies Partly Readable', `${d.count} cookies read, ${d.undecryptable} encrypted by the browser — ${yt}. Firefox or a cookies.txt avoids this.`, 'warn');
+          showNotif(t('config.cookies.partly'), t('config.cookies.partlyText', { count: d.count, undecryptable: d.undecryptable, youtube: yt }), 'warn');
         } else if (!d.count) {
-          showNotif('No Cookies', 'The source is readable but empty — sign in with that browser/profile first.', 'warn');
+          showNotif(t('config.cookies.none'), t('config.cookies.noneText'), 'warn');
         } else {
-          showNotif('Cookies OK', `${d.count} cookies read — ${yt}.`, d.youtube_signed_in ? 'success' : 'info');
+          showNotif(t('config.cookies.ok'), t('config.cookies.okText', { count: d.count, youtube: yt }), d.youtube_signed_in ? 'success' : 'info');
         }
       })
       .catch(e => {
@@ -159,7 +159,7 @@ export function useConfigPage(props) {
         // The hint says what to do. yt-dlp's own words follow, except where the hint already
         // says it all (encrypted cookies: the raw text repeats a DPAPI error and an issue link)
         const body = !d.hint ? e.message : d.code === 'cookies_encrypted' ? d.hint : d.hint + ' (' + e.message + ')';
-        showNotif(d.title || 'Cookies Not Readable', body, 'error');
+        showNotif(d.title || t('config.cookies.unreadable'), body, 'error');
       })
       .finally(() => setTestingCookies(false));
   };
@@ -188,20 +188,20 @@ export function useConfigPage(props) {
   const doVacuum = () => {
     setVacuuming(true);
     API.post('/api/analytics/vacuum', {})
-      .then(d => showNotif('Vacuum complete', 'DB size: ' + fmtBytes(d.db_size_bytes), 'success'))
-      .catch(e => showNotif('Error', e.message, 'error'))
+      .then(d => showNotif(t('config.toast.vacuumed'), t('config.toast.vacuumedText', { size: fmtBytes(d.db_size_bytes) }), 'success'))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setVacuuming(false));
   };
 
   const doPurge = () => {
     API.del('/api/history', { all: true })
       .then(d => {
-        showNotif('Purged', d.deleted + ' records deleted', 'success');
+        showNotif(t('config.toast.purged'), t('config.toast.purgedText', { count: d.deleted }), 'success');
         setDangerModal(null);
         if (refreshStats) refreshStats();
         API.get('/api/config').then(c => { setLocal(c); setConfig(c); }).catch(() => {});
       })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
   // ── Backup / restore ────────────────────────────────────────────────────────
@@ -219,14 +219,14 @@ export function useConfigPage(props) {
       .then(r => r.json())
       .then(d => {
         if (d.ok) {
-          showNotif('Backup Restored', (d.restored || []).join(' + ') + ' — restart recommended', 'success');
+          showNotif(t('config.toast.restored'), t('config.toast.restoredText', { what: (d.restored || []).join(' + ') }), 'success');
           API.get('/api/config').then(c => { setLocal(c); setConfig(c); }).catch(() => {});
           refreshStats && refreshStats();
         } else {
-          showNotif('Restore Failed', d.error || 'Unknown error', 'error');
+          showNotif(t('config.toast.restoreFailed'), d.error || t('common.unknownError'), 'error');
         }
       })
-      .catch(err => showNotif('Restore Failed', err.message, 'error'))
+      .catch(err => showNotif(t('config.toast.restoreFailed'), err.message, 'error'))
       .finally(() => setRestoring(false));
   };
 
@@ -236,7 +236,7 @@ export function useConfigPage(props) {
     set('desktop_notifications', v);
     if (v && typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission().then(p => {
-        if (p !== 'granted') { set('desktop_notifications', false); showNotif('Notifications blocked', 'Allow notifications for this app to use this', 'warn'); }
+        if (p !== 'granted') { set('desktop_notifications', false); showNotif(t('config.toast.blocked'), t('config.toast.blockedText'), 'warn'); }
       });
     }
   };
@@ -250,18 +250,18 @@ export function useConfigPage(props) {
   const openArchiveFolder = () => {
     const dir = local.output_dir;
     if (dir) API.post('/api/open-folder', { path: dir }).catch(() => {});
-    else showNotif('No folder', 'Set a download path first', 'info');
+    else showNotif(t('config.toast.noFolder'), t('config.toast.noFolderText'), 'info');
   };
 
   const openLog = () => {
     API.post('/api/open-log', {})
       .catch(e => e.status === 404
-        ? showNotif('No log yet', e.message, 'info')
-        : showNotif('Error', e.message, 'error'));
+        ? showNotif(t('config.toast.noLog'), e.message, 'info')
+        : showNotif(t('common.error'), e.message, 'error'));
   };
 
   const downloadBackup = () => {
-    download('/api/backup').catch(e => showNotif('Backup Failed', e.message, 'error'));
+    download('/api/backup').catch(e => showNotif(t('config.toast.backupFailed'), e.message, 'error'));
   };
 
   // A page in the browser: 'repo' (GitHub), 'nodejs', or none (the latest release)
@@ -272,8 +272,8 @@ export function useConfigPage(props) {
   const updateYtdlp = () => {
     setUpdating(true);
     API.post('/api/update-ytdlp', {})
-      .then(() => showNotif('Updating', 'yt-dlp update started'))
-      .catch(e => showNotif('Error', e.message, 'error'))
+      .then(() => showNotif(t('config.toast.updating'), t('config.toast.updatingText')))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setUpdating(false));
   };
 

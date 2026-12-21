@@ -103,7 +103,8 @@ test('a change of language reaches every listener, and t follows it', () => {
 
 // Pages whose words are all in the dictionaries: no English left in their markup
 const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx', 'gui/pages/signal.jsx',
-  'gui/pages/vault.jsx', 'gui/components/vault-modals.jsx', 'gui/pages/analytics.jsx'];
+  'gui/pages/vault.jsx', 'gui/components/vault-modals.jsx', 'gui/pages/analytics.jsx',
+  'gui/pages/config.jsx', 'gui/components/desktop-app.jsx', 'gui/components/api-access.jsx'];
 // What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
 const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
 
@@ -114,6 +115,8 @@ function englishIn(source) {
   for (const m of source.matchAll(/(?<=["}\w/])>([^<>{}]*)</g)) {
     // Code between two elements (`) : tab === 'x' ? (`, `);  return (`) is no text
     if (/===|&&|\|\||\) :|\? \(|\breturn \(/.test(m[1])) continue;
+    // nor is a ternary's next branch, between two elements (`</span>\n  : sysInfo.ffmpeg\n  ? <span>`)
+    if (/^\s*:[^]*\?\s*$/.test(m[1])) continue;
     if (/[A-Za-z]/.test(m[1]) && !ALLOWED.test(m[1])) found.push(m[1].trim());
   }
   // Words in attributes a reader sees
@@ -131,6 +134,7 @@ test('the scan finds English where it is', () => {
   assert.deepEqual(englishIn('<div className="x">QUEUE EMPTY</div><span title="Run later">▶</span>'),
     ['QUEUE EMPTY', 'title="Run later"']);
   assert.deepEqual(englishIn("<div>キュー / {t('queue.label')}</div><span>⋮⋮</span>"), []);
+  assert.deepEqual(englishIn("<span>{a}</span>\n  : ready\n  ? <span>{b}</span>"), []);
 });
 
 test('every download option has its name (and its hint) in every language', () => {

@@ -5,8 +5,9 @@
 import { API } from '../lib/api.js';
 import { Modal } from './common.jsx';
 import { timeAgo } from '../lib/util.js';
+import { t, tp } from '../lib/i18n.js';
 
-const when = (secs) => (secs ? timeAgo(secs * 1000) : 'never');
+const when = (secs) => (secs ? timeAgo(secs * 1000) : t('config.api.never'));
 
 export function ApiAccessPanel({ local, set, showNotif }) {
   const [keys, setKeys] = React.useState([]);
@@ -19,7 +20,7 @@ export function ApiAccessPanel({ local, set, showNotif }) {
   const refresh = React.useCallback(() => {
     API.get('/api/keys')
       .then(d => { setKeys(d.keys || []); setScopes(d.scopes || {}); })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   }, [showNotif]);
   React.useEffect(() => { refresh(); }, [refresh]);
 
@@ -27,15 +28,15 @@ export function ApiAccessPanel({ local, set, showNotif }) {
     const wanted = Object.keys(chosen).filter(s => chosen[s]);
     API.post('/api/keys', { name, scopes: wanted })
       .then(d => { setMade(d); setName(''); refresh(); })
-      .catch(e => showNotif('Key Not Made', e.message, 'error'));
+      .catch(e => showNotif(t('config.api.notMade'), e.message, 'error'));
   };
   const revoke = (key) => {
     API.del('/api/keys/' + encodeURIComponent(key.id))
-      .then(() => { showNotif('Key Revoked', key.name, 'info'); refresh(); })
-      .catch(e => showNotif('Error', e.message, 'error'));
+      .then(() => { showNotif(t('config.api.revoked'), key.name, 'info'); refresh(); })
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
   const copy = (text) => navigator.clipboard.writeText(text)
-    .then(() => showNotif('Copied', '', 'success'))
+    .then(() => showNotif(t('config.api.copied'), '', 'success'))
     .catch(() => {});
 
   const example = made && `curl -X POST ${base}/api/v1/downloads \\\n  -H "Authorization: Bearer ${made.key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"url": "https://www.youtube.com/watch?v=…"}'`;
@@ -43,27 +44,26 @@ export function ApiAccessPanel({ local, set, showNotif }) {
   return (
     <div className="cfg-panel" data-tour="config-api">
       <div className="cfg-ph">
-        <span className="ptag">API</span>
-        <span className="ptitle">API ACCESS</span>
+        <span className="ptag">{t('config.api.tag')}</span>
+        <span className="ptitle">{t('config.api.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Address</div>
-            <div className="sl-sub">Programs on this computer reach MellowDLP at {base}/api/v1 with a key</div>
+            <div className="sl-name">{t('config.api.address')}</div>
+            <div className="sl-sub">{tp('config.api.addressSub', { base })}</div>
           </div>
           <div className="settings-ctrl">
-            <button className="btn btn-secondary btn-sm" onClick={() => copy(base + '/api/v1')}>COPY</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => copy(base + '/api/v1')}>{t('config.api.copy')}</button>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Fixed Port</div>
-            <div className="sl-sub">Empty = a free port each start. Set one (1024–65535) so programs always find
-              MellowDLP; used from the next start, when it is free</div>
+            <div className="sl-name">{t('config.api.port')}</div>
+            <div className="sl-sub">{t('config.api.portSub')}</div>
           </div>
           <div className="settings-ctrl">
-            <input className="inp-sm" style={{ width: 90 }} inputMode="numeric" placeholder="auto"
+            <input className="inp-sm" style={{ width: 90 }} inputMode="numeric" placeholder={t('config.api.auto')}
               value={local.api_port ? String(local.api_port) : ''}
               onChange={e => set('api_port', e.target.value.replace(/\D/g, '').slice(0, 5))} />
           </div>
@@ -74,18 +74,18 @@ export function ApiAccessPanel({ local, set, showNotif }) {
             <div className="settings-label">
               <div className="sl-name">{k.name}</div>
               <div className="sl-sub">
-                {(k.scopes || []).map(s => scopes[s] || s).join(' · ')} — last used {when(k.last_used)}
+                {tp('config.api.lastUsed', { scopes: (k.scopes || []).map(s => scopes[s] || s).join(' · '), when: when(k.last_used) })}
               </div>
             </div>
             <div className="settings-ctrl">
-              <button className="btn btn-danger btn-sm" onClick={() => revoke(k)}>REVOKE</button>
+              <button className="btn btn-danger btn-sm" onClick={() => revoke(k)}>{t('config.api.revoke')}</button>
             </div>
           </div>
         ))}
 
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">New Key</div>
+            <div className="sl-name">{t('config.api.newKey')}</div>
             <div className="sl-sub" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
               {Object.entries(scopes).map(([scope, label]) => (
                 <label key={scope} style={{ display: 'flex', gap: 4, alignItems: 'center', cursor: 'pointer' }}>
@@ -97,27 +97,27 @@ export function ApiAccessPanel({ local, set, showNotif }) {
             </div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
-            <input className="inp-sm" style={{ width: 150 }} placeholder="What will use it" value={name}
+            <input className="inp-sm" style={{ width: 150 }} placeholder={t('config.api.keyName')} value={name}
               maxLength={60} onChange={e => setName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && name.trim()) create(); }} />
-            <button className="btn btn-secondary btn-sm" disabled={!name.trim()} onClick={create}>MAKE KEY</button>
+            <button className="btn btn-secondary btn-sm" disabled={!name.trim()} onClick={create}>{t('config.api.make')}</button>
           </div>
         </div>
       </div>
 
       {made && (
-        <Modal title={'API KEY — ' + made.name.toUpperCase()} onClose={() => setMade(null)} footer={
-          <button className="btn btn-primary btn-sm" onClick={() => setMade(null)}>DONE</button>
+        <Modal title={t('config.api.keyTitle', { name: made.name.toUpperCase() })} onClose={() => setMade(null)} footer={
+          <button className="btn btn-primary btn-sm" onClick={() => setMade(null)}>{t('config.api.done')}</button>
         }>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, lineHeight: 1.8 }}>
             <div style={{ color: 'var(--warn)', marginBottom: 8 }}>
-              Copy it now: MellowDLP keeps only a fingerprint of it and can't show it again.
+              {t('config.api.copyNow')}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>
               <code style={{ wordBreak: 'break-all', color: 'var(--accent)' }} data-testid="new-api-key">{made.key}</code>
-              <button className="btn btn-secondary btn-sm" onClick={() => copy(made.key)}>COPY</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => copy(made.key)}>{t('config.api.copy')}</button>
             </div>
-            <div style={{ color: 'var(--t3)' }}>For example:</div>
+            <div style={{ color: 'var(--t3)' }}>{t('config.api.example')}</div>
             <pre style={{ whiteSpace: 'pre-wrap', color: 'var(--t2)', margin: '4px 0 0' }}>{example}</pre>
           </div>
         </Modal>
