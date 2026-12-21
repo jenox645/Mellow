@@ -3,14 +3,21 @@
 // register its own view of the page (gui/themes/slots.jsx, `pages: { config: … }`).
 'use strict';
 
-import { fmtBytes, themeCards } from '../lib/util.js';
+import { fmtBytes, qualityName, themeCards } from '../lib/util.js';
 import { Toggle, Modal, Mascot } from '../components/common.jsx';
 import { ApiAccessPanel } from '../components/api-access.jsx';
 import { DesktopAppPanel } from '../components/desktop-app.jsx';
 import { MASCOT_FRUSTRATED } from '../lib/mascots.js';
 import { AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, QUALITIES } from '../lib/constants.js';
 import { useConfigPage } from './config-logic.js';
-import { t } from '../lib/i18n.js';
+import { onLanguageChange, t, tp } from '../lib/i18n.js';
+
+// Words that are the same in every language: names, a path, examples of what to type
+const DB_FILE = '~/.mellow_dlp.duckdb';
+const FFMPEG = 'FFmpeg';
+const TEMPLATE_EXAMPLE = '%(title)s [%(id)s].%(ext)s';
+const SUB_LANGS_EXAMPLE = 'en';
+const COOKIES_FILE_EXAMPLE = 'cookies.txt';
 
 // The Config page: its logic, drawn by the theme's view (Classic's unless the theme has one)
 export function ConfigPage({ View = ClassicConfigView, ...props }) {
@@ -26,12 +33,12 @@ export function ClassicConfigView(props) {
     <div className="content active">
       <div className="vhead">
         <div>
-          <div className="vlabel">システム設定 / SYSTEM CONFIG</div>
-          <div className="vtitle"><span style={{ color: 'var(--t1)' }}>SYS</span> <span className="a">CONFIG</span></div>
+          <div className="vlabel">{'システム設定 / ' + t('config.label')}</div>
+          <div className="vtitle"><span style={{ color: 'var(--t1)' }}>{t('config.title')}</span> <span className="a">{t('config.titleAccent')}</span></div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }} data-tour="config-save">
-          <button className="btn btn-secondary btn-sm" onClick={handleReset}>RESET DEFAULTS</button>
-          <button className="btn btn-primary btn-sm" onClick={handleSave}>SAVE CONFIG →</button>
+          <button className="btn btn-secondary btn-sm" onClick={handleReset}>{t('config.resetDefaults')}</button>
+          <button className="btn btn-primary btn-sm" onClick={handleSave}>{t('config.save')}</button>
         </div>
       </div>
 
@@ -88,35 +95,35 @@ export function CfgStorage(props) {
   return (
     <div className="cfg-panel" data-tour="config-storage">
       <div className="cfg-ph">
-        <span className="ptag">STORAGE</span>
-        <span className="ptitle">FILE OUTPUT</span>
+        <span className="ptag">{t('config.storage.tag')}</span>
+        <span className="ptitle">{t('config.storage.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Download Path</div>
-            <div className="sl-sub">Where files are saved by default</div>
+            <div className="sl-name">{t('config.storage.path')}</div>
+            <div className="sl-sub">{t('config.storage.pathSub')}</div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
             <input className="inp-sm" style={{ width: 180 }} value={local.output_dir || ''} onChange={e => set('output_dir', e.target.value)} />
-            <button className="btn btn-secondary btn-sm" onClick={browseFolder}>BROWSE</button>
+            <button className="btn btn-secondary btn-sm" onClick={browseFolder}>{t('config.browse')}</button>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Database Path</div>
-            <div className="sl-sub">DuckDB analytical database location</div>
+            <div className="sl-name">{t('config.storage.db')}</div>
+            <div className="sl-sub">{t('config.storage.dbSub')}</div>
           </div>
           <div className="settings-ctrl">
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t3)' }}>~/.mellow_dlp.duckdb</span>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t3)' }}>{DB_FILE}</span>
           </div>
         </div>
         <div className="settings-row" data-tour="config-template">
           <div className="settings-label">
-            <div className="sl-name">Filename Template</div>
-            <div className="sl-sub">yt-dlp output template — a "/" makes subfolders</div>
+            <div className="sl-name">{t('config.storage.template')}</div>
+            <div className="sl-sub">{t('config.storage.templateSub')}</div>
             {namePreview && (
-              <div className="sl-sub" title="A sample video, named with this template"
+              <div className="sl-sub" title={t('config.storage.templateExample')}
                 style={{ color: namePreview.ok ? 'var(--accent)' : 'var(--danger)', wordBreak: 'break-all' }}>
                 {namePreview.ok ? '→ ' + namePreview.example : '✕ ' + namePreview.error}
               </div>
@@ -124,19 +131,19 @@ export function CfgStorage(props) {
           </div>
           <div className="settings-ctrl">
             <input className="inp-sm" style={{ width: 220, borderColor: namePreview && !namePreview.ok ? 'var(--danger)' : undefined }}
-              value={local.filename_template || ''} onChange={e => set('filename_template', e.target.value)} placeholder="%(title)s [%(id)s].%(ext)s" />
+              value={local.filename_template || ''} onChange={e => set('filename_template', e.target.value)} placeholder={TEMPLATE_EXAMPLE} />
           </div>
         </div>
         <div className="settings-row" data-tour="config-archive">
           <div className="settings-label">
-            <div className="sl-name">Download Archive File</div>
-            <div className="sl-sub">mellow_archive.txt — tracks downloaded items, import as URL list</div>
+            <div className="sl-name">{t('config.storage.archive')}</div>
+            <div className="sl-sub">{t('config.storage.archiveSub')}</div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t3)' }}>
-              {local.output_dir ? (local.output_dir.replace(/\\/g, '/').split('/').pop() || local.output_dir) + '/mellow_archive.txt' : 'mellow_archive.txt (in download folder)'}
+              {local.output_dir ? (local.output_dir.replace(/\\/g, '/').split('/').pop() || local.output_dir) + '/mellow_archive.txt' : t('config.storage.archiveDefault')}
             </span>
-            <button className="btn btn-secondary btn-sm" onClick={openArchiveFolder}>OPEN FOLDER</button>
+            <button className="btn btn-secondary btn-sm" onClick={openArchiveFolder}>{t('config.openFolder')}</button>
           </div>
         </div>
       </div>
@@ -151,39 +158,39 @@ export function CfgDefaults(props) {
   return (
     <div className="cfg-panel" data-tour="config-defaults">
       <div className="cfg-ph">
-        <span className="ptag">DEFAULTS</span>
-        <span className="ptitle">DOWNLOAD DEFAULTS</span>
+        <span className="ptag">{t('config.defaults.tag')}</span>
+        <span className="ptitle">{t('config.defaults.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Default Mode</div>
-            <div className="sl-sub">Initial mode on the Feed page</div>
+            <div className="sl-name">{t('config.defaults.mode')}</div>
+            <div className="sl-sub">{t('config.defaults.modeSub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.default_mode || 'video'} onChange={e => set('default_mode', e.target.value)}>
-              <option value="video">Video</option>
-              <option value="audio">Audio only</option>
+              <option value="video">{t('config.defaults.video')}</option>
+              <option value="audio">{t('config.defaults.audio')}</option>
             </select>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Default Quality</div>
-            <div className="sl-sub">Preselected video quality</div>
+            <div className="sl-name">{t('config.defaults.quality')}</div>
+            <div className="sl-sub">{t('config.defaults.qualitySub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.default_quality || '1080p'} onChange={e => set('default_quality', e.target.value)}>
               {QUALITIES.map(q => (
-                <option key={q} value={q}>{q.toUpperCase()}</option>
+                <option key={q} value={q}>{qualityName(q)}</option>
               ))}
             </select>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Default Container</div>
-            <div className="sl-sub">Preselected video container</div>
+            <div className="sl-name">{t('config.defaults.container')}</div>
+            <div className="sl-sub">{t('config.defaults.containerSub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.default_container || 'mp4'} onChange={e => set('default_container', e.target.value)}>
@@ -193,8 +200,8 @@ export function CfgDefaults(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Default Audio Format</div>
-            <div className="sl-sub">Preselected format for AUDIO ONLY</div>
+            <div className="sl-name">{t('config.defaults.audioFormat')}</div>
+            <div className="sl-sub">{t('config.defaults.audioFormatSub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.default_audio_format || 'mp3'} onChange={e => set('default_audio_format', e.target.value)}>
@@ -204,29 +211,29 @@ export function CfgDefaults(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Default Audio Bitrate</div>
-            <div className="sl-sub">For MP3 / AAC / M4A / OPUS (FLAC and WAV are lossless)</div>
+            <div className="sl-name">{t('config.defaults.bitrate')}</div>
+            <div className="sl-sub">{t('config.defaults.bitrateSub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.default_audio_quality || 'best'} onChange={e => set('default_audio_quality', e.target.value)}>
-              {AUDIO_QUALITIES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              {AUDIO_QUALITIES.map(([v, label]) => <option key={v} value={v}>{v === 'best' ? qualityName(v) : label}</option>)}
             </select>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Subtitle Languages</div>
-            <div className="sl-sub">For the Subtitles option — "en,de", "en.*" (every English variant) or "all"</div>
+            <div className="sl-name">{t('config.defaults.subLangs')}</div>
+            <div className="sl-sub">{t('config.defaults.subLangsSub')}</div>
           </div>
           <div className="settings-ctrl">
-            <input className="inp-sm" style={{ width: 160 }} value={local.sub_langs || ''} placeholder="en"
+            <input className="inp-sm" style={{ width: 160 }} value={local.sub_langs || ''} placeholder={SUB_LANGS_EXAMPLE}
               onChange={e => set('sub_langs', e.target.value)} />
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Auto-Generated Subtitles</div>
-            <div className="sl-sub">Use YouTube's automatic captions when a video has none written for that language</div>
+            <div className="sl-name">{t('config.defaults.autoSubs')}</div>
+            <div className="sl-sub">{t('config.defaults.autoSubsSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.auto_subs === true} onChange={v => set('auto_subs', v)} />
@@ -234,8 +241,8 @@ export function CfgDefaults(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Keep Subtitle Files</div>
-            <div className="sl-sub">Also save them next to the video ("Title.en.srt"), for players and TVs that don't read embedded ones</div>
+            <div className="sl-name">{t('config.defaults.keepSubs')}</div>
+            <div className="sl-sub">{t('config.defaults.keepSubsSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.keep_sub_files === true} onChange={v => set('keep_sub_files', v)} />
@@ -243,8 +250,8 @@ export function CfgDefaults(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Skip YouTube Shorts</div>
-            <div className="sl-sub">In playlists, channels and vault syncs — a single pasted link still downloads</div>
+            <div className="sl-name">{t('config.defaults.skipShorts')}</div>
+            <div className="sl-sub">{t('config.defaults.skipShortsSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.skip_shorts === true} onChange={v => set('skip_shorts', v)} />
@@ -252,8 +259,8 @@ export function CfgDefaults(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Skip Live Streams</div>
-            <div className="sl-sub">Streams that are live or not started yet would record until they end, holding up a sync. Recordings of finished streams still download.</div>
+            <div className="sl-name">{t('config.defaults.skipLive')}</div>
+            <div className="sl-sub">{t('config.defaults.skipLiveSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.skip_live !== false} onChange={v => set('skip_live', v)} />
@@ -271,64 +278,64 @@ export function CfgAuth(props) {
   return (
     <div className="cfg-panel" data-tour="config-auth">
       <div className="cfg-ph">
-        <span className="ptag">AUTH</span>
-        <span className="ptitle">AUTHENTICATION</span>
+        <span className="ptag">{t('config.auth.tag')}</span>
+        <span className="ptitle">{t('config.auth.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Browser Cookies</div>
+            <div className="sl-name">{t('config.auth.browser')}</div>
             <div className="sl-sub">
-              Uses your browser login session — <span style={{ color: 'var(--warn)' }}>close browser before use if locked</span>
+              {t('config.auth.browserSub')}<span style={{ color: 'var(--warn)' }}>{t('config.auth.browserLocked')}</span>
             </div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <select className="sel" value={local.cookies_browser || 'none'} onChange={e => set('cookies_browser', e.target.value)}>
               {['none','chrome','firefox','edge','brave','safari'].map(b => (
-                <option key={b} value={b}>{b === 'none' ? 'Disabled' : b.charAt(0).toUpperCase() + b.slice(1)}</option>
+                <option key={b} value={b}>{b === 'none' ? t('config.auth.disabled') : b.charAt(0).toUpperCase() + b.slice(1)}</option>
               ))}
             </select>
             {local.cookies_browser && local.cookies_browser !== 'none' && (
-              <span style={{ fontSize: 10.5, color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>● ACTIVE</span>
+              <span style={{ fontSize: 10.5, color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>{t('config.auth.active')}</span>
             )}
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Browser Profile Path</div>
-            <div className="sl-sub">Optional: path to profile folder (e.g. …\Brave-Browser\User Data\Default)</div>
+            <div className="sl-name">{t('config.auth.profile')}</div>
+            <div className="sl-sub">{t('config.auth.profileSub')}</div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
-            <input className="inp-sm" style={{ width: 200 }} value={local.cookies_browser_profile || ''} onChange={e => set('cookies_browser_profile', e.target.value)} placeholder="Leave empty for auto-detect" />
-            <button className="btn btn-secondary btn-sm" onClick={browseCookiesProfile}>BROWSE</button>
+            <input className="inp-sm" style={{ width: 200 }} value={local.cookies_browser_profile || ''} onChange={e => set('cookies_browser_profile', e.target.value)} placeholder={t('config.auth.profileAuto')} />
+            <button className="btn btn-secondary btn-sm" onClick={browseCookiesProfile}>{t('config.browse')}</button>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Cookies File</div>
-            <div className="sl-sub">Export via "Get cookies.txt LOCALLY" extension — used when Browser is Disabled</div>
+            <div className="sl-name">{t('config.auth.file')}</div>
+            <div className="sl-sub">{t('config.auth.fileSub')}</div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
-            <input className="inp-sm" style={{ width: 160 }} value={local.cookies_file || ''} onChange={e => set('cookies_file', e.target.value)} placeholder="cookies.txt" />
-            <button className="btn btn-secondary btn-sm" onClick={browseCookies}>BROWSE</button>
+            <input className="inp-sm" style={{ width: 160 }} value={local.cookies_file || ''} onChange={e => set('cookies_file', e.target.value)} placeholder={COOKIES_FILE_EXAMPLE} />
+            <button className="btn btn-secondary btn-sm" onClick={browseCookies}>{t('config.browse')}</button>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Auth Status</div>
-            <div className="sl-sub">Current authentication method active</div>
+            <div className="sl-name">{t('config.auth.status')}</div>
+            <div className="sl-sub">{t('config.auth.statusSub')}</div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {(local.cookies_browser && local.cookies_browser !== 'none')
-              ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--success)' }}>Browser cookies ({local.cookies_browser}){local.cookies_browser_profile ? ' · custom profile' : ''}</span>
+              ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--success)' }}>{tp('config.auth.usingBrowser', { browser: local.cookies_browser })}{local.cookies_browser_profile ? t('config.auth.customProfile') : ''}</span>
               : local.cookies_file
-              ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--accent)' }}>Cookies file active</span>
-              : <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)' }}>No auth — public videos only</span>
+              ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--accent)' }}>{t('config.auth.usingFile')}</span>
+              : <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)' }}>{t('config.auth.none')}</span>
             }
             {((local.cookies_browser && local.cookies_browser !== 'none') || local.cookies_file) && (
               <button className="btn btn-secondary btn-sm" onClick={testCookies} disabled={testingCookies}
-                title="Load the cookies the way a download would (unsaved changes included)">
-                {testingCookies ? 'TESTING...' : 'TEST'}
+                title={t('config.auth.testHint')}>
+                {testingCookies ? t('config.auth.testing') : t('config.auth.test')}
               </button>
             )}
           </div>
@@ -345,17 +352,17 @@ export function CfgNetwork(props) {
   return (
     <div className="cfg-panel" data-tour="config-network">
       <div className="cfg-ph">
-        <span className="ptag">NETWORK</span>
-        <span className="ptitle">NETWORK SETTINGS</span>
+        <span className="ptag">{t('config.network.tag')}</span>
+        <span className="ptitle">{t('config.network.title')}</span>
       </div>
       <div className="cfg-body">
         {[
-          { key: 'concurrent_fragments', label: 'Concurrent Fragments', sub: 'Parallel fragment downloads', type: 'number', min: 1, max: 16 },
-          { key: 'rate_limit', label: 'Rate Limit', sub: 'All downloads together · 5M = 5MB/s · empty = unlimited', type: 'text', placeholder: '5M' },
-          { key: 'proxy', label: 'Proxy', sub: 'http://host:port or socks5://host:port', type: 'text', placeholder: 'http://...' },
-          { key: 'external_downloader', label: 'External Downloader', sub: 'aria2c for parallel (must be installed)', type: 'text', placeholder: 'aria2c' },
-          { key: 'sleep_interval', label: 'Sleep Interval (s)', sub: 'Delay between playlist items', type: 'number', min: 0, max: 60 },
-          { key: 'retries', label: 'Retries', sub: 'Auto-retry count on failure', type: 'number', min: 0, max: 10 },
+          { key: 'concurrent_fragments', label: t('config.network.fragments'), sub: t('config.network.fragmentsSub'), type: 'number', min: 1, max: 16 },
+          { key: 'rate_limit', label: t('config.network.rateLimit'), sub: t('config.network.rateLimitSub'), type: 'text', placeholder: '5M' },
+          { key: 'proxy', label: t('config.network.proxy'), sub: t('config.network.proxySub'), type: 'text', placeholder: 'http://...' },
+          { key: 'external_downloader', label: t('config.network.external'), sub: t('config.network.externalSub'), type: 'text', placeholder: 'aria2c' },
+          { key: 'sleep_interval', label: t('config.network.sleep'), sub: t('config.network.sleepSub'), type: 'number', min: 0, max: 60 },
+          { key: 'retries', label: t('config.network.retries'), sub: t('config.network.retriesSub'), type: 'number', min: 0, max: 10 },
         ].map(f => (
           <div key={f.key} className="settings-row">
             <div className="settings-label">
@@ -378,8 +385,8 @@ export function CfgNetwork(props) {
         ))}
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Force IPv4</div>
-            <div className="sl-sub">Turn on if Analyze or downloads hang for minutes (broken IPv6 connection)</div>
+            <div className="sl-name">{t('config.network.ipv4')}</div>
+            <div className="sl-sub">{t('config.network.ipv4Sub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.force_ipv4 === true} onChange={v => set('force_ipv4', v)} />
@@ -397,14 +404,14 @@ export function CfgBehavior(props) {
   return (
     <div className="cfg-panel" data-tour="config-behavior">
       <div className="cfg-ph">
-        <span className="ptag">BEHAVIOR</span>
-        <span className="ptitle">APP BEHAVIOR</span>
+        <span className="ptag">{t('config.behavior.tag')}</span>
+        <span className="ptitle">{t('config.behavior.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Concurrent Downloads</div>
-            <div className="sl-sub">Jobs running at once — 1 is gentlest on rate limits</div>
+            <div className="sl-name">{t('config.behavior.workers')}</div>
+            <div className="sl-sub">{t('config.behavior.workersSub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.download_workers || 1} onChange={e => set('download_workers', parseInt(e.target.value, 10))}>
@@ -414,8 +421,8 @@ export function CfgBehavior(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">"Later" Downloads Start At</div>
-            <div className="sl-sub">Time of day a download queued with ⏾ LATER starts (the app must be running)</div>
+            <div className="sl-name">{t('config.behavior.later')}</div>
+            <div className="sl-sub">{t('config.behavior.laterSub')}</div>
           </div>
           <div className="settings-ctrl">
             <input type="time" className="inp-sm" style={{ width: 110 }} value={local.schedule_start || '02:00'}
@@ -424,20 +431,20 @@ export function CfgBehavior(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">When the Queue Finishes</div>
-            <div className="sl-sub">Once nothing is left to download (after at least one new file)</div>
+            <div className="sl-name">{t('config.behavior.queueDone')}</div>
+            <div className="sl-sub">{t('config.behavior.queueDoneSub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.on_queue_done || 'nothing'} onChange={e => set('on_queue_done', e.target.value)}>
-              <option value="nothing">Do nothing</option>
-              <option value="open_folder">Open the download folder</option>
+              <option value="nothing">{t('config.behavior.doNothing')}</option>
+              <option value="open_folder">{t('config.behavior.openFolder')}</option>
             </select>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Keep the Computer Awake</div>
-            <div className="sl-sub">No sleep while downloads run or wait for their time (the screen can still turn off)</div>
+            <div className="sl-name">{t('config.behavior.awake')}</div>
+            <div className="sl-sub">{t('config.behavior.awakeSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.keep_awake !== false} onChange={v => set('keep_awake', v)} />
@@ -445,8 +452,8 @@ export function CfgBehavior(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Auto-Sync Vault Folders</div>
-            <div className="sl-sub">Periodically sync linked folders in the background</div>
+            <div className="sl-name">{t('config.behavior.autoSync')}</div>
+            <div className="sl-sub">{t('config.behavior.autoSyncSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.auto_sync_enabled === true} onChange={v => set('auto_sync_enabled', v)} />
@@ -454,21 +461,21 @@ export function CfgBehavior(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Auto-Sync Interval</div>
-            <div className="sl-sub">Default cadence — folders can override it in their sync options</div>
+            <div className="sl-name">{t('config.behavior.interval')}</div>
+            <div className="sl-sub">{t('config.behavior.intervalSub')}</div>
           </div>
           <div className="settings-ctrl">
             <select className="sel" value={local.auto_sync_default_interval || 'daily'} onChange={e => set('auto_sync_default_interval', e.target.value)}>
-              <option value="6h">Every 6 hours</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
+              <option value="6h">{t('config.behavior.every6h')}</option>
+              <option value="daily">{t('config.behavior.daily')}</option>
+              <option value="weekly">{t('config.behavior.weekly')}</option>
             </select>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Clipboard Watcher</div>
-            <div className="sl-sub">Suggest analyzing URLs you copied when the window regains focus</div>
+            <div className="sl-name">{t('config.behavior.clipboard')}</div>
+            <div className="sl-sub">{t('config.behavior.clipboardSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.clipboard_watch !== false} onChange={v => set('clipboard_watch', v)} />
@@ -476,8 +483,8 @@ export function CfgBehavior(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Desktop Notifications</div>
-            <div className="sl-sub">System notification when a download finishes or fails while the window is in the background</div>
+            <div className="sl-name">{t('config.behavior.notifications')}</div>
+            <div className="sl-sub">{t('config.behavior.notificationsSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.desktop_notifications === true} onChange={setDesktopNotifications} />
@@ -485,8 +492,8 @@ export function CfgBehavior(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Update Check on Launch</div>
-            <div className="sl-sub">Once a day, warn when yt-dlp is outdated</div>
+            <div className="sl-name">{t('config.behavior.updateCheck')}</div>
+            <div className="sl-sub">{t('config.behavior.updateCheckSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.update_check_on_launch !== false} onChange={v => set('update_check_on_launch', v)} />
@@ -494,8 +501,8 @@ export function CfgBehavior(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Completion Sound</div>
-            <div className="sl-sub">Soft chime when a download finishes</div>
+            <div className="sl-name">{t('config.behavior.sound')}</div>
+            <div className="sl-sub">{t('config.behavior.soundSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.completion_sound === true} onChange={v => set('completion_sound', v)} />
@@ -515,14 +522,14 @@ export function CfgDatabase(props) {
   return (
     <div className="cfg-panel">
       <div className="cfg-ph">
-        <span className="ptag amber">DB</span>
-        <span className="ptitle">DATABASE</span>
+        <span className="ptag amber">{t('config.db.tag')}</span>
+        <span className="ptitle">{t('config.db.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Write Metadata to DB</div>
-            <div className="sl-sub">Log every download to DuckDB analytics</div>
+            <div className="sl-name">{t('config.db.write')}</div>
+            <div className="sl-sub">{t('config.db.writeSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.write_metadata !== false} onChange={v => set('write_metadata', v)} />
@@ -530,17 +537,17 @@ export function CfgDatabase(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">DB Engine</div>
-            <div className="sl-sub">Analytical columnar database</div>
+            <div className="sl-name">{t('config.db.engine')}</div>
+            <div className="sl-sub">{t('config.db.engineSub')}</div>
           </div>
           <div className="settings-ctrl">
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--accent-2)' }}>DuckDB (analytical)</span>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--accent-2)' }}>{t('config.db.engineName')}</span>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">DB Size</div>
-            <div className="sl-sub">Current database file size</div>
+            <div className="sl-name">{t('config.db.size')}</div>
+            <div className="sl-sub">{t('config.db.sizeSub')}</div>
           </div>
           <div className="settings-ctrl">
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--accent)' }}>{fmtBytes(sysInfo.db_size_bytes || 0)}</span>
@@ -548,137 +555,137 @@ export function CfgDatabase(props) {
         </div>
         <div className="settings-row" data-tour="config-log">
           <div className="settings-label">
-            <div className="sl-name">Log File</div>
-            <div className="sl-sub">{sysInfo.log_path || 'What happened, for troubleshooting or a bug report'}</div>
+            <div className="sl-name">{t('config.db.log')}</div>
+            <div className="sl-sub">{sysInfo.log_path || t('config.db.logSub')}</div>
           </div>
           <div className="settings-ctrl">
-            <button className="btn btn-secondary btn-sm" onClick={openLog}>OPEN LOG</button>
+            <button className="btn btn-secondary btn-sm" onClick={openLog}>{t('config.db.openLog')}</button>
           </div>
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Vacuum Database</div>
-            <div className="sl-sub">Reclaim unused space</div>
+            <div className="sl-name">{t('config.db.vacuum')}</div>
+            <div className="sl-sub">{t('config.db.vacuumSub')}</div>
           </div>
           <div className="settings-ctrl">
             <button className="btn btn-secondary btn-sm" onClick={doVacuum} disabled={vacuuming}>
-              {vacuuming ? 'VACUUMING...' : 'VACUUM DB'}
+              {vacuuming ? t('config.db.vacuuming') : t('config.db.vacuumButton')}
             </button>
           </div>
         </div>
         <div className="settings-row" data-tour="config-backup">
           <div className="settings-label">
-            <div className="sl-name">Backup &amp; Restore</div>
-            <div className="sl-sub">Zip of config + analytics DB; restore keeps .pre-restore copies</div>
+            <div className="sl-name">{t('config.db.backup')}</div>
+            <div className="sl-sub">{t('config.db.backupSub')}</div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
             <button className="btn btn-secondary btn-sm" onClick={downloadBackup}>
-              ⬇ BACKUP
+              {t('config.db.backupButton')}
             </button>
             <button className="btn btn-secondary btn-sm" disabled={restoring}
               onClick={() => restoreInputRef.current && restoreInputRef.current.click()}>
-              {restoring ? 'RESTORING...' : '⬆ RESTORE'}
+              {restoring ? t('config.db.restoring') : t('config.db.restore')}
             </button>
             <input ref={restoreInputRef} type="file" accept=".zip" style={{ display: 'none' }} onChange={handleRestoreFile} />
           </div>
         </div>
         <div className="settings-row" data-tour="config-ffmpeg">
           <div className="settings-label">
-            <div className="sl-name">FFmpeg</div>
+            <div className="sl-name">{FFMPEG}</div>
             <div className="sl-sub" title={sysInfo.ffmpeg_path || ''}>
               {ffmpegInstall
                 ? <span style={{ color: 'var(--warn)' }}>
-                    {ffmpegInstall.stage === 'downloading' ? 'Downloading ' + ffmpegInstall.pct + '%' : 'Installing…'}
+                    {ffmpegInstall.stage === 'downloading' ? t('config.ffmpeg.downloading', { pct: ffmpegInstall.pct }) : t('config.ffmpeg.installing')}
                   </span>
                 : sysInfo.ffmpeg
                 ? <span style={{ color: 'var(--success)' }}>
-                    {sysInfo.ffmpeg_installed_by_app ? 'Installed by MellowDLP' : 'Found'} — {sysInfo.ffmpeg_path}
+                    {sysInfo.ffmpeg_installed_by_app ? t('config.ffmpeg.byApp') : t('config.ffmpeg.found')} — {sysInfo.ffmpeg_path}
                   </span>
                 : sysInfo.ffmpeg_unusable
                 ? <span style={{ color: 'var(--danger)' }} title={sysInfo.ffmpeg_unusable.path}>
-                    Won't start — {sysInfo.ffmpeg_unusable.path}: {sysInfo.ffmpeg_unusable.reason}
+                    {tp('config.ffmpeg.wontStart', { path: sysInfo.ffmpeg_unusable.path, reason: sysInfo.ffmpeg_unusable.reason })}
                     {sysInfo.ffmpeg_installable ? '' : '. ' + (sysInfo.ffmpeg_install_note || '')}
                   </span>
                 : <span style={{ color: 'var(--danger)' }}>
-                    Missing — needed to merge, convert and trim{sysInfo.ffmpeg_installable ? '' : '. ' + (sysInfo.ffmpeg_install_note || '')}
+                    {t('config.ffmpeg.missing')}{sysInfo.ffmpeg_installable ? '' : '. ' + (sysInfo.ffmpeg_install_note || '')}
                   </span>}
             </div>
           </div>
           <div className="settings-ctrl">
             {!sysInfo.ffmpeg && sysInfo.ffmpeg_installable && (
               <button className="btn btn-amber btn-sm" onClick={installFfmpeg} disabled={!!ffmpegInstall}>
-                {ffmpegInstall ? '...' : 'GET FFMPEG'}
+                {ffmpegInstall ? '...' : t('config.ffmpeg.get')}
               </button>
             )}
           </div>
         </div>
         <div className="settings-row" data-tour="config-versions">
           <div className="settings-label">
-            <div className="sl-name">MellowDLP Version</div>
+            <div className="sl-name">{t('config.app.name')}</div>
             <div className="sl-sub">
               {'v' + (sysInfo.app_version || '?') + ' — '}
-              {appUpdate && appUpdate.error ? <span style={{ color: 'var(--danger)' }}>Check failed: {appUpdate.error}</span>
+              {appUpdate && appUpdate.error ? <span style={{ color: 'var(--danger)' }}>{tp('config.app.checkFailed', { error: appUpdate.error })}</span>
                 : appUpdate && appUpdate.update_available ? <span style={{ color: 'var(--warn)' }}>
-                    v{appUpdate.latest} is available{!appUpdate.can_install && appUpdate.install_note ? ' — ' + appUpdate.install_note : ''}
+                    {tp('config.app.available', { version: appUpdate.latest })}{!appUpdate.can_install && appUpdate.install_note ? ' — ' + appUpdate.install_note : ''}
                   </span>
                 : appUpdate && appUpdate.message ? appUpdate.message
-                : appUpdate ? <span style={{ color: 'var(--success)' }}>Up to date</span>
-                : 'new versions are published on GitHub'}
+                : appUpdate ? <span style={{ color: 'var(--success)' }}>{t('config.upToDate')}</span>
+                : t('config.app.published')}
             </div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
-            <button className="btn btn-secondary btn-sm" onClick={showWhatsNew}>WHAT'S NEW</button>
-            <button className="btn btn-secondary btn-sm" title="The project on GitHub: releases, source and issues (opens in your browser)"
-              onClick={() => openReleasePage('repo')}>GITHUB</button>
-            <button className="btn btn-secondary btn-sm" onClick={checkAppUpdate} disabled={checkingApp}>{checkingApp ? '...' : 'CHECK'}</button>
+            <button className="btn btn-secondary btn-sm" onClick={showWhatsNew}>{t('config.app.whatsNew')}</button>
+            <button className="btn btn-secondary btn-sm" title={t('config.app.githubHint')}
+              onClick={() => openReleasePage('repo')}>{t('config.app.github')}</button>
+            <button className="btn btn-secondary btn-sm" onClick={checkAppUpdate} disabled={checkingApp}>{checkingApp ? '...' : t('config.check')}</button>
             {appUpdate && appUpdate.update_available && (appUpdate.can_install
               ? <button className="btn btn-amber btn-sm" onClick={() => installAppUpdate()}
-                  title={appUpdate.download_size ? fmtBytes(appUpdate.download_size) + ', checked against its published checksum' : undefined}>
-                  UPDATE TO v{appUpdate.latest}
+                  title={appUpdate.download_size ? t('config.app.sizeChecked', { size: fmtBytes(appUpdate.download_size) }) : undefined}>
+                  {tp('config.app.updateTo', { version: appUpdate.latest })}
                 </button>
-              : <button className="btn btn-amber btn-sm" onClick={() => openReleasePage()}>GET v{appUpdate.latest}</button>
+              : <button className="btn btn-amber btn-sm" onClick={() => openReleasePage()}>{tp('config.app.get', { version: appUpdate.latest })}</button>
             )}
           </div>
         </div>
         <div className="settings-row" data-tour="config-js">
           <div className="settings-label">
-            <div className="sl-name">JavaScript Runtime</div>
+            <div className="sl-name">{t('config.js.name')}</div>
             <div className="sl-sub" title={sysInfo.js_runtime ? sysInfo.js_runtime.path : ''}>
               {!sysInfo.js_runtime
-                ? <span style={{ color: 'var(--warn)' }}>None found — YouTube may offer fewer formats. yt-dlp uses Node.js, Deno, QuickJS or Bun</span>
+                ? <span style={{ color: 'var(--warn)' }}>{t('config.js.none')}</span>
                 : !sysInfo.js_runtime.supported
                 ? <span style={{ color: 'var(--warn)' }}>
-                    {sysInfo.js_runtime.name} {sysInfo.js_runtime.version} is too old for yt-dlp (Node.js 22 or newer works)
+                    {tp('config.js.tooOld', { name: sysInfo.js_runtime.name, version: sysInfo.js_runtime.version })}
                   </span>
                 : <span style={{ color: 'var(--success)' }}>
-                    {sysInfo.js_runtime.name} {sysInfo.js_runtime.version} — solves YouTube's player challenges
+                    {tp('config.js.ok', { name: sysInfo.js_runtime.name, version: sysInfo.js_runtime.version })}
                   </span>}
             </div>
           </div>
           <div className="settings-ctrl">
             {!(sysInfo.js_runtime && sysInfo.js_runtime.supported) && (
-              <button className="btn btn-secondary btn-sm" title="Opens nodejs.org in your browser. Once it is installed, restart MellowDLP: it finds Node.js by itself"
-                onClick={() => openReleasePage('nodejs')}>GET NODE.JS</button>
+              <button className="btn btn-secondary btn-sm" title={t('config.js.getHint')}
+                onClick={() => openReleasePage('nodejs')}>{t('config.js.get')}</button>
             )}
           </div>
         </div>
         <div className="settings-row" data-tour="config-ytdlp">
           <div className="settings-label">
-            <div className="sl-name">yt-dlp Version</div>
+            <div className="sl-name">{t('config.ytdlp.name')}</div>
             <div className="sl-sub">
               {updateInfo && updateInfo.pending_restart
-                ? <span style={{ color: 'var(--warn)' }}>{updateInfo.pending_restart} downloaded — restart MellowDLP to use it</span>
+                ? <span style={{ color: 'var(--warn)' }}>{tp('config.ytdlp.pending', { version: updateInfo.pending_restart })}</span>
                 : updateInfo && !updateInfo.error && updateInfo.update_available
-                ? <span style={{ color: 'var(--warn)' }}>Update available: {updateInfo.latest} (running {updateInfo.installed})</span>
-                : updateInfo && !updateInfo.error ? <span style={{ color: 'var(--success)' }}>Up to date ({updateInfo.installed})</span>
-                : 'Check for updates below'
+                ? <span style={{ color: 'var(--warn)' }}>{tp('config.ytdlp.available', { latest: updateInfo.latest, installed: updateInfo.installed })}</span>
+                : updateInfo && !updateInfo.error ? <span style={{ color: 'var(--success)' }}>{tp('config.ytdlp.upToDate', { installed: updateInfo.installed })}</span>
+                : t('config.ytdlp.checkBelow')
               }
             </div>
           </div>
           <div className="settings-ctrl" style={{ display: 'flex', gap: 6 }}>
-            <button className="btn btn-secondary btn-sm" onClick={checkUpdate} disabled={checking}>{checking ? '...' : 'CHECK'}</button>
+            <button className="btn btn-secondary btn-sm" onClick={checkUpdate} disabled={checking}>{checking ? '...' : t('config.check')}</button>
             {updateInfo && updateInfo.update_available && (
-              <button className="btn btn-amber btn-sm" disabled={updating} onClick={updateYtdlp}>{updating ? 'UPDATING...' : 'UPDATE'}</button>
+              <button className="btn btn-amber btn-sm" disabled={updating} onClick={updateYtdlp}>{updating ? t('config.ytdlp.updating') : t('config.ytdlp.update')}</button>
             )}
           </div>
         </div>
@@ -694,8 +701,8 @@ export function CfgAppearance(props) {
   return (
     <div className="cfg-panel" data-tour="config-appearance">
       <div className="cfg-ph">
-        <span className="ptag" style={{ background: 'var(--accent-3)' }}>UI</span>
-        <span className="ptitle">APPEARANCE</span>
+        <span className="ptag" style={{ background: 'var(--accent-3)' }}>{t('config.appearance.tag')}</span>
+        <span className="ptitle">{t('config.appearance.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="theme-grid">
@@ -709,33 +716,33 @@ export function CfgAppearance(props) {
             if (!card.pair) return (
               <div key={card.id} className={'theme-card' + (on ? ' on' : '')}
                 role="button" tabIndex={0} aria-pressed={on}
-                aria-label={'Theme: ' + card.name}
+                aria-label={t('config.appearance.theme', { name: card.name })}
                 onClick={() => pickTheme(card.id)}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickTheme(card.id); } }}>
                 {swatches}
                 <div className="theme-name">{card.name}</div>
-                <div className="theme-current">{on ? '● CURRENT' : ''}</div>
+                <div className="theme-current">{on ? t('config.appearance.current') : ''}</div>
               </div>
             );
             // Two versions, one card: a click picks the version shown; the keyboard uses the switch
             return (
               <div key={card.pair.dark} className={'theme-card' + (on ? ' on' : '')}
-                role="group" aria-label={'Theme: ' + card.name}
+                role="group" aria-label={t('config.appearance.theme', { name: card.name })}
                 onClick={() => pickTheme(card.id)}>
                 {swatches}
                 <div className="theme-name">{card.name}</div>
                 <div className="theme-mode">
-                  {[['dark', 'DARK'], ['light', 'LIGHT']].map(([version, label]) => {
+                  {[['dark', t('config.appearance.dark')], ['light', t('config.appearance.light')]].map(([version, label]) => {
                     const id = card.pair[version];
                     const pressed = id === currentTheme;
                     return (
                       <button key={version} type="button" className={'theme-mode-btn' + (pressed ? ' on' : '')}
-                        aria-pressed={pressed} aria-label={card.name + ' ' + version}
+                        aria-pressed={pressed} aria-label={card.name + ' ' + label.toLowerCase()}
                         onClick={e => { e.stopPropagation(); pickTheme(id); }}>{label}</button>
                     );
                   })}
                 </div>
-                <div className="theme-current">{on ? '● CURRENT' : ''}</div>
+                <div className="theme-current">{on ? t('config.appearance.current') : ''}</div>
               </div>
             );
           })}
@@ -765,14 +772,14 @@ export function CfgInterface(props) {
   return (
     <div className="cfg-panel">
       <div className="cfg-ph">
-        <span className="ptag" style={{ background: 'var(--accent-3)' }}>UI</span>
-        <span className="ptitle">UI PREFERENCES</span>
+        <span className="ptag" style={{ background: 'var(--accent-3)' }}>{t('config.appearance.tag')}</span>
+        <span className="ptitle">{t('config.interface.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Playlist Completion Animation</div>
-            <div className="sl-sub">Show victory overlay when a feed playlist finishes</div>
+            <div className="sl-name">{t('config.interface.victory')}</div>
+            <div className="sl-sub">{t('config.interface.victorySub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.ui_victory_animation !== false} onChange={v => set('ui_victory_animation', v)} />
@@ -780,8 +787,8 @@ export function CfgInterface(props) {
         </div>
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Sync Completion Animation</div>
-            <div className="sl-sub">Show the celebration when a vault sync brought new files</div>
+            <div className="sl-name">{t('config.interface.sync')}</div>
+            <div className="sl-sub">{t('config.interface.syncSub')}</div>
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.ui_victory_sync !== false} onChange={v => set('ui_victory_sync', v)} />
@@ -799,17 +806,17 @@ export function CfgDanger(props) {
   return (
     <div className="cfg-panel cfg-danger" data-tour="config-danger">
       <div className="cfg-ph">
-        <span className="ptag red">DANGER</span>
-        <span className="ptitle" style={{ color: 'var(--danger)' }}>DANGER ZONE</span>
+        <span className="ptag red">{t('config.danger.tag')}</span>
+        <span className="ptitle" style={{ color: 'var(--danger)' }}>{t('config.danger.title')}</span>
       </div>
       <div className="cfg-body">
         <div className="settings-row">
           <div className="settings-label">
-            <div className="sl-name">Purge Download History</div>
-            <div className="sl-sub">Delete every download record and the stats built on them; the library stays</div>
+            <div className="sl-name">{t('config.danger.purge')}</div>
+            <div className="sl-sub">{t('config.danger.purgeSub')}</div>
           </div>
           <div className="settings-ctrl">
-            <button className="btn btn-danger btn-sm" onClick={() => setDangerModal('purge')}>PURGE HISTORY</button>
+            <button className="btn btn-danger btn-sm" onClick={() => setDangerModal('purge')}>{t('config.danger.purgeButton')}</button>
           </div>
         </div>
       </div>
@@ -825,22 +832,21 @@ export function CfgDangerModal(props) {
     <>
       {dangerModal === 'purge' && (
         <Modal
-          title="PURGE DOWNLOAD HISTORY"
+          title={t('config.danger.modalTitle')}
           onClose={() => setDangerModal(null)}
           footer={
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setDangerModal(null)}>CANCEL</button>
-              <button className="btn btn-danger btn-sm" onClick={doPurge}>PURGE HISTORY</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => setDangerModal(null)}>{t('common.cancel')}</button>
+              <button className="btn btn-danger btn-sm" onClick={doPurge}>{t('config.danger.purgeButton')}</button>
             </>
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
             <Mascot src={MASCOT_FRUSTRATED} className="error-mascot" wrapClass="error-mascot" style={{ width: 80 }} />
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center', lineHeight: 1.8 }}>
-              This permanently deletes every download record: the History list, the Analytics numbers and
-              the "already downloaded" notes.<br />
-              Your files, vault folders, linked playlists and their sync settings stay as they are.<br />
-              <span style={{ color: 'var(--danger)' }}>This cannot be undone.</span>
+              {t('config.danger.text1')}<br />
+              {t('config.danger.text2')}<br />
+              <span style={{ color: 'var(--danger)' }}>{t('config.danger.text3')}</span>
             </div>
           </div>
         </Modal>
@@ -849,9 +855,11 @@ export function CfgDangerModal(props) {
   );
 }
 
-// The sections in Classic's order, for a theme's index: [id, label, component, data-tour]
-export const CONFIG_SECTIONS = [
-  ['storage', 'STORAGE', CfgStorage], ['defaults', 'DOWNLOAD DEFAULTS', CfgDefaults], ['auth', 'AUTHENTICATION', CfgAuth],
-  ['network', 'NETWORK', CfgNetwork], ['behavior', 'BEHAVIOR', CfgBehavior], ['database', 'DATABASE & TOOLS', CfgDatabase],
-  ['appearance', 'APPEARANCE', CfgAppearance], ['interface', 'INTERFACE', CfgInterface], ['danger', 'DANGER ZONE', CfgDanger],
-];
+// The sections in Classic's order, for a theme's index: [id, label, component, data-tour]. The labels are in
+// the current language: an imported `let` follows each change of it (as vault-logic's MISSING_HINT)
+const configSections = () => [
+  ['storage', CfgStorage], ['defaults', CfgDefaults], ['auth', CfgAuth], ['network', CfgNetwork], ['behavior', CfgBehavior],
+  ['database', CfgDatabase], ['appearance', CfgAppearance], ['interface', CfgInterface], ['danger', CfgDanger],
+].map(([id, component]) => [id, t('config.sections.' + id), component]);
+export let CONFIG_SECTIONS = configSections();
+onLanguageChange(() => { CONFIG_SECTIONS = configSections(); });
