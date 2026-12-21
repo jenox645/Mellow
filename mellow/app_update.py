@@ -245,7 +245,7 @@ def _relaunch_env() -> dict:
     """
     env = dict(os.environ)
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
-    child_env.restore_library_path(env)
+    child_env.restore(env)
     env["MELLOW_PID"] = str(os.getpid())
     return env
 

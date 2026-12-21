@@ -29,15 +29,48 @@ def packaged(monkeypatch):
 ])
 def test_the_library_path_is_put_back(packaged, before, after):
     env = {**before, "HOME": "/home/u"}
-    child_env.restore_library_path(env)
+    child_env.restore(env)
     assert env == {**after, "HOME": "/home/u"}
-    child_env.restore_library_path(env)     # again: the updater's helper does
+    child_env.restore(env)     # again: the updater's helper does
     assert env == {**after, "HOME": "/home/u"}
+
+
+def test_the_appimages_folders_are_taken_out(monkeypatch):
+    """What 2.17.0's Tauri AppImage really sets (its AppRun, run with the shell swapped for `export -p`)."""
+    at = "/tmp/.mount_MellowX1"
+    own = at + "/usr/lib/MellowDLP/backend/_internal"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", own, raising=False)
+    env = {
+        "APPDIR": at, "APPIMAGE": "/home/u/MellowDLP.AppImage", "PWD": at + "/usr", "HOME": "/home/u",
+        "LD_LIBRARY_PATH": f"{own}:{at}/usr/lib/:{at}/lib64/:",
+        "LD_LIBRARY_PATH_ORIG": f"{at}/usr/lib/:{at}/usr/lib/x86_64-linux-gnu/:{at}/lib64/:/opt/cuda/lib",
+        "PATH": f"{at}/usr/bin/:{at}/sbin/:/usr/bin:/bin",
+        "PYTHONHOME": at + "/usr/",
+        "PYTHONPATH": at + "/usr/share/pyshared/:",
+        "GIO_MODULE_DIR": at + "//usr/lib/gio/modules",
+        "GTK_DATA_PREFIX": at,
+        "XDG_DATA_DIRS": f"{at}/usr/share/:/usr/local/share:/usr/share",
+        "TCL_LIBRARY": own + "/_tcl_data",
+        "PROJECTS": at + "2/mine:",
+    }
+    after = {
+        "APPDIR": at, "APPIMAGE": "/home/u/MellowDLP.AppImage", "PWD": at + "/usr", "HOME": "/home/u",
+        "LD_LIBRARY_PATH": "/opt/cuda/lib",
+        "PATH": "/usr/bin:/bin",
+        "XDG_DATA_DIRS": "/usr/local/share:/usr/share",
+        "TCL_LIBRARY": own + "/_tcl_data",
+        "PROJECTS": at + "2/mine:",
+    }
+    child_env.restore(env)
+    assert env == after
+    child_env.restore(env)
+    assert env == after
 
 
 def test_from_source_the_environment_is_left_alone():
     env = {"LD_LIBRARY_PATH": OWN, "LD_LIBRARY_PATH_ORIG": "/x"}
-    child_env.restore_library_path(env)
+    child_env.restore(env)
     assert env == {"LD_LIBRARY_PATH": OWN, "LD_LIBRARY_PATH_ORIG": "/x"}
 
 
@@ -74,5 +107,5 @@ def test_an_ffmpeg_the_apps_own_library_breaks_starts(tmp_path, packaged, monkey
     ffmpeg.write_text("#!/bin/sh\nexit 0\n")
     ffmpeg.chmod(0o755)
     assert subprocess.run([str(ffmpeg)], capture_output=True).returncode != 0   # precondition
-    child_env.restore_library_path()
+    child_env.restore()
     assert ffmpeg_locate._wont_start(str(ffmpeg)) is None

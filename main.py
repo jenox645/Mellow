@@ -117,7 +117,7 @@ def _stop_instance() -> None:
 
 def main() -> None:
     # Before any other program is started: they get the system's libraries, not the app's
-    child_env.restore_library_path()
+    child_env.restore()
     applog.setup()
     # Anything that escapes (like a database that won't open) lands in the
     # log file too, not only in the crash dialog
