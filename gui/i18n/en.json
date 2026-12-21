@@ -5,7 +5,8 @@
     "close": "CLOSE",
     "cancel": "CANCEL",
     "back": "BACK",
-    "save": "SAVE"
+    "save": "SAVE",
+    "clickToEdit": "Click to edit"
   },
   "config": {
     "language": {
@@ -417,6 +418,139 @@
       "connected": "● CONNECTED",
       "clear": "CLEAR",
       "waiting": "Waiting for events..."
+    }
+  },
+  "analytics": {
+    "label": "DATA LAKE",
+    "title": "DATA",
+    "titleAccent": "LAKE",
+    "range": {
+      "7d": "7D",
+      "30d": "30D",
+      "all": "ALL TIME"
+    },
+    "span": {
+      "7d": "LAST 7D",
+      "30d": "LAST 30D",
+      "all": "ALL TIME"
+    },
+    "exportCsv": "EXPORT CSV",
+    "successRate": "SUCCESS RATE",
+    "hours": "{hours}h",
+    "downloads": {
+      "one": "{count} download",
+      "other": "{count} downloads"
+    },
+    "total": "TOTAL",
+    "kpi": {
+      "downloads": "TOTAL DOWNLOADS",
+      "downloadsSub": "all time",
+      "storage": "STORAGE USED",
+      "storageSub": "disk usage",
+      "platforms": "PLATFORMS",
+      "platformsSub": "distinct sources",
+      "speed": "AVG SPEED",
+      "speedSub": "bytes/sec",
+      "successSub": "of all attempts (cancels left out)",
+      "duration": "CONTENT DURATION",
+      "durationSub": "hours of media",
+      "failures": "FAILURES",
+      "failuresSub": "errored downloads",
+      "lastSync": "LAST SYNC",
+      "never": "NEVER",
+      "syncRuns": {
+        "one": "{count} logged run",
+        "other": "{count} logged runs"
+      }
+    },
+    "charts": {
+      "trend": "Download Trend",
+      "trendSub": "DOWNLOADS PER DAY — {span}",
+      "formats": "Storage by Format",
+      "formatsSub": "DISK USAGE BREAKDOWN",
+      "platforms": "Platform Breakdown",
+      "platformsSub": "DOWNLOADS BY SOURCE",
+      "hours": "Activity Heatmap",
+      "hoursSub": "DOWNLOADS BY HOUR OF DAY",
+      "growth": "Storage Growth",
+      "growthSub": "CUMULATIVE DISK USAGE OVER TIME",
+      "speed": "Speed Trend",
+      "speedSub": "AVERAGE DOWNLOAD SPEED PER DAY",
+      "failures": "Failures Over Time",
+      "failuresSub": "ERRORED DOWNLOADS PER DAY",
+      "noFailures": "NO FAILURES IN RANGE",
+      "week": "Week × Hour Heatmap",
+      "weekSub": "WHEN DO YOU DOWNLOAD — DAY OF WEEK × HOUR",
+      "weekdays": "SUN MON TUE WED THU FRI SAT"
+    },
+    "sync": {
+      "title": "Sync Health",
+      "sub": "LAST 10 LIBRARY / VAULT SYNC RUNS",
+      "when": "WHEN",
+      "folder": "FOLDER",
+      "new": "NEW",
+      "errors": "ERRORS",
+      "duration": "DURATION",
+      "none": "NO SYNC RUNS LOGGED YET — RUN A VAULT OR LIBRARY SYNC"
+    },
+    "recent": {
+      "title": "Recent Downloads",
+      "sub": "LAST 10 RECORDS FROM DUCKDB",
+      "none": "NO RECORDS YET — START DOWNLOADING TO POPULATE THE DATA LAKE"
+    },
+    "columns": {
+      "title": "TITLE",
+      "type": "TYPE",
+      "platform": "PLATFORM",
+      "format": "FORMAT",
+      "size": "SIZE",
+      "date": "DATE",
+      "status": "STATUS",
+      "actions": "ACTIONS"
+    },
+    "types": {
+      "all": "ALL TYPES",
+      "video": "VIDEO",
+      "audio": "AUDIO"
+    },
+    "status": {
+      "success": "SUCCESS",
+      "error": "ERROR",
+      "cancelled": "CANCELLED"
+    },
+    "history": {
+      "title": "History Browser",
+      "sub": "FULL DOWNLOAD HISTORY — SEARCH · REDOWNLOAD · OPEN",
+      "search": "Search title / url / uploader...",
+      "prev": "‹ PREV",
+      "next": "NEXT ›",
+      "again": "Download again",
+      "againButton": "↻ DL",
+      "open": "Open file",
+      "openButton": "▶ OPEN",
+      "delete": "Delete record",
+      "none": "NO MATCHING RECORDS"
+    },
+    "wrapped": {
+      "button": "✦ WRAPPED",
+      "hint": "Year in review",
+      "title": "✦ MELLOW WRAPPED {year}",
+      "loading": "CRUNCHING THE NUMBERS...",
+      "failed": "COULDN'T LOAD {year}. TRY AGAIN IN A MOMENT.",
+      "quiet": "NOTHING DOWNLOADED IN {year} — A QUIET YEAR.",
+      "downloads": "DOWNLOADS",
+      "hours": "HOURS OF MEDIA",
+      "storage": "STORAGE",
+      "topChannels": "TOP CHANNELS",
+      "months": "MONTH BY MONTH",
+      "busiest": {
+        "one": "Busiest day: {day} with {count} download",
+        "other": "Busiest day: {day} with {count} downloads"
+      }
+    },
+    "toast": {
+      "requeued": "Re-queued",
+      "exportFailed": "Export Failed"
     }
   },
   "vault": {

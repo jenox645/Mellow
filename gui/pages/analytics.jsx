@@ -9,8 +9,15 @@ import {
 import { Ico } from '../components/icons.jsx';
 import { EditableStat, LineChart, Modal } from '../components/common.jsx';
 import { useAnalyticsPage } from './analytics-logic.js';
+import { t, tp } from '../lib/i18n.js';
 
-const MONTH_LABELS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const MONTH_LABELS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];      // the same in French
+
+// A history row's type and status, in words (what the database says, when it says something else)
+const typeName = format => (format === 'video' || format === 'audio' ? t('analytics.types.' + format) : (format || '—').toUpperCase());
+const statusName = status => (['success', 'error', 'cancelled'].includes(status) ? t('analytics.status.' + status) : (status || '').toUpperCase());
+// Hours of media: 512h
+const hoursOf = secs => tp('analytics.hours', { hours: Math.round((secs || 0) / 3600).toLocaleString() });
 
 // Year-in-review card — one DuckDB query of pure novelty
 export function WrappedModal({ year, data, setYear, onClose }) {
@@ -18,50 +25,50 @@ export function WrappedModal({ year, data, setYear, onClose }) {
   const maxMonthly = data && data.monthly ? Math.max(...data.monthly, 1) : 1;
 
   return (
-    <Modal title={'✦ MELLOW WRAPPED ' + year} onClose={onClose} footer={
+    <Modal title={t('analytics.wrapped.title', { year })} onClose={onClose} footer={
       <>
         <button className="btn btn-secondary btn-sm" onClick={() => setYear(y => y - 1)}>‹ {year - 1}</button>
         {year < currentYear && (
           <button className="btn btn-secondary btn-sm" onClick={() => setYear(y => y + 1)}>{year + 1} ›</button>
         )}
-        <button className="btn btn-primary btn-sm" onClick={onClose}>CLOSE</button>
+        <button className="btn btn-primary btn-sm" onClick={onClose}>{t('common.close')}</button>
       </>
     }>
       {!data ? (
-        <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)' }}>CRUNCHING THE NUMBERS...</div>
+        <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)' }}>{t('analytics.wrapped.loading')}</div>
       ) : data.error ? (
         <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)' }}>
-          COULDN'T LOAD {year}. TRY AGAIN IN A MOMENT.
+          {tp('analytics.wrapped.failed', { year })}
         </div>
       ) : !data.total_downloads ? (
         <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t3)' }}>
-          NOTHING DOWNLOADED IN {year} — A QUIET YEAR.
+          {tp('analytics.wrapped.quiet', { year })}
         </div>
       ) : (
         <div style={{ fontFamily: 'var(--font-mono)' }}>
           <div className="g2" style={{ marginBottom: 10 }}>
             <div className="stat">
-              <div className="stat-label">DOWNLOADS</div>
+              <div className="stat-label">{t('analytics.wrapped.downloads')}</div>
               <div className="stat-value cyan">{data.total_downloads.toLocaleString()}</div>
             </div>
             <div className="stat">
-              <div className="stat-label">HOURS OF MEDIA</div>
-              <div className="stat-value amber">{Math.round(data.total_duration_seconds / 3600).toLocaleString()}h</div>
+              <div className="stat-label">{t('analytics.wrapped.hours')}</div>
+              <div className="stat-value amber">{hoursOf(data.total_duration_seconds)}</div>
             </div>
           </div>
           <div className="g2" style={{ marginBottom: 10 }}>
             <div className="stat">
-              <div className="stat-label">STORAGE</div>
+              <div className="stat-label">{t('analytics.wrapped.storage')}</div>
               <div className="stat-value green">{fmtBytes(data.total_size_bytes)}</div>
             </div>
             <div className="stat">
-              <div className="stat-label">SUCCESS RATE</div>
+              <div className="stat-label">{t('analytics.successRate')}</div>
               <div className="stat-value cyan">{data.success_rate !== null ? data.success_rate + '%' : '—'}</div>
             </div>
           </div>
           {(data.top_uploaders || []).length > 0 && (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 10.5, color: 'var(--accent-2)', letterSpacing: '0.1em', marginBottom: 4 }}>TOP CHANNELS</div>
+              <div style={{ fontSize: 10.5, color: 'var(--accent-2)', letterSpacing: '0.1em', marginBottom: 4 }}>{t('analytics.wrapped.topChannels')}</div>
               {data.top_uploaders.map((u, i) => (
                 <div key={u.uploader} style={{ display: 'flex', gap: 8, fontSize: 11, padding: '2px 0' }}>
                   <span style={{ color: 'var(--t4)', minWidth: 18 }}>#{i + 1}</span>
@@ -72,10 +79,10 @@ export function WrappedModal({ year, data, setYear, onClose }) {
             </div>
           )}
           <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 10.5, color: 'var(--accent-2)', letterSpacing: '0.1em', marginBottom: 4 }}>MONTH BY MONTH</div>
+            <div style={{ fontSize: 10.5, color: 'var(--accent-2)', letterSpacing: '0.1em', marginBottom: 4 }}>{t('analytics.wrapped.months')}</div>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 50 }}>
               {(data.monthly || []).map((v, i) => (
-                <div key={i} style={{ flex: 1, textAlign: 'center' }} title={`${v} downloads`}>
+                <div key={i} style={{ flex: 1, textAlign: 'center' }} title={t('analytics.downloads', { count: v })}>
                   <div style={{ height: Math.max(2, (v / maxMonthly) * 40), background: 'var(--accent)', opacity: 0.35 + (v / maxMonthly) * 0.65 }} />
                   <div style={{ fontSize: 8.5, color: 'var(--t4)', marginTop: 2 }}>{MONTH_LABELS[i]}</div>
                 </div>
@@ -84,7 +91,9 @@ export function WrappedModal({ year, data, setYear, onClose }) {
           </div>
           {data.busiest_day && (
             <div style={{ fontSize: 10.5, color: 'var(--t3)' }}>
-              Busiest day: <span style={{ color: 'var(--accent)' }}>{data.busiest_day.day}</span> with {data.busiest_day.count} downloads
+              {tp('analytics.wrapped.busiest', {
+                day: <span key="day" style={{ color: 'var(--accent)' }}>{data.busiest_day.day}</span>, count: data.busiest_day.count,
+              })}
             </div>
           )}
         </div>
@@ -100,29 +109,29 @@ function HistoryPanel({
 }) {
   return (
     <div className="chart-panel" style={{ marginTop: 16 }}>
-      <div className="chart-title">History Browser</div>
-      <div className="chart-sub">FULL DOWNLOAD HISTORY — SEARCH · REDOWNLOAD · OPEN</div>
+      <div className="chart-title">{t('analytics.history.title')}</div>
+      <div className="chart-sub">{t('analytics.history.sub')}</div>
       <div style={{ display: 'flex', gap: 8, margin: '8px 0', alignItems: 'center' }}>
         <input
           className="inp-sm" style={{ flex: 1, maxWidth: 320 }}
-          placeholder="Search title / url / uploader..."
+          placeholder={t('analytics.history.search')}
           value={search}
           onChange={e => searchHistory(e.target.value)}
         />
         <select className="sel" value={typeFilter} onChange={e => filterHistoryType(e.target.value)}>
-          <option value="all">ALL TYPES</option>
-          <option value="video">VIDEO</option>
-          <option value="audio">AUDIO</option>
+          <option value="all">{t('analytics.types.all')}</option>
+          <option value="video">{t('analytics.types.video')}</option>
+          <option value="audio">{t('analytics.types.audio')}</option>
         </select>
         <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)' }}>
           {offset + 1}–{offset + rows.length}
         </span>
-        <button className="btn btn-secondary btn-sm" disabled={!historyHasPrev} onClick={historyPrev}>‹ PREV</button>
-        <button className="btn btn-secondary btn-sm" disabled={!historyHasNext} onClick={historyNext}>NEXT ›</button>
+        <button className="btn btn-secondary btn-sm" disabled={!historyHasPrev} onClick={historyPrev}>{t('analytics.history.prev')}</button>
+        <button className="btn btn-secondary btn-sm" disabled={!historyHasNext} onClick={historyNext}>{t('analytics.history.next')}</button>
       </div>
       <table className="data-table">
         <thead>
-          <tr><th>TITLE</th><th>TYPE</th><th>SIZE</th><th>DATE</th><th>STATUS</th><th style={{ textAlign: 'right' }}>ACTIONS</th></tr>
+          <tr><th>{t('analytics.columns.title')}</th><th>{t('analytics.columns.type')}</th><th>{t('analytics.columns.size')}</th><th>{t('analytics.columns.date')}</th><th>{t('analytics.columns.status')}</th><th style={{ textAlign: 'right' }}>{t('analytics.columns.actions')}</th></tr>
         </thead>
         <tbody>
           {rows.map(r => (
@@ -130,19 +139,19 @@ function HistoryPanel({
               <td style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.url}>
                 {r.title || r.url || '—'}
               </td>
-              <td className="mono">{(r.format || '—').toUpperCase()}</td>
+              <td className="mono">{typeName(r.format)}</td>
               <td className="mono">{fmtBytes(r.file_size_bytes)}</td>
               <td className="mono">{fmtDate(r.timestamp)}</td>
               <td>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, padding: '2px 6px', color: r.status === 'success' ? 'var(--success)' : 'var(--danger)', border: '1px solid', borderColor: r.status === 'success' ? 'rgba(var(--success-rgb),0.3)' : 'rgba(var(--danger-rgb),0.3)' }}
                   title={r.error_message || ''}>
-                  {(r.status || '').toUpperCase()}
+                  {statusName(r.status)}
                 </span>
               </td>
               <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                {r.url && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 6px', fontSize: 9.5, marginRight: 4 }} title="Download again" onClick={() => redownloadHistoryRow(r)}>↻ DL</button>}
-                {r.file_path && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 6px', fontSize: 9.5, marginRight: 4 }} title="Open file" onClick={() => openHistoryFile(r)}>▶ OPEN</button>}
-                <button className="btn btn-danger btn-sm" style={{ padding: '2px 6px', fontSize: 9.5 }} title="Delete record" onClick={() => deleteHistoryRow(r)}>✕</button>
+                {r.url && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 6px', fontSize: 9.5, marginRight: 4 }} title={t('analytics.history.again')} onClick={() => redownloadHistoryRow(r)}>{t('analytics.history.againButton')}</button>}
+                {r.file_path && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 6px', fontSize: 9.5, marginRight: 4 }} title={t('analytics.history.open')} onClick={() => openHistoryFile(r)}>{t('analytics.history.openButton')}</button>}
+                <button className="btn btn-danger btn-sm" style={{ padding: '2px 6px', fontSize: 9.5 }} title={t('analytics.history.delete')} onClick={() => deleteHistoryRow(r)}>✕</button>
               </td>
             </tr>
           ))}
@@ -150,7 +159,7 @@ function HistoryPanel({
       </table>
       {!rows.length && !loading && (
         <div style={{ padding: '20px', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)' }}>
-          NO MATCHING RECORDS
+          {t('analytics.history.none')}
         </div>
       )}
     </div>
@@ -170,6 +179,7 @@ export function ClassicAnalyticsView(props) {
   } = props;
   const platformRef = React.useRef(null);
   const donutRef = React.useRef(null);
+  const totalLabel = t('analytics.total');           // drawn on a canvas: drawn again in another language
 
   // Draw platform bars
   React.useEffect(() => {
@@ -224,8 +234,8 @@ export function ClassicAnalyticsView(props) {
     ctx.fillStyle = themeRgba('--accent-rgb', 0.9); ctx.font = 'bold 14px ' + cssVar('--font-display'); ctx.textAlign = 'center';
     ctx.fillText(fmtBytes(total), cx, cy + 2);
     ctx.fillStyle = themeRgba('--chart-axis-rgb', 0.9); ctx.font = '8px ' + cssVar('--font-mono');
-    ctx.fillText('TOTAL', cx, cy + 14);
-  }, [localStats.storage_by_format]);
+    ctx.fillText(totalLabel, cx, cy + 14);
+  }, [localStats.storage_by_format, totalLabel]);
 
   const maxHour = Math.max(...hourly, 1);
 
@@ -233,22 +243,22 @@ export function ClassicAnalyticsView(props) {
     <div className="content active">
       <div className="vhead">
         <div>
-          <div className="vlabel">データレイク / DATA LAKE</div>
-          <div className="vtitle"><span style={{ color: 'var(--t1)' }}>DATA</span> <span className="a">LAKE</span></div>
+          <div className="vlabel">{'データレイク / ' + t('analytics.label')}</div>
+          <div className="vtitle"><span style={{ color: 'var(--t1)' }}>{t('analytics.title')}</span> <span className="a">{t('analytics.titleAccent')}</span></div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
           <div className="range-tabs" data-tour="analytics-range">
             {['7d','30d','all'].map(r => (
               <div key={r} className={'range-tab' + (range === r ? ' active' : '')} onClick={() => setRange(r)}>
-                {r === 'all' ? 'ALL TIME' : r.toUpperCase()}
+                {t('analytics.range.' + r)}
               </div>
             ))}
           </div>
-          <button className="btn btn-secondary btn-sm" data-tour="analytics-wrapped" onClick={openWrapped} title="Year in review">
-            ✦ WRAPPED
+          <button className="btn btn-secondary btn-sm" data-tour="analytics-wrapped" onClick={openWrapped} title={t('analytics.wrapped.hint')}>
+            {t('analytics.wrapped.button')}
           </button>
           <button className="btn btn-amber btn-sm" data-tour="analytics-export" onClick={handleExport}>
-            <Ico name="download" /> EXPORT CSV
+            <Ico name="download" />{' ' + t('analytics.exportCsv')}
           </button>
         </div>
       </div>
@@ -258,87 +268,87 @@ export function ClassicAnalyticsView(props) {
       {/* KPI CARDS — click any value to edit/override */}
       <div className="g4" style={{ marginBottom: 16 }} data-tour="analytics-stats">
         <div className="stat">
-          <div className="stat-label">TOTAL DOWNLOADS</div>
+          <div className="stat-label">{t('analytics.kpi.downloads')}</div>
           <EditableStat
             value={statVal('total_downloads', localStats.total_downloads || 0)}
             colorClass="cyan"
             format={v => Number(v).toLocaleString()}
             onSave={v => saveOverride('total_downloads', v)}
           />
-          <div className="stat-sub">all time</div>
+          <div className="stat-sub">{t('analytics.kpi.downloadsSub')}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">STORAGE USED</div>
+          <div className="stat-label">{t('analytics.kpi.storage')}</div>
           <EditableStat
             value={statVal('total_size_bytes', localStats.total_size_bytes || 0)}
             colorClass="amber"
             format={v => fmtBytes(Number(v))}
             onSave={v => saveOverride('total_size_bytes', v)}
           />
-          <div className="stat-sub">disk usage</div>
+          <div className="stat-sub">{t('analytics.kpi.storageSub')}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">PLATFORMS</div>
+          <div className="stat-label">{t('analytics.kpi.platforms')}</div>
           <EditableStat
             value={statVal('platform_count', (localStats.by_platform || []).length)}
             colorClass="green"
             format={v => String(v)}
             onSave={v => saveOverride('platform_count', v)}
           />
-          <div className="stat-sub">distinct sources</div>
+          <div className="stat-sub">{t('analytics.kpi.platformsSub')}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">AVG SPEED</div>
+          <div className="stat-label">{t('analytics.kpi.speed')}</div>
           <EditableStat
             value={statVal('avg_speed_bps', localStats.avg_speed_bps || 0)}
             colorClass="cyan"
             format={v => fmtSpeed(Number(v))}
             onSave={v => saveOverride('avg_speed_bps', v)}
           />
-          <div className="stat-sub">bytes/sec</div>
+          <div className="stat-sub">{t('analytics.kpi.speedSub')}</div>
         </div>
       </div>
 
       {/* HEALTH KPI ROW */}
       <div className="g4" style={{ marginBottom: 16 }}>
         <div className="stat">
-          <div className="stat-label">SUCCESS RATE</div>
+          <div className="stat-label">{t('analytics.successRate')}</div>
           <div className="stat-value green">
             {localStats.success_rate !== null && localStats.success_rate !== undefined ? localStats.success_rate + '%' : '—'}
           </div>
-          <div className="stat-sub">of all attempts (cancels left out)</div>
+          <div className="stat-sub">{t('analytics.kpi.successSub')}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">CONTENT DURATION</div>
+          <div className="stat-label">{t('analytics.kpi.duration')}</div>
           <div className="stat-value cyan">
-            {Math.round((localStats.total_duration_seconds || 0) / 3600).toLocaleString()}h
+            {hoursOf(localStats.total_duration_seconds)}
           </div>
-          <div className="stat-sub">hours of media</div>
+          <div className="stat-sub">{t('analytics.kpi.durationSub')}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">FAILURES</div>
+          <div className="stat-label">{t('analytics.kpi.failures')}</div>
           <div className="stat-value red">{(localStats.status_counts || {}).error || 0}</div>
-          <div className="stat-sub">errored downloads</div>
+          <div className="stat-sub">{t('analytics.kpi.failuresSub')}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">LAST SYNC</div>
+          <div className="stat-label">{t('analytics.kpi.lastSync')}</div>
           <div className="stat-value amber" style={{ fontSize: 16 }}>
-            {(localStats.sync_runs || []).length ? timeAgo(localStats.sync_runs[0].synced_at) : 'NEVER'}
+            {(localStats.sync_runs || []).length ? timeAgo(localStats.sync_runs[0].synced_at) : t('analytics.kpi.never')}
           </div>
-          <div className="stat-sub">{(localStats.sync_runs || []).length} logged runs</div>
+          <div className="stat-sub">{tp('analytics.kpi.syncRuns', { count: (localStats.sync_runs || []).length })}</div>
         </div>
       </div>
 
       {/* CHARTS ROW */}
       <div className="g2" style={{ marginBottom: 0 }} data-tour="analytics-charts">
         <div className="chart-panel">
-          <div className="chart-title">Download Trend</div>
-          <div className="chart-sub">DOWNLOADS PER DAY — {range === 'all' ? 'ALL TIME' : 'LAST ' + range.toUpperCase()}</div>
+          <div className="chart-title">{t('analytics.charts.trend')}</div>
+          <div className="chart-sub">{tp('analytics.charts.trendSub', { span: t('analytics.span.' + range) })}</div>
           <LineChart data={dailyTrend} />
         </div>
         <div className="chart-panel">
-          <div className="chart-title">Storage by Format</div>
-          <div className="chart-sub">DISK USAGE BREAKDOWN</div>
+          <div className="chart-title">{t('analytics.charts.formats')}</div>
+          <div className="chart-sub">{t('analytics.charts.formatsSub')}</div>
           <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
             <canvas ref={donutRef} width={140} height={140} />
             <div style={{ flex: 1 }}>
@@ -355,19 +365,19 @@ export function ClassicAnalyticsView(props) {
 
       <div className="g2">
         <div className="chart-panel">
-          <div className="chart-title">Platform Breakdown</div>
-          <div className="chart-sub">DOWNLOADS BY SOURCE</div>
+          <div className="chart-title">{t('analytics.charts.platforms')}</div>
+          <div className="chart-sub">{t('analytics.charts.platformsSub')}</div>
           <canvas ref={platformRef} className="chart" />
         </div>
         <div className="chart-panel">
-          <div className="chart-title">Activity Heatmap</div>
-          <div className="chart-sub">DOWNLOADS BY HOUR OF DAY</div>
+          <div className="chart-title">{t('analytics.charts.hours')}</div>
+          <div className="chart-sub">{t('analytics.charts.hoursSub')}</div>
           <div className="heatmap">
             {hourly.map((v, i) => (
               <div
                 key={i}
                 className="hm-cell"
-                title={`${String(i).padStart(2,'0')}:00 — ${v} downloads`}
+                title={String(i).padStart(2, '0') + ':00 — ' + t('analytics.downloads', { count: v })}
                 style={{ background: `rgba(var(--accent-rgb),${(0.06 + (v / maxHour) * 0.9).toFixed(2)})` }}
               />
             ))}
@@ -381,8 +391,8 @@ export function ClassicAnalyticsView(props) {
       {/* STORAGE GROWTH + SPEED TREND */}
       <div className="g2">
         <div className="chart-panel">
-          <div className="chart-title">Storage Growth</div>
-          <div className="chart-sub">CUMULATIVE DISK USAGE OVER TIME</div>
+          <div className="chart-title">{t('analytics.charts.growth')}</div>
+          <div className="chart-sub">{t('analytics.charts.growthSub')}</div>
           <LineChart
             data={(localStats.storage_growth || []).map(d => ({ x: d.day, y: d.bytes }))}
             color="--accent-2-rgb"
@@ -390,8 +400,8 @@ export function ClassicAnalyticsView(props) {
           />
         </div>
         <div className="chart-panel">
-          <div className="chart-title">Speed Trend</div>
-          <div className="chart-sub">AVERAGE DOWNLOAD SPEED PER DAY</div>
+          <div className="chart-title">{t('analytics.charts.speed')}</div>
+          <div className="chart-sub">{t('analytics.charts.speedSub')}</div>
           <LineChart
             data={(localStats.speed_by_day || []).map(d => ({ x: d.day, y: d.avg_bps }))}
             color="--accent-rgb"
@@ -403,8 +413,8 @@ export function ClassicAnalyticsView(props) {
       {/* FAILURES + WEEK HEATMAP */}
       <div className="g2">
         <div className="chart-panel">
-          <div className="chart-title">Failures Over Time</div>
-          <div className="chart-sub">ERRORED DOWNLOADS PER DAY</div>
+          <div className="chart-title">{t('analytics.charts.failures')}</div>
+          <div className="chart-sub">{t('analytics.charts.failuresSub')}</div>
           {(localStats.failures_by_day || []).length ? (
             <LineChart
               data={dailyFailures}
@@ -412,16 +422,16 @@ export function ClassicAnalyticsView(props) {
             />
           ) : (
             <div style={{ padding: '30px 0', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)' }}>
-              NO FAILURES IN RANGE
+              {t('analytics.charts.noFailures')}
             </div>
           )}
         </div>
         <div className="chart-panel">
-          <div className="chart-title">Week × Hour Heatmap</div>
-          <div className="chart-sub">WHEN DO YOU DOWNLOAD — DAY OF WEEK × HOUR</div>
+          <div className="chart-title">{t('analytics.charts.week')}</div>
+          <div className="chart-sub">{t('analytics.charts.weekSub')}</div>
           {(() => {
             const grid = localStats.dow_hourly || [];
-            const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+            const days = t('analytics.charts.weekdays').split(' ');          // Sunday first, as dow_hourly
             const maxC = Math.max(1, ...grid.flat());
             return (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 6 }}>
@@ -448,12 +458,12 @@ export function ClassicAnalyticsView(props) {
 
       {/* SYNC HEALTH */}
       <div className="chart-panel" style={{ marginBottom: 16 }} data-tour="analytics-sync-health">
-        <div className="chart-title">Sync Health</div>
-        <div className="chart-sub">LAST 10 LIBRARY / VAULT SYNC RUNS</div>
+        <div className="chart-title">{t('analytics.sync.title')}</div>
+        <div className="chart-sub">{t('analytics.sync.sub')}</div>
         {(localStats.sync_runs || []).length ? (
           <table className="data-table">
             <thead>
-              <tr><th>WHEN</th><th>FOLDER</th><th>NEW</th><th>ERRORS</th><th>DURATION</th></tr>
+              <tr><th>{t('analytics.sync.when')}</th><th>{t('analytics.sync.folder')}</th><th>{t('analytics.sync.new')}</th><th>{t('analytics.sync.errors')}</th><th>{t('analytics.sync.duration')}</th></tr>
             </thead>
             <tbody>
               {(localStats.sync_runs || []).map((s, i) => (
@@ -469,24 +479,24 @@ export function ClassicAnalyticsView(props) {
           </table>
         ) : (
           <div style={{ padding: '20px', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)' }}>
-            NO SYNC RUNS LOGGED YET — RUN A VAULT OR LIBRARY SYNC
+            {t('analytics.sync.none')}
           </div>
         )}
       </div>
 
       {/* RECENT DOWNLOADS TABLE */}
       <div className="chart-panel" data-tour="analytics-recent">
-        <div className="chart-title">Recent Downloads</div>
-        <div className="chart-sub">LAST 10 RECORDS FROM DUCKDB</div>
+        <div className="chart-title">{t('analytics.recent.title')}</div>
+        <div className="chart-sub">{t('analytics.recent.sub')}</div>
         <table className="data-table">
           <thead>
             <tr>
-              <th>TITLE</th>
-              <th>PLATFORM</th>
-              <th>FORMAT</th>
-              <th>SIZE</th>
-              <th>DATE</th>
-              <th>STATUS</th>
+              <th>{t('analytics.columns.title')}</th>
+              <th>{t('analytics.columns.platform')}</th>
+              <th>{t('analytics.columns.format')}</th>
+              <th>{t('analytics.columns.size')}</th>
+              <th>{t('analytics.columns.date')}</th>
+              <th>{t('analytics.columns.status')}</th>
             </tr>
           </thead>
           <tbody>
@@ -496,12 +506,12 @@ export function ClassicAnalyticsView(props) {
                   {r.title || r.url || '—'}
                 </td>
                 <td><span className={platformTagClass(r.platform)}>{r.platform || '—'}</span></td>
-                <td className="mono">{r.format ? r.format.toUpperCase() : '—'}</td>
+                <td className="mono">{typeName(r.format)}</td>
                 <td className="mono">{fmtBytes(r.file_size_bytes)}</td>
                 <td className="mono">{fmtDate(r.timestamp)}</td>
                 <td>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, padding: '2px 6px', color: r.status === 'success' ? 'var(--success)' : 'var(--danger)', border: '1px solid', borderColor: r.status === 'success' ? 'rgba(var(--success-rgb),0.3)' : 'rgba(var(--danger-rgb),0.3)' }}>
-                    {(r.status || '').toUpperCase()}
+                    {statusName(r.status)}
                   </span>
                 </td>
               </tr>
@@ -510,7 +520,7 @@ export function ClassicAnalyticsView(props) {
         </table>
         {!(localStats.recent_records || []).length && (
           <div style={{ padding: '24px', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--t4)' }}>
-            NO RECORDS YET — START DOWNLOADING TO POPULATE THE DATA LAKE
+            {t('analytics.recent.none')}
           </div>
         )}
       </div>
