@@ -39,6 +39,10 @@ READS_OUTSIDE = [
     # A CTE named like the file is only a CTE inside its own WITH
     "SELECT * FROM (WITH \"{f}\" AS (SELECT 1) SELECT 1), '{f}'",
     "WITH a AS (SELECT * FROM '{f}'), \"{f}\" AS (SELECT 1) SELECT * FROM a",
+    # ... and not in its own body: DuckDB read the file there (found after 2.17.0)
+    "WITH \"{f}\" AS (SELECT * FROM \"{f}\") SELECT * FROM \"{f}\"",
+    "WITH RECURSIVE \"{f}\" AS (SELECT * FROM \"{f}\") SELECT * FROM \"{f}\"",
+    "WITH RECURSIVE \"{f}\" AS (SELECT * FROM \"{f}\" UNION SELECT * FROM \"{f}\") SELECT * FROM \"{f}\"",
     "SELECT * FROM (DESCRIBE '{f}')",
     "SELECT * FROM (SUMMARIZE SELECT * FROM '{f}')",
     "SELECT * FROM glob('/*')",
@@ -98,6 +102,9 @@ def test_a_function_of_an_extension_is_never_downloaded(monkeypatch):
     "SELECT unnest([1, 2, 3])",
     "WITH d AS (SELECT * FROM downloads), e AS (SELECT * FROM d) SELECT COUNT(*) FROM e",
     "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3) SELECT COUNT(*) FROM n",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION SELECT i + 1 FROM (SELECT * FROM N) WHERE i < 3) SELECT * FROM n",
+    "WITH downloads AS (SELECT * FROM downloads) SELECT COUNT(*) FROM downloads",
+    "WITH d AS (SELECT 1 AS x), e AS (WITH d AS (SELECT x + 1 AS x FROM d) SELECT * FROM d) SELECT * FROM e, d",
     "SELECT * FROM (WITH d AS (SELECT * FROM downloads) SELECT COUNT(*) FROM d)",
     "SELECT COUNT(*) FROM library l LEFT JOIN sync_log s ON s.library_id = l.id",
     "SELECT COUNT(*) FROM sync_reports WHERE folder IN (SELECT folder FROM library)",

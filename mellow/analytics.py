@@ -651,8 +651,9 @@ def _outside_reference(con, sql: str) -> str | None:
     """What the query reads besides QUERY_TABLES and its CTEs, as a message; None when nothing.
 
     Walks DuckDB's own parse tree (json_serialize_sql): every table, table function and
-    DESCRIBE/SUMMARIZE in it, subqueries included. A CTE counts only where it is in scope (its
-    own WITH, from its own entry on), so a CTE named like a file can't let the file through.
+    DESCRIBE/SUMMARIZE in it, subqueries included. A CTE counts only where it is in scope: the
+    entries after it, its WITH's own query and, when it is recursive, the part after UNION.
+    Not its own body: DuckDB reads `WITH "<file>" AS (SELECT * FROM "<file>")` from the file.
     """
     tree = json.loads(con.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()[0])
     if tree.get("error"):
@@ -684,13 +685,15 @@ def _outside_reference(con, sql: str) -> str | None:
         if isinstance(ctes, dict) and ctes.get("map"):
             inner = set(scope)
             for entry in ctes["map"]:
-                inner.add(str(entry.get("key", "")).lower())
                 walk(entry.get("value"), frozenset(inner))
+                inner.add(str(entry.get("key", "")).lower())
             scope = frozenset(inner)
         check(node, scope)
+        recursive = node.get("type") == "RECURSIVE_CTE_NODE"
         for key, value in node.items():
             if key != "cte_map":
-                walk(value, scope)
+                own = {str(node.get("cte_name", "")).lower()} if recursive and key == "right" else set()
+                walk(value, scope | own)
 
     walk(tree.get("statements"), frozenset())
     if not found:
