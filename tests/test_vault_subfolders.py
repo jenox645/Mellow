@@ -155,3 +155,16 @@ def test_a_downloaded_file_named_like_a_part_keeps_its_entry(folder):
     _save(folder / "Uploader 0" / "Turbo.f150.mp4", "kkkkkkkkkkk")
     vault.generate_archive(str(folder), prune=True)
     assert "youtube kkkkkkkkkkk" in _archive(folder)
+
+
+def test_the_download_folder_inside_a_mirrored_folder_keeps_its_files(client, tmp_path):
+    """~/Music linked to a playlist, the downloads in ~/Music/MellowDLP: nobody set that one up as a vault folder."""
+    music, root = tmp_path / "Music", tmp_path / "Music" / "MellowDLP"
+    theirs = [_save(root / "Single.mp3", "sssssssssss"), _save(root / "Card" / "Song.mp3", "ccccccccccc")]
+    mine = _save(music / "Old.mp3", "ooooooooooo")
+    config.update_config(lambda c: c.update(output_dir=str(root), vault_playlists={str(music): ["https://x/list"]}))
+    assert [f["path"] for f in _preview(music, ["aaaaaaaaaaa"])["to_delete"]] == [str(mine)]
+    client.post("/api/vault/mirror-confirm", json={"path": str(music), "paths": [str(f) for f in theirs]})
+    assert all(f.exists() for f in theirs)
+    vault.generate_archive(str(music))
+    assert _archive(music) == {"youtube ooooooooooo"}

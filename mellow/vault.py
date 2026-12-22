@@ -277,7 +277,7 @@ def _vault_folders_inside(folder: Path) -> set[str]:
     playlist, a library entry's (normalised paths)."""
     cfg = load_config()
     root = download_root(cfg)
-    known = [*cfg.get("watched_folders", []), *cfg.get("vault_playlists", {}), *cfg.get("vault_sync_formats", {}),
+    known = [str(root), *cfg.get("watched_folders", []), *cfg.get("vault_playlists", {}), *cfg.get("vault_sync_formats", {}),
              *cfg.get("vault_hidden", []),      # taken out of the Vault: its files stay the user's
              *(folder_path_for_entry(e, root) for e in analytics.get_library_entries()
                if e.get("folder") or e.get("folder_name"))]
@@ -316,6 +316,8 @@ def _own_files(folder: Path, strict: bool = True) -> _Own:
         own.folders.add(here)
         for entry in entries:
             try:
+                if entry.is_junction():     # Windows' folder links: never followed, like symlinks
+                    continue
                 if entry.is_dir(follow_symlinks=False):
                     if not (cards or entry.name.startswith(".") or _norm(entry.path) in others):
                         pending.append(here / entry.name)
