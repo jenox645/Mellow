@@ -44,16 +44,19 @@ def restore(env: MutableMapping[str, str] | None = None) -> None:
     elif env.get("LD_LIBRARY_PATH") == own_folder:
         del env["LD_LIBRARY_PATH"]
 
+    # AppRun writes its folders with links resolved, APPDIR as it was given (a linked TMPDIR).
+    # An APPDIR this app isn't in is somebody else's: it could be any folder, even the home
     appdir = env.get("APPDIR", "").rstrip("/")
-    if not appdir.startswith("/"):
+    real = os.path.realpath(appdir)
+    if not appdir.startswith("/") or not _inside(os.path.realpath(own_folder), real):
         return
     for name, value in list(env.items()):
-        if name in _KEEP or appdir not in value:
+        if name in _KEEP or (appdir not in value and real not in value):
             continue
         entries = value.split(":")
         # The app's own folder is inside the AppImage too: what PyInstaller's hooks
         # point there is for this process (TCL_LIBRARY: the file dialogs)
-        kept = [e for e in entries if not _inside(e, appdir) or _inside(e, own_folder)]
+        kept = [e for e in entries if not (_inside(e, appdir) or _inside(e, real)) or _inside(e, own_folder)]
         if len(kept) == len(entries):
             continue
         kept = [e for e in kept if e]   # AppRun's trailing ":" would mean the current folder

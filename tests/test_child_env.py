@@ -13,6 +13,7 @@ import main
 from mellow import app_update, child_env, ffmpeg_locate
 
 OWN = "/tmp/_MEI000003abc"
+linux = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="an AppImage and the loader's paths are Linux's")
 
 
 @pytest.fixture
@@ -35,6 +36,7 @@ def test_the_library_path_is_put_back(packaged, before, after):
     assert env == {**after, "HOME": "/home/u"}
 
 
+@linux
 def test_the_appimages_folders_are_taken_out(monkeypatch):
     """What 2.17.0's Tauri AppImage really sets (its AppRun, run with the shell swapped for `export -p`)."""
     at = "/tmp/.mount_MellowX1"
@@ -68,6 +70,31 @@ def test_the_appimages_folders_are_taken_out(monkeypatch):
     assert env == after
 
 
+@linux
+def test_an_appimage_mounted_under_a_linked_folder(tmp_path, monkeypatch):
+    """TMPDIR a link: AppRun writes the real path into its variables, APPDIR keeps the link's."""
+    mount = tmp_path / "real" / ".mount_Mellow"
+    own = mount / "usr/lib/MellowDLP/backend/_internal"
+    own.mkdir(parents=True)
+    link = tmp_path / "link"
+    link.symlink_to(tmp_path / "real")
+    at = f"{link}/.mount_Mellow"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(own), raising=False)
+    env = {"APPDIR": at, "PYTHONHOME": f"{mount}/usr/", "LD_LIBRARY_PATH": str(own), "GTK_PATH": f"{at}/usr/lib/gtk",
+           "PATH": f"{mount}/usr/bin:/usr/bin"}
+    child_env.restore(env)
+    assert env == {"APPDIR": at, "PATH": "/usr/bin"}
+
+
+@pytest.mark.parametrize("appdir", ["/home/u", "/usr", "/"])
+def test_an_appdir_the_app_isnt_in_is_somebody_elses(packaged, appdir):
+    env = {"APPDIR": appdir, "HOME": "/home/u", "PATH": "/home/u/.local/bin:/usr/bin", "XAUTHORITY": "/home/u/.Xauthority"}
+    before = dict(env)
+    child_env.restore(env)
+    assert env == before
+
+
 def test_from_source_the_environment_is_left_alone():
     env = {"LD_LIBRARY_PATH": OWN, "LD_LIBRARY_PATH_ORIG": "/x"}
     child_env.restore(env)
@@ -94,7 +121,7 @@ def test_the_updaters_helper_keeps_the_persons_own_path(packaged, monkeypatch):
     assert app_update._relaunch_env()["LD_LIBRARY_PATH"] == "/opt/cuda/lib"
 
 
-@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LD_LIBRARY_PATH is the Linux loader's")
+@linux
 def test_an_ffmpeg_the_apps_own_library_breaks_starts(tmp_path, packaged, monkeypatch):
     """The real loader: a libc.so.6 that is none, in the app's folder, breaks any program."""
     own = tmp_path / "_internal"

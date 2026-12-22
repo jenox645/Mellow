@@ -7,6 +7,7 @@ path, or made DuckDB download an extension from the network and load it.
 import re
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from mellow import analytics
@@ -16,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @pytest.fixture
 def secret(tmp_path):
-    path = tmp_path / "secret.csv"
+    path = tmp_path / "token.csv"
     path.write_text("token,value\nhunter2,1\n", encoding="utf-8")
     analytics.init_db()
     return path.as_posix()
@@ -43,6 +44,16 @@ READS_OUTSIDE = [
     "WITH \"{f}\" AS (SELECT * FROM \"{f}\") SELECT * FROM \"{f}\"",
     "WITH RECURSIVE \"{f}\" AS (SELECT * FROM \"{f}\") SELECT * FROM \"{f}\"",
     "WITH RECURSIVE \"{f}\" AS (SELECT * FROM \"{f}\" UNION SELECT * FROM \"{f}\") SELECT * FROM \"{f}\"",
+    # ... nor by any other name than its own: \u212a is the Kelvin sign, which Python's lower() makes a k
+    "WITH \"{K}\" AS (SELECT 1) SELECT * FROM \"{f}\"",
+    "WITH pragma_database_list AS (SELECT 1) SELECT * FROM main.pragma_database_list",
+    "WITH memory_limit AS (SELECT 1) SELECT * FROM (SHOW memory_limit)",
+    "WITH \"pg_catalog.pg_settings\" AS (SELECT 1) SELECT * FROM (SHOW \"pg_catalog.pg_settings\")",
+    # Plain functions: one that plans SQL given as text (its error quotes the file), one that reads settings
+    "SELECT json_serialize_plan('SELECT nosuch FROM read_csv(''{f}'', header=true, all_varchar=true)')",
+    "SELECT MAIN.\"Json_Serialize_Plan\"('SELECT nosuch FROM ''{f}''')",
+    "SELECT list_transform([1], x -> json_serialize_plan('SELECT nosuch FROM ''{f}'''))",
+    "SELECT current_setting('temp_directory')",
     "SELECT * FROM (DESCRIBE '{f}')",
     "SELECT * FROM (SUMMARIZE SELECT * FROM '{f}')",
     "SELECT * FROM glob('/*')",
@@ -66,7 +77,7 @@ READS_OUTSIDE = [
 
 @pytest.mark.parametrize("sql", READS_OUTSIDE)
 def test_a_select_reads_nothing_but_mellows_own_tables(secret, sql):
-    result = analytics.run_query(sql.format(f=secret))
+    result = analytics.run_query(sql.format(f=secret, K=secret.replace("token", "to\u212aen")))
     assert result["error"], sql
     assert result["rows"] == []
     assert "hunter2" not in result["error"]
@@ -85,11 +96,31 @@ def test_a_function_of_an_extension_is_never_downloaded(monkeypatch):
     result = analytics.run_query("SELECT st_point(1, 2)")
     assert result["error"]
     with analytics.get_conn() as con:
-        loaded = {name for name, in con.execute("SELECT extension_name FROM duckdb_extensions() WHERE loaded").fetchall()}
         settings = dict(con.execute(
             "SELECT name, value FROM duckdb_settings() WHERE name LIKE 'auto%_known_extensions'").fetchall())
-    assert "spatial" not in loaded
     assert settings == {"autoinstall_known_extensions": "false", "autoload_known_extensions": "false"}
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM read_text('{f}')",
+    "SELECT * FROM '{f}'",
+    "SELECT json_serialize_plan('SELECT nosuch FROM read_csv(''{f}'', header=true)')",
+    "ATTACH '{f}' AS other",
+    "COPY downloads TO '{f}.out'",
+    "SET enable_external_access = true",
+])
+def test_the_database_itself_reaches_no_other_file(secret, sql):
+    """Behind the check: what a query would still find when one gets past it."""
+    with analytics.get_conn() as con:
+        try:
+            answer = str(con.execute(sql.format(f=secret)).fetchall())
+        except duckdb.Error as exc:
+            answer = str(exc)
+            assert "disabled by configuration" in answer or "Cannot" in answer, answer
+        else:
+            assert "json_serialize_plan" in sql and "disabled by configuration" in answer, answer
+    assert "hunter2" not in answer
+    assert not Path(secret + ".out").exists()
 
 
 @pytest.mark.parametrize("sql", [

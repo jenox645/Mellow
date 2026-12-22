@@ -161,7 +161,8 @@ def make(home: Path, files: int, folders: int, big_folder: int, history: int, re
         writer.writeheader()
         writer.writerows(rows)
     columns = ", ".join(rows[0])
-    with analytics.get_conn() as con:
+    analytics.reset_connections()   # the app's own connection can't read a file (read_csv)
+    with analytics._open(str(analytics.DB_PATH), outside_files=True) as con:
         con.execute(f"INSERT INTO downloads (id, {columns}) "
                     f"SELECT nextval('downloads_seq'), {columns} FROM read_csv(?, header=true, "
                     f"columns={_csv_types(rows[0])})", [str(csv_path)])
