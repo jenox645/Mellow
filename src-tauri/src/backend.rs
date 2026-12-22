@@ -21,6 +21,7 @@ use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -116,11 +117,13 @@ mod tree {
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
         SetInformationJobObject, TerminateJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        JOB_OBJECT_LIMIT_BREAKAWAY_OK, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
 
     /// A job object holding the backend and its children (ffmpeg, deno…).
     /// KILL_ON_JOB_CLOSE: if this process dies, Windows kills them all.
+    /// BREAKAWAY_OK: a player or file manager the user asked for is started outside the job
+    /// (mellow/desktop.py start()): closing MellowDLP closed VLC in the middle of a song.
     pub struct Tree(HANDLE);
     // The handle is only used through these methods; Windows handles are process-wide
     unsafe impl Send for Tree {}
@@ -134,7 +137,8 @@ mod tree {
                     return None;
                 }
                 let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
-                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+                info.BasicLimitInformation.LimitFlags =
+                    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK;
                 let ok = SetInformationJobObject(
                     job,
                     JobObjectExtendedLimitInformation,
@@ -206,20 +210,28 @@ pub struct Backend {
     tree: Mutex<Option<tree::Tree>>,
     /// links::backend_origin() of the ready line's URL: the one page that may notify
     pub origin: Mutex<Option<String>>,
+    /// Counts starts and stops: which run is the current one (is_current)
+    run: AtomicU64,
 }
 
 impl Backend {
     pub fn new() -> Backend {
-        Backend { child: Mutex::new(None), stdin: Mutex::new(None), tree: Mutex::new(None), origin: Mutex::new(None) }
+        Backend { child: Mutex::new(None), stdin: Mutex::new(None), tree: Mutex::new(None), origin: Mutex::new(None), run: AtomicU64::new(0) }
     }
 
     pub fn origin(&self) -> Option<String> {
         self.origin.lock().unwrap().clone()
     }
 
-    /// Start the backend; returns its stdout, where the ready line comes.
+    /// Whether the backend started as `run` is the last one started and nobody stopped it: the
+    /// end of one the shell stopped is no news, and mustn't be taken for the next one's.
+    pub fn is_current(&self, run: u64) -> bool {
+        self.run.load(SeqCst) == run
+    }
+
+    /// Start the backend; returns its stdout, where the ready line comes, and its run.
     /// background: the system started the app at login (main.py --background).
-    pub fn spawn(&self, launch: &Launch, background: bool) -> Result<ChildStdout, String> {
+    pub fn spawn(&self, launch: &Launch, background: bool) -> Result<(ChildStdout, u64), String> {
         let mut cmd = launch.command();
         if background {
             cmd.arg("--background");
@@ -232,7 +244,7 @@ impl Backend {
         *self.stdin.lock().unwrap() = child.stdin.take();
         *self.tree.lock().unwrap() = tree;
         *self.child.lock().unwrap() = Some(child);
-        Ok(stdout)
+        Ok((stdout, self.run.fetch_add(1, SeqCst) + 1))
     }
 
     /// Whether the backend we started still runs (it exits at once when it
@@ -253,6 +265,7 @@ impl Backend {
 
     /// Ask the backend to exit (stdin EOF), then kill whatever is left.
     pub fn shut_down(&self) {
+        self.run.fetch_add(1, SeqCst);
         drop(self.stdin.lock().unwrap().take());
         if let Some(mut child) = self.child.lock().unwrap().take() {
             let deadline = Instant::now() + SHUTDOWN_GRACE;

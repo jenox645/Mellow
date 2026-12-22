@@ -45,7 +45,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
 use std::sync::Mutex;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
@@ -68,6 +68,10 @@ const WINDOW_HEIGHT: f64 = 780.0;
 const BACKGROUND_FLAG: &str = "--background";
 /// A window hidden in the tray this long is closed for real
 const TRAY_RELEASE_AFTER: Duration = Duration::from_secs(10 * 60);
+/// A backend that stops after running this long is started again (sooner: it would only stop again)
+const RESTART_AFTER: Duration = Duration::from_secs(60);
+/// The bundled start page's address (on Windows a custom scheme is a host name)
+const START_PAGE: &str = if cfg!(windows) { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" };
 const TRAY_NOTICE_TITLE: &str = "MellowDLP is still running";
 const TRAY_NOTICE_BODY: &str =
     "Downloads and the daily sync go on from the tray. Right-click its icon to quit; Config → Run in the background changes this.";
@@ -90,6 +94,8 @@ struct Shell {
     menu: Mutex<Option<tray::TrayMenu>>,
     /// Where mellowdlp:// links go (deliver_link)
     links: Mutex<LinkRoute>,
+    /// Why there is no backend, for the start page
+    error: Mutex<Option<String>>,
 }
 
 /// Until the backend we started is ready, links wait: it may find another MellowDLP
@@ -124,16 +130,27 @@ fn send(app: &AppHandle, cmd: &str, extra: Value) {
     app.state::<Backend>().send(&channel::command(cmd, extra));
 }
 
+/// There is no backend: say why on the start page, which has a button to start it again (the
+/// page the window shows is the dead backend's), and by notification when no window is up.
 fn show_error(app: &AppHandle, text: &str) {
     eprintln!("MellowDLP shell: {text}");
-    match app.get_webview_window(WINDOW_LABEL) {
-        Some(window) => {
-            let text = format!("{text:?}"); // a JS string literal
-            let _ = window.eval(format!(
-                "(window.mellowShellError || function (t) {{ document.body.innerText = t; }})({text})"
-            ));
-        }
-        None => system::notify(app, "MellowDLP stopped", text, show_main),
+    let shell = app.state::<Shell>();
+    *shell.error.lock().unwrap() = Some(text.to_owned());
+    let window = app.get_webview_window(WINDOW_LABEL);
+    if window.is_none() || shell.in_tray.load(SeqCst) {
+        system::notify(app, "MellowDLP stopped", text, show_main);
+    }
+    let Some(window) = window else { return };
+    if window.url().is_ok_and(|url| url.as_str() == START_PAGE) {
+        show_pending_error(app, &window);   // else once it has loaded
+    } else if let Ok(url) = Url::parse(START_PAGE) {
+        let _ = window.navigate(url);
+    }
+}
+
+fn show_pending_error(app: &AppHandle, window: &WebviewWindow) {
+    if let Some(text) = app.state::<Shell>().error.lock().unwrap().as_deref() {
+        let _ = window.eval(format!("window.mellowShellError && window.mellowShellError({})", json!(text)));
     }
 }
 
@@ -212,6 +229,7 @@ fn build_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
                         "window.mellowStartColours && window.mellowStartColours(\"#{r:02X}{g:02X}{b:02X}\", {})",
                         background.light
                     ));
+                    show_pending_error(&app, &webview);
                 }
             }
         })
@@ -337,6 +355,11 @@ fn window_op(app: &AppHandle, op: &str) {
         "maximize" => window.maximize(),
         // As the system's close button: the tray decides (close_to_tray)
         "close" => window.close(),
+        // The start page's "Start again", under an error
+        "restart" => {
+            start_again(app);
+            Ok(())
+        }
         _ => Ok(()),
     };
     if let Err(e) = done {
@@ -417,7 +440,7 @@ fn apply_state(app: &AppHandle, new: State) {
         set_global_shortcut(app, &old.global_shortcut, &new.global_shortcut);
     }
     if first || old.start_with_system != new.start_with_system {
-        let now = system::start_with_system(app, new.start_with_system);
+        let now = system::start_with_system(app, new.start_with_system, first);
         if now != new.start_with_system {
             send(app, "start_with_system", json!({ "value": now }));
         }
@@ -492,24 +515,68 @@ fn go_to(app: &AppHandle, url: &str) {
     }
 }
 
+/// The backend we started has exited by itself. One that had been running is started again: the
+/// window (or the tray) goes on with it, and what was unfinished is offered (or, in the tray,
+/// resumed). One that stops soon after its start isn't: that says why, and waits for the user.
+fn backend_ended(app: &AppHandle, ready_at: Option<Instant>) {
+    let shell = app.state::<Shell>();
+    if shell.quitting.load(SeqCst) {
+        return;
+    }
+    // Nothing runs any more: closing the window quits, the tray and the taskbar show no progress
+    let old = shell.state.lock().unwrap().clone();
+    apply_state(app, State {
+        phase: "idle".into(),
+        start_with_system: old.start_with_system,
+        global_shortcut: old.global_shortcut,
+        ..State::default()
+    });
+    // What it left behind (ffmpeg): the next one would work on the same files
+    app.state::<Backend>().shut_down();
+    if ready_at.is_some_and(|at| at.elapsed() >= RESTART_AFTER) {
+        eprintln!("MellowDLP shell: the backend stopped: starting it again");
+        if let Err(e) = start_backend(app, shell.in_tray.load(SeqCst)) {
+            show_error(app, &e);
+        }
+    } else if ready_at.is_some() {
+        show_error(app, "The MellowDLP backend stopped: see ~/.mellow_dlp.log");
+    } else {
+        show_error(app, "The MellowDLP backend stopped before it was ready: see ~/.mellow_dlp.log");
+    }
+}
+
+/// Start the backend for a window that has none any more.
+fn start_again(app: &AppHandle) {
+    if app.state::<Backend>().is_alive() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(e) = start_backend(&app, false) {
+            show_error(&app, &e);
+        }
+    });
+}
+
 fn start_backend(app: &AppHandle, background: bool) -> Result<(), String> {
+    app.state::<Shell>().error.lock().unwrap().take();
     let resources = app.path().resource_dir().ok();
     let launch = Launch::resolve(|name| std::env::var_os(name), resources.as_deref(), &checkout());
     eprintln!("MellowDLP shell: starting the backend: {}", launch.describe());
     app.state::<Shell>().links.lock().unwrap().ready = false;
-    let stdout = app.state::<Backend>().spawn(&launch, background)?;
+    let (stdout, run) = app.state::<Backend>().spawn(&launch, background)?;
     timing("backend_spawned");
 
     let app = app.clone();
     std::thread::spawn(move || {
-        let mut ready = false;
+        let mut ready_at = None;
         let mut attached = false;
         for line in BufReader::new(stdout).lines() {
             let Ok(line) = line else { break };
             match channel::parse(&line) {
-                Line::Ready { url, attached: other_copy } if !ready => {
+                Line::Ready { url, attached: other_copy } if ready_at.is_none() => {
                     timing("ready");
-                    ready = true;
+                    ready_at = Some(Instant::now());
                     attached = other_copy;
                     // Started at login while another MellowDLP (the FlaskWebGUI app) runs:
                     // that copy does the work, and this tray would have no backend to talk to
@@ -549,16 +616,15 @@ fn start_backend(app: &AppHandle, background: bool) -> Result<(), String> {
                         send(&app, "answer", json!({ "id": id, "text": text }));
                     });
                 }
+                Line::Event(Event::Open { target }) => links::open(&app, &target),
                 Line::Event(Event::InstallUpdate { version }) => update::install(&app, version),
                 Line::Event(Event::Unknown) => {}
                 _ => println!("{line}"),
             }
         }
         // stdout closed: the backend exited
-        if !ready {
-            show_error(&app, "The MellowDLP backend stopped before it was ready: see ~/.mellow_dlp.log");
-        } else if !attached && !app.state::<Shell>().quitting.load(SeqCst) {
-            show_error(&app, "The MellowDLP backend stopped: see ~/.mellow_dlp.log");
+        if !attached && app.state::<Backend>().is_current(run) {
+            backend_ended(&app, ready_at);
         }
     });
     Ok(())
@@ -615,6 +681,10 @@ fn main() {
                 app.deep_link().on_open_url(move |event| open_deep_links(&links, &event.urls()));
             }
             *app.state::<Shell>().menu.lock().unwrap() = Some(menu);
+            // Restarted by an update: with the arguments it had, but UPDATE was clicked in a window,
+            // and a link it was started with has been opened already
+            let updated = update::was_updated(&handle);
+            let background = background && !updated;
             if background {
                 app.state::<Shell>().in_tray.store(true, SeqCst);
             } else {
@@ -624,7 +694,7 @@ fn main() {
                 show_error(&handle, &e);
             }
             // Started by a mellowdlp:// link: once the backend listens (the command waits in its pipe)
-            if let Ok(Some(links)) = app.deep_link().get_current() {
+            if let (Ok(Some(links)), false) = (app.deep_link().get_current(), updated) {
                 open_deep_links(&handle, &links);
             }
             Ok(())
@@ -640,7 +710,11 @@ fn main() {
                 api.prevent_exit();
             }
         }
-        RunEvent::Exit => app.state::<Backend>().shut_down(),
+        RunEvent::Exit => {
+            // However it came to this, the backend now stops because we do: no "stopped" notification
+            app.state::<Shell>().quitting.store(true, SeqCst);
+            app.state::<Backend>().shut_down();
+        }
         _ => {}
     });
 }

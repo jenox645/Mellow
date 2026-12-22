@@ -268,6 +268,7 @@ def test_the_tauri_app_updates_as_one_bundle_through_its_shell(tmp_path, monkeyp
     _frozen(monkeypatch, exe, 'linux')
     kind, note = app_update.install_kind()
     assert kind is None and 'package manager' in note
+    (tmp_path / 'MellowDLP.AppImage').write_bytes(b'x')
     monkeypatch.setenv('APPIMAGE', str(tmp_path / 'MellowDLP.AppImage'))
     assert app_update.install_kind() == ('tauri', None)
     with patch('mellow.app_update.urlopen', side_effect=_tauri_release('app-appimage')):
@@ -476,3 +477,26 @@ def test_install_endpoint_asks_first_when_downloads_are_running(client):
                 break
             time.sleep(0.02)
     install.assert_called_once()
+
+
+def test_the_tauri_app_is_offered_updates_when_the_api_is_rate_limited(tmp_path, monkeypatch):
+    """The release page's list of files lacked the Tauri bundles: no update was offered."""
+    def page_only(req, timeout=None):
+        if 'api.github.com' in getattr(req, 'full_url', req):
+            raise HTTPError('u', 403, 'rate limit exceeded', {}, None)
+        return _Resp(b'', f'https://github.com/jenox645/Mellow/releases/tag/v{NEW}')
+    monkeypatch.setattr(app_update, 'install_kind', lambda: ('tauri', None))
+    with patch('mellow.app_update.urlopen', side_effect=page_only):
+        data = app_update.check()
+    assert data['update_available'] and data['can_install']
+
+
+def test_an_appimage_its_user_cant_replace_gets_the_release_page(tmp_path, monkeypatch):
+    # The shell only found out once the backend had been stopped for it
+    (tmp_path / 'MellowDLP.AppImage').write_bytes(b'x')
+    monkeypatch.setenv('MELLOW_SHELL', 'tauri')
+    monkeypatch.setenv('APPIMAGE', str(tmp_path / 'MellowDLP.AppImage'))
+    _frozen(monkeypatch, tmp_path / 'mellowdlp-backend', 'linux')
+    monkeypatch.setattr(app_update.os, 'access', lambda path, mode: path != tmp_path)
+    kind, note = app_update.install_kind()
+    assert kind is None and "can't be replaced" in note

@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager, Url};
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::backend::Backend;
-use crate::{send, Shell};
+use crate::{send, start_backend, system, show_main, Shell};
 
 /// The test identity's identifier (tauri.test-identity.conf.json): the only build that takes
 /// the test-only settings below
@@ -49,9 +49,29 @@ pub fn install(app: &AppHandle, version: String) {
     tauri::async_runtime::spawn(async move {
         if let Err(e) = run(&app, &version).await {
             eprintln!("MellowDLP shell: update failed: {e}");
-            report(&app, "error", json!({ "message": e }));
+            let _ = marker(&app).map(std::fs::remove_file);
+            app.state::<Shell>().quitting.store(false, SeqCst);
+            if app.state::<Backend>().is_alive() {
+                report(&app, "error", json!({ "message": e }));
+            } else {
+                // Windows: stopped for the installer, which then didn't start
+                system::notify(&app, "MellowDLP wasn't updated", &e, show_main);
+                if let Err(e) = start_backend(&app, false) {
+                    crate::show_error(&app, &e);
+                }
+            }
         }
     });
+}
+
+/// Left for the updated app, which is started with the arguments this one had (was_updated).
+fn marker(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|dir| dir.join("updated"))
+}
+
+/// Whether this start is the one after an update (told once).
+pub fn was_updated(app: &AppHandle) -> bool {
+    marker(app).is_some_and(|file| std::fs::remove_file(file).is_ok())
 }
 
 /// Stop the backend before the files change (its queue is saved and offered again)
@@ -104,10 +124,14 @@ async fn run(app: &AppHandle, offered: &str) -> Result<(), String> {
     }
     report(app, "installing", json!({ "version": version }));
     report(app, "restarting", json!({ "version": version }));
-    if !cfg!(windows) {
-        stop_backend(app);
+    if let Some(file) = marker(app) {
+        let _ = file.parent().map(std::fs::create_dir_all);
+        let _ = std::fs::write(file, &version);
     }
+    // The AppImage first, then the backend: one that can't be replaced (a folder that isn't the
+    // user's) left the page waiting for a restart, with no backend to say so
     update.install(bytes).map_err(|e| format!("The update couldn't be installed: {e}"))?;
+    stop_backend(app);
     // Windows doesn't get here (the installer runs and this process exits); the AppImage
     // is replaced in place: start it again
     app.restart();

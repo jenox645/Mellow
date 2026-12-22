@@ -310,6 +310,37 @@ def test_a_native_dialog_is_asked_of_the_shell(channel):
     t.join()
 
 
+def test_one_native_dialog_at_a_time(channel):
+    """BROWSE clicked twice: the shell showed two dialogs, and the page took whichever ended last."""
+    from mellow import desktop
+    asked = lambda: [m for m in sent(channel) if m["type"] == "dialog"]     # noqa: E731
+    got = []
+    t = threading.Thread(target=lambda: got.append(desktop.ask_folder("/a")))
+    t.start()
+    assert wait_for(asked)
+    assert desktop.ask_folder("/b") == "" and len(asked()) == 1
+    shell.dispatch(json.dumps({"cmd": "answer", "id": asked()[0]["id"], "path": "/a/x"}))
+    t.join()
+    assert got == ["/a/x"]
+
+
+def test_a_name_that_isnt_utf8_still_reaches_the_shell(channel):
+    # Python's half characters are no JSON for the shell: it dropped the message, and a question was never answered
+    assert shell.send("open", target="/music/caf\udce9.mp3")
+    line = channel.getvalue().splitlines()[-1]
+    assert "\\ud" not in line and sent(channel)[-1]["target"] == "/music/caf?.mp3"
+
+
+def test_on_windows_the_shell_opens_files_and_pages(channel, monkeypatch):
+    # Started by the backend they'd be in its job object, which ends them with MellowDLP
+    from mellow import desktop
+    monkeypatch.setattr(desktop.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(desktop.webbrowser, "open", lambda *_: pytest.fail("not here"))
+    desktop.open_file("C:\\Music\\a.mp3")
+    desktop.open_url("https://example.com/")
+    assert [m["target"] for m in sent(channel) if m["type"] == "open"] == ["C:\\Music\\a.mp3", "https://example.com/"]
+
+
 def test_a_dialog_nobody_answers_gives_up(channel):
     assert shell.ask("dialog", 0.2, kind="file") is None
     shell.dispatch('{"cmd": "answer", "id": 999999, "path": "x"}')     # an answer nobody asked for

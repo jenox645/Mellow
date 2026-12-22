@@ -81,17 +81,111 @@ pub fn clipboard_text() -> Option<String> {
 }
 
 /// Make "start with the system" what Config says; returns what it now is.
-pub fn start_with_system(app: &AppHandle, wanted: bool) -> bool {
+/// at_start: what Config said the last time MellowDLP ran. Off in the system meanwhile, it was
+/// turned off there (Windows' Task Manager, GNOME's settings): that stands, and Config follows.
+pub fn start_with_system(app: &AppHandle, wanted: bool, at_start: bool) -> bool {
+    #[cfg(target_os = "linux")]
+    if wanted {
+        return autostart::enable(app, at_start);
+    }
     let launcher = app.autolaunch();
     let now = launcher.is_enabled().unwrap_or(false);
     if now == wanted {
         return now;
+    }
+    if wanted && at_start {
+        return false;
     }
     let done = if wanted { launcher.enable() } else { launcher.disable() };
     if let Err(e) = done {
         eprintln!("MellowDLP shell: couldn't turn starting with the system {}: {e}", if wanted { "on" } else { "off" });
     }
     launcher.is_enabled().unwrap_or(now)
+}
+
+/// Linux: the file that starts MellowDLP at login, written here and not by auto-launch, which
+/// leaves a path with a space unquoted (the session then starts nothing) and keeps an AppImage's
+/// old path after it was moved.
+#[cfg(target_os = "linux")]
+mod autostart {
+    use std::path::{Path, PathBuf};
+
+    use tauri::{AppHandle, Manager};
+
+    /// One argument of an Exec line (Desktop Entry Specification, "The Exec key"): quoted, then
+    /// escaped again as a string value; "%" starts a field code.
+    pub fn quoted(arg: &str) -> String {
+        let mut out = String::from("\"");
+        for c in arg.chars() {
+            match c {
+                '"' | '`' | '$' => out.extend(["\\\\", &c.to_string()]),
+                '\\' => out.push_str("\\\\\\\\"),
+                '%' => out.push_str("%%"),
+                _ => out.push(c),
+            }
+        }
+        out + "\""
+    }
+
+    pub fn entry(name: &str, exe: &Path) -> String {
+        format!(
+            "[Desktop Entry]\nType=Application\nVersion=1.0\nName={name}\nComment={name} startup script\n\
+             Exec={} {}\nStartupNotify=false\nTerminal=false\n",
+            quoted(&exe.to_string_lossy()),
+            crate::BACKGROUND_FLAG
+        )
+    }
+
+    /// Turned off in the system's settings: they keep the file and mark it.
+    pub fn turned_off(entry: &str) -> bool {
+        entry.lines().any(|line| {
+            let line = line.replace(' ', "").to_lowercase();
+            line == "hidden=true" || line == "x-gnome-autostart-enabled=false"
+        })
+    }
+
+    pub fn enable(app: &AppHandle, at_start: bool) -> bool {
+        let Ok(config) = app.path().config_dir() else { return false };
+        // auto-launch's name for it, which it also looks for and removes
+        let name = &app.package_info().name;
+        let file = config.join("autostart").join(format!("{name}.desktop"));
+        let there = std::fs::read_to_string(&file).ok();
+        if at_start && there.as_deref().is_none_or(turned_off) {
+            return false;
+        }
+        let exe = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok());
+        let Some(exe) = exe else { return false };
+        let wanted = entry(name, &exe);
+        if there.as_deref() == Some(wanted.as_str()) {
+            return true;
+        }
+        let written = std::fs::create_dir_all(config.join("autostart")).and_then(|_| std::fs::write(&file, wanted));
+        if let Err(e) = &written {
+            eprintln!("MellowDLP shell: couldn't write {}: {e}", file.display());
+        }
+        written.is_ok()
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn a_path_with_spaces_or_signs_starts_the_app() {
+            let text = entry("MellowDLP", Path::new("/home/me/My Apps/MellowDLP.AppImage"));
+            assert!(text.contains("\nExec=\"/home/me/My Apps/MellowDLP.AppImage\" --background\n"), "{text}");
+            assert_eq!(quoted("/a$b/100%/c\"d"), r#""/a\\$b/100%%/c\\"d""#);
+            assert_eq!(quoted(r"/a\b"), r#""/a\\\\b""#);
+        }
+
+        #[test]
+        fn what_the_systems_settings_turned_off() {
+            let on = entry("MellowDLP", Path::new("/x"));
+            assert!(!turned_off(&on));
+            assert!(turned_off(&format!("{on}Hidden=true\n")));
+            assert!(turned_off(&format!("{on}X-GNOME-Autostart-enabled = false\n")));
+        }
+    }
 }
 
 /// Hidden in the tray, WebView2 may give memory back: its renderer trims caches and

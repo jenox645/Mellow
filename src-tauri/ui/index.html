@@ -6,7 +6,7 @@
 <style>
   /* What the window shows while the backend starts: nothing. The window's background is the
      saved theme's (src-tauri/src/theme.rs), and the page's own LoadingScreen, the theme's,
-     is the one start screen. Only a failure shows here: its text and the window's buttons. */
+     is the one start screen. Only a failure shows here: its text, a way to try again and the window's buttons. */
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
     font-family: system-ui, sans-serif; color: #D8ECF5; }
   html.light body { color: #1A2230; }
@@ -15,7 +15,11 @@
   .failed { display: none; }
   body.error .failed { display: flex; }
   .message { position: fixed; inset: 0; align-items: center; justify-content: center; padding: 48px;
-    font-size: 13px; line-height: 1.5; white-space: pre-wrap; text-align: center; }
+    font-size: 13px; line-height: 1.5; text-align: center; flex-direction: column; gap: 20px; }
+  #message { white-space: pre-wrap; }
+  .again { -webkit-app-region: no-drag; app-region: no-drag; color: inherit; text-decoration: none;
+    border: 1px solid currentColor; padding: 8px 18px; }
+  .again:hover, .again:focus-visible { background: rgba(128, 128, 128, 0.18); }
   .bar { position: fixed; top: 0; right: 0; z-index: 1; }
   .bar a { -webkit-app-region: no-drag; app-region: no-drag; width: 46px; height: 32px; display: flex;
     align-items: center; justify-content: center; color: inherit; opacity: 0.75; }
@@ -28,14 +32,15 @@
   <a href="/__window/minimize" title="Minimize"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5.5h10" stroke="currentColor"/></svg></a>
   <a class="close" href="/__window/close" title="Close"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor"/></svg></a>
 </div>
-<div class="message failed" id="message"></div>
+<div class="message failed"><div id="message"></div><a class="again" href="/__window/restart">Start again</a></div>
 <script>
   // The shell (main.rs) hands over the theme's colours once the page has loaded…
   window.mellowStartColours = function (background, light) {
     document.documentElement.style.background = background;
     document.documentElement.classList.toggle('light', !!light);
   };
-  // …and, when the backend can't start, what went wrong
+  document.querySelector('.again').addEventListener('click', function () { document.body.classList.remove('error'); });
+  // …and, when there is no backend, what went wrong
   window.mellowShellError = function (text) {
     document.getElementById('message').textContent = text;
     document.body.classList.add('error');

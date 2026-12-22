@@ -3,7 +3,7 @@
 //!
 //! stdout: `MELLOW_READY <launch-url> [attached]` once the server listens, then
 //! one `MELLOW_EVENT <json object>` per message ("type": state, notify,
-//! launch, window_op, and the questions dialog and clipboard). stdin: one
+//! launch, window_op, open, and the questions dialog and clipboard). stdin: one
 //! JSON object per line, `{"cmd": ...}`.
 
 use serde::Deserialize;
@@ -52,6 +52,11 @@ pub enum Event {
     /// the answer goes back as {"cmd": "answer", "id", "text"}
     Clipboard {
         id: u64,
+    },
+    /// Open a file or web page with the user's own program (Windows, where a program the
+    /// backend opens is in its job object and would end with it)
+    Open {
+        target: String,
     },
     /// UPDATE in the page (mellow/app_update.py "tauri"): download, verify, install, restart (update.rs)
     InstallUpdate {
@@ -173,6 +178,10 @@ mod tests {
         assert_eq!(
             parse(r#"MELLOW_EVENT {"type":"dialog","id":7,"kind":"folder","initial":"C:\\Music"}"#),
             Line::Event(Event::Dialog { id: 7, kind: "folder".into(), initial: Some("C:\\Music".into()), extension: None })
+        );
+        assert_eq!(
+            parse(r#"MELLOW_EVENT {"type":"open","target":"C:\\Music\\a.mp3"}"#),
+            Line::Event(Event::Open { target: "C:\\Music\\a.mp3".into() })
         );
         assert_eq!(parse(r#"MELLOW_EVENT {"type":"clipboard","id":8}"#), Line::Event(Event::Clipboard { id: 8 }));
     }
