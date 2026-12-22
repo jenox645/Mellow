@@ -933,6 +933,7 @@
       "lyricsRunning": "■ STOP · {done}/{total}",
       "lyricsStopHint": "Stop looking up lyrics; those found so far stay",
       "lyricsTag": "Has synced lyrics (.lrc)",
+      "inSubfolder": "In the subfolder {folder}",
       "savePlaylist": "SAVE AS PLAYLIST",
       "savePlaylistHint": "Save this folder as an .m3u8 playlist inside it: any player opens it, and it still works after you copy the folder to a phone. Each sync and re-tag updates it",
       "refresh": "↻ REFRESH",

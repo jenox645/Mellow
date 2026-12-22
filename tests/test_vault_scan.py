@@ -72,11 +72,10 @@ def test_a_missing_folder_counts_nothing(tmp_path):
     assert vault.get_folder_previews(str(tmp_path / "nope")) == []
 
 
-def test_an_open_folder_lists_its_own_media_files_in_name_order(tmp_path):
+def test_an_open_folder_lists_its_media_files_in_name_order(tmp_path):
     root = tmp_path / "Mix"
     for name in ("b.mp3", "a.mp4", "C.webm", "a.jpg", ".x.mp4", "T.f251.webm"):
         _write(root / name, 4)
-    _write(root / "sub" / "deep.mp4")
     (root / "folder.mp4").mkdir()
     # As typed, with a doubled separator: paths come back the way the rest of
     # the app writes them (history, config)
@@ -85,7 +84,7 @@ def test_an_open_folder_lists_its_own_media_files_in_name_order(tmp_path):
     assert [f["name"] for f in files] == expected
     first = files[0]
     st = (root / first["name"]).stat()
-    assert first == {"name": first["name"], "path": str(root / first["name"]), "size_bytes": 4,
+    assert first == {"name": first["name"], "path": str(root / first["name"]), "folder": "", "size_bytes": 4,
                      "modified": st.st_mtime, "created": st.st_ctime,
                      "ext": Path(first["name"]).suffix.lower().lstrip("."), "lyrics": False}
 
@@ -223,3 +222,43 @@ def test_folder_stats_route_passes_the_folders_linked_playlists(client, tmp_path
     assert (r.get_json()["media_count"], r.get_json()["linked_playlists"]) == (5, 1)
     missing = client.get("/api/vault/folder-stats", query_string={"path": str(tmp_path / "Gone")})
     assert missing.status_code == 400
+
+
+def test_an_open_folder_lists_what_its_card_counts_subfolders_included(tmp_path):
+    root = tmp_path / "Mix"
+    for name in ("z.mp3", "Artist B/b.mp3", "Artist A/a.mp3", "Artist A/Album/1.flac", ".trash/gone.mp3", "Artist A/.x/no.mp3"):
+        _write(root / name, 5)
+    (root / "Artist B" / "b.lrc").write_text("[00:01.00]la")
+    files = vault.list_folder_files(str(root))
+    assert [(f["folder"], f["name"]) for f in files] == [("", "z.mp3"), ("Artist A", "a.mp3"), ("Artist A/Album", "1.flac"), ("Artist B", "b.mp3")]
+    assert [f["lyrics"] for f in files] == [False, False, False, True]
+    assert all(Path(f["path"]).is_file() for f in files)
+    assert vault.get_folder_media_stats(str(root)) == {"item_count": 4, "size_bytes": 20}
+    assert vault.get_folder_stats(str(root), [])["media_count"] == 4
+
+
+def test_an_open_folder_does_not_follow_a_linked_folder(tmp_path):
+    root, outside = tmp_path / "Mix", tmp_path / "elsewhere"
+    _write(root / "a.mp4")
+    _write(outside / "b.mp4")
+    _symlink(root / "linked", outside, is_dir=True)
+    assert [f["name"] for f in vault.list_folder_files(str(root))] == ["a.mp4"]
+
+
+def test_a_card_shows_pictures_of_its_subfolders_after_its_own(tmp_path):
+    root = tmp_path / "Mix"
+    for name in ("b/2.mp4", "b/2.jpg", "a/1.mp4", "a/1.jpg", "own.mp4", "own.jpg"):
+        _write(root / name)
+    thumbs = vault.get_folder_previews(str(root))
+    assert [quote(str(root / n), safe="") in t or quote(str(root / n)) in t
+            for n, t in zip(("own.jpg", "a/1.jpg", "b/2.jpg"), thumbs, strict=True)] == [True] * 3
+
+
+def test_re_tag_leaves_the_albums_in_subfolders_alone(tmp_path, monkeypatch):
+    from mellow import music_tags
+    _write(tmp_path / "Mix" / "own.mp3")
+    _write(tmp_path / "Mix" / "Album" / "song.mp3")
+    done = []
+    monkeypatch.setattr(music_tags, "retag_file", lambda f, *a: done.append(f.name))
+    vault.retag(str(tmp_path / "Mix"), [])
+    assert done == ["own.mp3"]

@@ -975,6 +975,7 @@
       "lyricsRunning": "■ ARRÊTER · {done}/{total}",
       "lyricsStopHint": "Arrêter la recherche de paroles ; celles déjà trouvées restent",
       "lyricsTag": "A des paroles synchronisées (.lrc)",
+      "inSubfolder": "Dans le sous-dossier {folder}",
       "savePlaylist": "ENREGISTRER EN PLAYLIST",
       "savePlaylistHint": "Enregistrer ce dossier comme playlist .m3u8, dans le dossier même : tous les lecteurs l’ouvrent, et elle marche encore une fois le dossier copié sur un téléphone. Chaque synchro et chaque retag la met à jour",
       "refresh": "↻ ACTUALISER",

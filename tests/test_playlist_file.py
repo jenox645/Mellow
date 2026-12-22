@@ -92,6 +92,18 @@ def test_an_empty_or_unknown_folder_says_so(client, folder, tmp_path):
         assert client.post("/api/vault/playlist-file", json={"path": path}).status_code == 400
 
 
+def test_songs_in_subfolders_are_in_the_playlist(tmp_path):
+    from mellow import playlist_file
+    folder = tmp_path / "Mix"
+    for name in ("10.mp3", "2.mp3", "B/b.mp3", "A/2.mp3", "A/10.mp3"):
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(b"x")
+    saved = playlist_file.save(folder)
+    lines = Path(saved["path"]).read_text(encoding="utf-8").splitlines()
+    assert saved["count"] == 5
+    assert [line for line in lines if not line.startswith("#")] == ["./2.mp3", "./10.mp3", "./A/2.mp3", "./A/10.mp3", "./B/b.mp3"]
+
+
 def test_every_module_loaded_by_name_is_in_the_build():
     """mellow/lazy.py imports by name, which PyInstaller can't see: a module missing from the
     spec only fails in the packaged app, at its first use."""

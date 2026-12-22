@@ -260,24 +260,25 @@ class LyricsPP(PostProcessor):
 
 def fetch_folder(folder: Path, after: str, ydl_opts: dict, budget_secs: float) -> dict:
     """Lyrics for a folder's songs that have none, for about `budget_secs`, from the
-    file name after `after` on ("" = the first). The page asks again with `next`
+    file after `after` (its path in the folder) on ("" = the first). The page asks again with `next`
     until it is None, so it can show progress and stop.
 
     {found, missing, next, done, total} or {error, …} when LRCLIB can't be asked.
     """
-    songs = sorted((p for p in folder.iterdir()
-                    if p.suffix.lower() in AUDIO_EXTS and not p.name.startswith(".") and p.is_file()),
-                   key=lambda p: p.name)
+    from .vault import list_folder_files  # (vault imports the downloader's side)
+    # The songs the open folder shows, its subfolders' too, by their path in it
+    songs = sorted((f"{f['folder']}/{f['name']}".lstrip("/"), Path(f["path"])) for f in list_folder_files(str(folder))
+                   if f".{f['ext']}" in AUDIO_EXTS)
     result = {"found": 0, "missing": 0, "next": None, "done": 0, "total": len(songs)}
     until = time.monotonic() + budget_secs
     with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, **ydl_opts}) as ydl:
-        for i, path in enumerate(songs):
-            if after and path.name <= after:
+        for i, (name, path) in enumerate(songs):
+            if after and name <= after:
                 continue
             if time.monotonic() >= until:
                 # At least one song a call, or a slow one would ask forever
                 if i and result["found"] + result["missing"]:
-                    return {**result, "next": songs[i - 1].name, "done": i}
+                    return {**result, "next": songs[i - 1][0], "done": i}
             if lrc_path(path).exists():
                 continue
             song, length = _song_in(path)

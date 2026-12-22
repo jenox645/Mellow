@@ -7,7 +7,7 @@ import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../lib/util.js';
 import { language, t, tp } from '../lib/i18n.js';
 import { Ico } from '../components/icons.jsx';
 import { ListBlock, Modal, Mascot } from '../components/common.jsx';
-import { LyricsMark, MediaMark } from '../components/media-mark.jsx';
+import { LyricsMark, MediaMark, SubfolderMark } from '../components/media-mark.jsx';
 import { ThumbImg } from '../components/thumb-img.jsx';
 import {
   MASCOT_CHILLING, MASCOT_TIRED, MASCOT_FRUSTRATED, MASCOT_COMFY_SAFE,
@@ -436,7 +436,7 @@ export function ClassicVaultView(v) {
                 <div key={file.path} data-select-key={file.path}
                   className={'lib-row' + fileMarks(file)} onClick={e => onFileClick(e, file)}>
                   {fileThumb(file, true)}
-                  <div className="lib-row-name" title={file.name}>{file.name.replace(/\.[^.]+$/, '')}</div>
+                  <div className="lib-row-name" title={file.name}><span>{file.name.replace(/\.[^.]+$/, '')}</span><SubfolderMark file={file} /></div>
                   <span className={'lib-row-fmt ' + (isVideoExt(file.ext) ? 'video' : 'audio')}>{file.ext.toUpperCase()}<LyricsMark file={file} /></span>
                   <span className="lib-row-size">{fmtBytes(file.size_bytes)}</span>
                   <span className="lib-row-date">{file.created ? fmtDate(file.created * 1000) : ''}</span>
@@ -455,6 +455,7 @@ export function ClassicVaultView(v) {
                   {fileThumb(file)}
                   <div className="lib-body">
                     <div className="lib-title">{file.name.replace(/\.[^.]+$/, '')}</div>
+                    <SubfolderMark file={file} />
                     <div className="lib-meta">{fmtBytes(file.size_bytes)}<LyricsMark file={file} /></div>
                     {file.created && (
                       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--t4)', marginTop: 2 }}>{fmtDate(file.created * 1000)}</div>

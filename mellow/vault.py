@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Callable, NamedTuple
 from urllib.parse import quote
@@ -147,15 +148,37 @@ def _unsorted_entries(path: str | Path) -> list[os.DirEntry]:
         return []
 
 
+def _is_subfolder(entry: os.DirEntry) -> bool:
+    """A folder the vault looks into: not a hidden one, nor a link to another place
+    (a symlink, a Windows junction). Raises OSError."""
+    return entry.is_dir(follow_symlinks=False) and not entry.is_junction() and not entry.name.startswith(".")
+
+
+def _folders_under(path: str | Path) -> Iterator[tuple[Path, list[os.DirEntry]]]:
+    """(folder, its entries in name order) for a folder, then each of its subfolders,
+    also in name order. The same ones a card's count goes through."""
+    pending = [Path(path)]
+    while pending:
+        here = pending.pop()
+        entries = _entries(here)
+        yield here, entries
+        inside = []
+        for entry in entries:
+            with contextlib.suppress(OSError):
+                if _is_subfolder(entry):
+                    inside.append(here / entry.name)
+        pending.extend(reversed(inside))
+
+
 def get_folder_media_stats(path: str) -> dict:
-    """Media files in a folder and its subfolders (symlinked folders aren't
-    followed, like Path.walk; an unreadable subfolder is left out)."""
+    """Media files in a folder and its subfolders (_is_subfolder; an unreadable
+    one is left out)."""
     total, count = 0, 0
     pending = [path]
     while pending:
         for entry in _unsorted_entries(pending.pop()):
             try:
-                if entry.is_dir(follow_symlinks=False):
+                if _is_subfolder(entry):
                     pending.append(entry.path)
                 elif _is_media_name(entry.name) and entry.is_file():
                     total += entry.stat().st_size
@@ -347,27 +370,31 @@ def _youtube_files(folder: Path, own: _Own) -> dict[str, Path]:
 # ── Folder file listing ───────────────────────────────────────────────────────
 
 def list_folder_files(path: str) -> list[dict]:
+    """The media files its card counts: the folder's own, then its subfolders'.
+    `folder` says which subfolder ("Artist/Album", "" for the folder itself)."""
     root = Path(path)
     files = []
-    entries = _entries(root)
-    with_lyrics = {e.name[:-4] for e in entries if e.name.lower().endswith(".lrc")}
-    for entry in entries:
-        try:
-            if not (_is_media_name(entry.name) and entry.is_file()):
+    for here, entries in _folders_under(root):
+        inside = "" if here == root else here.relative_to(root).as_posix()
+        with_lyrics = {e.name[:-4] for e in entries if e.name.lower().endswith(".lrc")}
+        for entry in entries:
+            try:
+                if not (_is_media_name(entry.name) and entry.is_file()):
+                    continue
+                stat = entry.stat()
+            except OSError:
                 continue
-            stat = entry.stat()
-        except OSError:
-            continue
-        f = root / entry.name
-        files.append({
-            "name": f.name,
-            "path": str(f),
-            "size_bytes": stat.st_size,
-            "modified": stat.st_mtime,
-            "created": stat.st_ctime,
-            "ext": f.suffix.lower().lstrip("."),
-            "lyrics": f.stem in with_lyrics,
-        })
+            f = here / entry.name
+            files.append({
+                "name": f.name,
+                "path": str(f),
+                "folder": inside,
+                "size_bytes": stat.st_size,
+                "modified": stat.st_mtime,
+                "created": stat.st_ctime,
+                "ext": f.suffix.lower().lstrip("."),
+                "lyrics": f.stem in with_lyrics,
+            })
     return files
 
 
@@ -580,30 +607,31 @@ def thumb_url(path: Path | str, entry: os.DirEntry | None = None) -> str:
 
 
 def get_folder_previews(path: str) -> list[str]:
-    """Return up to THUMB_PREVIEW_LIMIT thumbnail URLs for a folder."""
-    root = Path(path)
+    """Return up to THUMB_PREVIEW_LIMIT thumbnail URLs for a folder, its own files' first."""
     thumb_urls: list[str] = []
-    files: list[tuple[Path, os.DirEntry]] = []
-    for entry in _entries(root):
-        try:
-            if entry.is_file():
-                files.append((Path(entry.name), entry))
-        except OSError:
-            pass
-    img_map = {f.stem.lower(): (f, e) for f, e in files if f.suffix.lower() in IMAGE_EXTS}
     probes = 0
-    for f, entry in files:
-        if is_media(f):
+    for here, entries in _folders_under(path):
+        files: list[tuple[Path, os.DirEntry]] = []
+        for entry in entries:
+            try:
+                if entry.is_file():
+                    files.append((Path(entry.name), entry))
+            except OSError:
+                pass
+        img_map = {f.stem.lower(): (f, e) for f, e in files if f.suffix.lower() in IMAGE_EXTS}
+        for f, entry in files:
+            if not is_media(f):
+                continue
             match = img_map.get(f.stem.lower())
             if match:
-                thumb_urls.append(thumb_url(root / match[0], match[1]))
+                thumb_urls.append(thumb_url(here / match[0], match[1]))
             elif probes < THUMB_PREVIEW_PROBE_MAX:
                 # No sidecar (a folder of FLACs copied in): its own cover, or one made before
                 probes += 1
-                if has_thumb(root / f):
-                    thumb_urls.append(thumb_url(root / f, entry))
+                if has_thumb(here / f):
+                    thumb_urls.append(thumb_url(here / f, entry))
             if len(thumb_urls) >= THUMB_PREVIEW_LIMIT:
-                break
+                return thumb_urls
     return thumb_urls
 
 
@@ -660,7 +688,7 @@ def get_folder_stats(path: str, linked_playlists: list) -> dict:
     while pending:
         for entry in _entries(pending.pop()):
             try:
-                if entry.is_dir(follow_symlinks=False):
+                if _is_subfolder(entry):
                     pending.append(entry.path)
                     continue
                 if entry.name.startswith(".") or not entry.is_file():

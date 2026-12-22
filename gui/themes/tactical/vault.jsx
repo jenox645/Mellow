@@ -7,8 +7,9 @@
 'use strict';
 
 import { fmtBytes, fmtDate, fmtPct, fmtWait, timeAgo } from '../../lib/util.js';
-import { dateLocale, t } from '../../lib/i18n.js';
-import { LyricsMark } from '../../components/media-mark.jsx';
+import { dateLocale, language, t } from '../../lib/i18n.js';
+import { ListBlock } from '../../components/common.jsx';
+import { LyricsMark, SubfolderMark } from '../../components/media-mark.jsx';
 import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { Ico } from '../../components/icons.jsx';
@@ -180,7 +181,7 @@ function FolderRecord({ v }) {
   const {
     vaultFolders, selectedFolder, setSelectedFolder, folderName, selectedFolderMeta, libEntry, lastSynced, canSync,
     syncingId, handleSync, syncReport, retrySyncItem, taggableCount, setRetagOpen, loadFolder, handleOpenFolder,
-    pickMoveTarget, setSyncModal, vaultScale, setScale, files, shownFiles, loading, fileThumbs, fileThumbUrl,
+    pickMoveTarget, setSyncModal, vaultScale, setScale, files, shownFiles, fileBlocks, loading, fileThumbs, fileThumbUrl,
     vaultSearch, setVaultSearch, vaultSort, setVaultSort, randomizerCount, setRandomizerCount, randomizedFiles,
     setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
     selectedFiles, setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected,
@@ -198,6 +199,10 @@ function FolderRecord({ v }) {
     const rand = randomizedFiles && randomizedFiles.some(f => f.path === file.path);
     return (rand && !picked ? ' rand-selected' : '') + (picked ? ' file-selected' : '');
   };
+  // Everything a file reads: a block is drawn again only when one changes (common.ListBlock)
+  const fileDeps = [selectedFiles, randomizedFiles, fileThumbs, showChecks, selectionMode, shownFiles, vaultScale, language()];
+  // Where each block starts in the list, for the files' numbers
+  const starts = fileBlocks.reduce((at, block) => [...at, at[at.length - 1] + block.length], [0]);
   const menu = (file) => (
     <div className="lib-menu" title={t('tactical.vault.fileMenu')} onClick={(e) => {
       e.stopPropagation();
@@ -345,34 +350,35 @@ function FolderRecord({ v }) {
             <div className="tv-files vault-files" data-tour="vault-files">
               {vaultScale === 'list' ? (
                 <div className="tv-table" role="list">
-                  {shownFiles.map((file, i) => (
-                    <div key={file.path} role="listitem" data-select-key={file.path} style={{ '--i': i }}
+                  {fileBlocks.map((block, b) => <ListBlock key={b} items={block} deps={fileDeps} render={(file, i) => (
+                    <div key={file.path} role="listitem" data-select-key={file.path} style={{ '--i': starts[b] + i }}
                       className={'tv-row' + marks(file)} onClick={e => onFileClick(e, file)}>
-                      <span className="n">{pad2(i + 1)}</span>
+                      <span className="n">{pad2(starts[b] + i + 1)}</span>
                       {thumb(file, false)}
-                      <span className="nm" title={file.name}>{file.name.replace(/\.[^.]+$/, '')}</span>
+                      <span className="nm" title={file.name}><span>{file.name.replace(/\.[^.]+$/, '')}</span><SubfolderMark file={file} /></span>
                       <span className={'x ' + (isVideoExt(file.ext) ? 'v' : 'a')}>{file.ext.toUpperCase()}<LyricsMark file={file} /></span>
                       <span className="sz">{fmtBytes(file.size_bytes)}</span>
                       <span className="dt">{file.created ? fmtDate(file.created * 1000) : ''}</span>
                       {menu(file)}
                     </div>
-                  ))}
+                  )} />)}
                 </div>
               ) : (
                 <div className="tv-grid" style={{ '--tv-card-min': CARD_MIN[vaultScale] || CARD_MIN.md }}>
-                  {shownFiles.map((file, i) => (
-                    <div key={file.path} data-select-key={file.path} style={{ '--i': i }}
+                  {fileBlocks.map((block, b) => <ListBlock key={b} items={block} deps={fileDeps} render={(file, i) => (
+                    <div key={file.path} data-select-key={file.path} style={{ '--i': starts[b] + i }}
                       className={'tv-card tx-bracketed' + marks(file)} onClick={e => onFileClick(e, file)}>
                       {thumb(file, true)}
                       <span className="tv-fmt">{file.ext.toUpperCase()}</span>
                       <div className="tv-card-body">
                         <span className="nm" title={file.name}>{file.name.replace(/\.[^.]+$/, '')}</span>
+                        <SubfolderMark file={file} />
                         <span className="m">{fmtBytes(file.size_bytes)}<LyricsMark file={file} /></span>
                         <span className="m">{file.created ? fmtDate(file.created * 1000) : ''}</span>
                       </div>
                       {menu(file)}
                     </div>
-                  ))}
+                  )} />)}
                 </div>
               )}
             </div>
