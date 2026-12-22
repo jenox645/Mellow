@@ -45,3 +45,17 @@ def test_a_second_video_with_the_same_title_gets_its_own_file(app_url, media_sit
     # The first video again: recognised, not saved a third time
     _download(app_url, f"{media_site}/intro/clip", mode)
     assert sorted(p.name for p in downloads.iterdir() if p.suffix == ext) == media
+
+
+@pytest.mark.parametrize("mode, ext", [("audio", ".mp3"), ("video", ".mp4")])
+def test_a_title_that_starts_with_dots_shows_in_the_vault(app_url, media_site, downloads, mode, ext):
+    """#233: "...Baby One More Time" was saved hidden, and the Vault never showed it."""
+    from mellow import vault
+    _download(app_url, f"{media_site}/dotted/clip", mode)
+    assert [f["name"] for f in vault.list_folder_files(str(downloads))] == ["Baby One More Time (1)" + ext]   # " (1)": the site's own
+    assert not [p.name for p in downloads.iterdir() if p.name.startswith(".") and p.suffix == ext]
+    # Another video of that title gets its id, and the first one again is found there
+    _download(app_url, f"{media_site}/dotted/second", mode)
+    _download(app_url, f"{media_site}/dotted/clip", mode)
+    names = [f["name"] for f in vault.list_folder_files(str(downloads))]
+    assert len(names) == 2 and all(n.startswith("Baby One More Time") for n in names), names

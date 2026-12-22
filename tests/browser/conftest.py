@@ -82,6 +82,9 @@ DASH_AUDIO_REFUSED: set[str] = set()
 # 255 on Linux and macOS) and long enough to break Windows' 260-character path
 LONG_TITLE = "とても長いタイトルのテスト動画です" * 6 + " – part ①"
 
+# Saved as it is, this one is a hidden file on Linux and macOS
+DOTTED_TITLE = "...Baby One More Time"
+
 
 def _make_dash(folder: Path) -> None:
     ffmpeg = shutil.which("ffmpeg")
@@ -108,7 +111,7 @@ def media_site(tmp_path_factory):
     long clip, then two quick ones) and
     /playlist-dash (two videos with separate audio, see DASH_AUDIO_REFUSED),
     /playlist-crash (three quick clips, then the long one crawling) and
-    /titled/<name> (a page whose one video is named LONG_TITLE),
+    /titled/<name> (a page whose one video is named LONG_TITLE), /dotted/<name> (DOTTED_TITLE),
     /drop/<name>.mp4 (every answer cut short: a dropped connection),
     /claims/<secs>/<name> (a page that says its video lasts `secs`) and
     /playlist-big/<count> (that many items, each the quick clip at its own link)."""
@@ -216,6 +219,12 @@ def media_site(tmp_path_factory):
     @site.route("/titled/<name>")
     def titled(name):
         return (f"<html><head><title>{LONG_TITLE}</title></head><body>"
+                f'<video src="/{name}.mp4"></video></body></html>')
+
+    @site.route("/dotted/<name>")
+    def dotted(name):
+        """A page whose one video's title starts with dots: DOTTED_TITLE."""
+        return (f"<html><head><title>{DOTTED_TITLE}</title></head><body>"
                 f'<video src="/{name}.mp4"></video></body></html>')
 
     @site.route("/intro/<name>")
