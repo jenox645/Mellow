@@ -30,6 +30,7 @@ import {
   VICTORY_FADE_MS,
 } from './lib/constants.js';
 import { playCompletionChime } from './lib/sound.js';
+import { inOurWords } from './lib/server-text.js';
 import { downloadsReducer, initialDownloads } from './lib/downloads.js';
 import { MASCOT_VICTORY_SAFE } from './lib/mascots.js';
 import { Modal, Notif, AppUpdateOverlay, WhatsNewModal } from './components/common.jsx';
@@ -460,7 +461,7 @@ function App() {
       let data;
       try { data = JSON.parse(e.data); } catch { return; }
       if (data.status === 'ping') return;
-      batch.list.push(data);
+      batch.list.push(inOurWords(data));
       // A timer, not an animation frame: a minimised window draws no frames,
       // and a sync's end must still notify there
       if (batch.timer === null) batch.timer = setTimeout(flushEvents, EVENT_BATCH_MS);

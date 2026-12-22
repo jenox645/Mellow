@@ -2325,6 +2325,227 @@
       }
     }
   },
+  "errors": {
+    "cookies_locked": {
+      "title": "Le navigateur garde ses cookies pour lui",
+      "hint": "Fermez complètement le navigateur (aussi depuis la zone de notification), puis réessayez — ou prenez Firefox."
+    },
+    "cookies_encrypted": {
+      "title": "Les cookies du navigateur sont chiffrés",
+      "hint": "Sous Windows, Chrome, Edge, Brave, Opera et Vivaldi chiffrent leurs cookies pour être les seuls à pouvoir les lire. Choisissez Firefox sous Cookies du navigateur, ou exportez un cookies.txt avec l’extension « Get cookies.txt LOCALLY », mettez Cookies du navigateur sur Désactivé et choisissez le fichier sous Fichier de cookies (Config → Connexion)."
+    },
+    "cookies_not_found": {
+      "title": "Aucun cookie trouvé pour ce navigateur",
+      "hint": "Vérifiez le navigateur et le profil dans Config → Connexion, ou indiquez un fichier cookies.txt."
+    },
+    "cookies": {
+      "title": "Impossible de charger les cookies",
+      "hint": "Vérifiez le navigateur et le profil dans Config → Connexion, ou prenez plutôt un fichier cookies.txt."
+    },
+    "bot_check": {
+      "title": "YouTube veut une connexion pour vérifier que vous n’êtes pas un robot",
+      "hint": "Choisissez les Cookies du navigateur dans Config (un navigateur où vous êtes connecté à YouTube), ou réessayez plus tard."
+    },
+    "age_restricted": {
+      "title": "Vidéo avec limite d’âge",
+      "hint": "Il faut les cookies d’un navigateur connecté : Config → Connexion."
+    },
+    "members_only": {
+      "title": "Vidéo réservée aux membres",
+      "hint": "Il faut les cookies d’un compte membre de la chaîne : Config → Connexion."
+    },
+    "private_playlist": {
+      "title": "Playlist privée, ou qui n’existe pas",
+      "hint": "Le plus souvent, la playlist est privée : YouTube dit qu’elle n’existe pas à qui n’est pas connecté au compte à qui elle appartient. Dans Config → Connexion, réglez Cookies du navigateur sur un navigateur connecté à ce compte (sous Windows, Firefox ou un cookies.txt), TESTER, puis relancez l’analyse. Si ça échoue encore, vérifiez le lien."
+    },
+    "private": {
+      "title": "Vidéo privée",
+      "hint": "Seuls la personne qui l’a mise en ligne et les comptes avec qui elle l’a partagée peuvent la voir."
+    },
+    "geo_blocked": {
+      "title": "Pas disponible dans votre pays",
+      "hint": "Un proxy dans un autre pays peut contourner ça : Config → Réseau → Proxy."
+    },
+    "upcoming": {
+      "title": "Pas encore publiée",
+      "hint": "C’est une première ou un direct programmé. Réessayez une fois commencé."
+    },
+    "not_available": {
+      "title": "YouTube refuse de lire cette vidéo à MellowDLP",
+      "hint": "Ouvrez le lien dans votre navigateur. Si elle s’y lit quand vous êtes connecté, MellowDLP a besoin de cette connexion : Config → Connexion → Cookies du navigateur (sous Windows, Firefox ou un cookies.txt), puis réessayez. Si elle ne s’y lit pas non plus, elle a été supprimée ou n’est pas disponible dans votre pays."
+    },
+    "unavailable": {
+      "title": "Vidéo indisponible",
+      "hint": "Elle a été supprimée, ou le lien est faux."
+    },
+    "rate_limited": {
+      "title": "Trop de demandes",
+      "hint": "Le site vous freine. Attendez un moment ; une Pause (Config → Réseau) aide pour les grosses playlists."
+    },
+    "proxy": {
+      "title": "Impossible de se connecter à travers le proxy",
+      "hint": "Vérifiez ou effacez le proxy dans Config → Réseau, ou les réglages de proxy de votre système."
+    },
+    "forbidden": {
+      "title": "Le site a refusé le téléchargement (HTTP 403)",
+      "hint": "Presque toujours, c’est que yt-dlp n’est plus à jour. Mettez-le à jour et réessayez."
+    },
+    "not_found": {
+      "title": "Rien à cette adresse (HTTP 404)",
+      "hint": "Le lien est cassé, ou la vidéo ou le fichier a été retiré."
+    },
+    "unsupported": {
+      "title": "Ce lien n’est pas pris en charge",
+      "hint": "Vérifiez le lien. yt-dlp apprend souvent de nouveaux sites : une mise à jour peut aider."
+    },
+    "extractor": {
+      "title": "Le site a changé et yt-dlp n’arrive plus à le lire",
+      "hint": "Mettez yt-dlp à jour et réessayez."
+    },
+    "format": {
+      "title": "Cette qualité ou ce format n’est pas proposé pour cette vidéo",
+      "hint": "Choisissez une autre qualité (MAX marche toujours), ou effacez le format sur mesure."
+    },
+    "disk_full": {
+      "title": "Le disque des téléchargements est plein",
+      "hint": "Libérez de la place, ou choisissez un autre dossier dans Config → Stockage."
+    },
+    "name_too_long": {
+      "title": "Le nom du fichier est trop long pour ce dossier",
+      "hint": "MellowDLP raccourcit tout seul les longs titres, mais votre modèle de nom de fichier ou le chemin de ce dossier ne laisse pas de place. Choisissez un dossier plus près de la racine du disque, ou raccourcissez le modèle dans Config → Stockage."
+    },
+    "read_only_drive": {
+      "title": "Le disque des téléchargements est en lecture seule",
+      "hint": "Rien ne peut y être écrit : une carte SD verrouillée, un disque optique ou, sous Linux, un disque Windows laissé en veille prolongée par le démarrage rapide (monté en lecture seule). Choisissez un autre dossier, ou rendez le disque accessible en écriture."
+    },
+    "folder_gone": {
+      "title": "Le dossier de téléchargement a disparu",
+      "hint": "Il a été déplacé ou supprimé, ou son disque a été débranché, pendant l’écriture du fichier. Rebranchez le disque ou choisissez à nouveau le dossier, puis réessayez."
+    },
+    "no_permission": {
+      "title": "Impossible d’écrire dans le dossier de téléchargement",
+      "hint": "Choisissez un dossier où vous pouvez écrire (Config → Stockage), ou fermez le fichier s’il est ouvert dans un autre programme."
+    },
+    "clip_short": {
+      "title": "Le clip est trop court",
+      "hint": "La connexion a coupé pendant la découpe et n’est pas revenue. RELANCER le retélécharge."
+    },
+    "network": {
+      "title": "Problème de réseau",
+      "hint": "Vérifiez votre connexion. Si les téléchargements se bloquent souvent, activez Forcer IPv4 dans Config → Réseau."
+    }
+  },
+  "server": {
+    "sqlTables": "Seules les tables de MellowDLP se lisent ici ({tables}), pas {found}.",
+    "sqlSelect": "Seules les requêtes SELECT (WITH … SELECT compris) sont permises.",
+    "sqlOne": "Une seule requête SELECT à la fois (pas de « ; » suivi d’une autre).",
+    "dbBusy": "La base de l’historique est occupée. Réessayez dans un instant.",
+    "keyName": "Donnez un nom à la clé (le programme qui s’en servira).",
+    "keyScopes": "Choisissez ce que la clé peut faire : {scopes}.",
+    "keyMax": "{max} clés au plus : révoquez-en une qui ne sert plus.",
+    "updateNotHere": "La mise à jour automatique n’existe pas sur ce système : téléchargez la nouvelle version.",
+    "updateAsInstalled": "{path} ne peut pas être remplacé par cet utilisateur : mettez-le à jour comme il a été installé.",
+    "updateNotYours": "{path} ne peut pas être remplacé par cet utilisateur : téléchargez la nouvelle version.",
+    "updateSource": "Lancé depuis les sources : récupérez la nouvelle version et recompilez.",
+    "updatePackage": "Installé depuis un .deb ou un .rpm : votre gestionnaire de paquets le met à jour, ou téléchargez la nouvelle version.",
+    "updateNoSum": "{sums} ne donne pas d’empreinte pour {name}",
+    "updateNoShell": "L’appli de bureau ne répond pas : redémarrez MellowDLP et réessayez.",
+    "updateNoAsset": "Cette version n’a pas de téléchargement pour ce système.",
+    "updateLatest": "MellowDLP {version} est déjà la dernière version.",
+    "updateBadSum": "Le téléchargement ne correspond pas à son empreinte publiée.",
+    "githubHttp": "GitHub a répondu HTTP {code}",
+    "updateRunning": "Une mise à jour est déjà en cours.",
+    "noReleases": "Aucune version publiée pour l’instant.",
+    "backupBig": "Fichier de sauvegarde trop gros",
+    "backupBigUnpacked": "Sauvegarde trop grosse une fois décompressée. Rien n’a été remplacé.",
+    "backupNone": "Le zip ne contient aucun de ces fichiers : {names}",
+    "backupNotDb": "{file}, dans la sauvegarde, n’est pas une base DuckDB",
+    "backupDamaged": "La base de l’historique de cette sauvegarde est abîmée ou incomplète. Rien n’a été remplacé.",
+    "backupUnread": "Impossible de lire {file} dans la sauvegarde : {reason}",
+    "backupNotZip": "Ce n’est pas un zip de sauvegarde valide",
+    "backupNotZipWhy": "Ce n’est pas un zip de sauvegarde valide ({reason})",
+    "backupUnwritten": "Impossible d’écrire les fichiers restaurés : {reason}",
+    "backupNotConfig": "{file}, dans la sauvegarde, n’est pas une configuration de MellowDLP (pas un objet JSON)",
+    "backupNoHistory": "{file}, dans cette sauvegarde, n’est pas une base de MellowDLP (aucun historique dedans). Rien n’a été remplacé.",
+    "backupFailed": "La sauvegarde n’a pas pu être faite : {reason}",
+    "ffmpegNote": "À noter : ffmpeg n’est pas installé. Sans lui, les sites qui servent la vidéo et l’audio séparément (YouTube) ne peuvent pas être enregistrés en vidéo. Cliquez INSTALLER FFMPEG (ou installez-le : sous Windows, winget install Gyan.FFmpeg) et réessayez.",
+    "clipShort": "Le clip est trop court : {got} s sur {asked} s (la connexion a coupé)",
+    "clipEndsFirst": "Le clip finit ({end}) avant de commencer ({start}).",
+    "clipTime": "Heure de clip illisible : {text} (écrivez des secondes, mm:ss ou hh:mm:ss).",
+    "clipLate": "Le clip commence à {start}, après la fin de la vidéo ({end}).",
+    "clipEmpty": "Le clip est vide : commence-t-il après la fin de la vidéo ?",
+    "sponsorSkipped": "SponsorBlock a été laissé de côté : il ne va pas avec un début ou une fin de clip, ni avec des chapitres choisis.",
+    "clipKeyframes": "Le clip est coupé sur les images clés de la vidéo : il peut commencer quelques secondes avant l’heure choisie, car {why}. L’image est celle d’origine.",
+    "keyframesWebm": "réencoder en WebM prendrait bien plus longtemps que la durée du clip",
+    "keyframesNoX264": "ce ffmpeg n’a pas d’encodeur H.264 (libx264) pour le réencoder",
+    "trimNeedsFfmpeg": "Couper (début, fin ou chapitres) demande ffmpeg, qui n’est pas installé.",
+    "audioAsIs": "ffmpeg n’est pas installé : l’audio est enregistré dans son format d’origine au lieu de {format}, sans pochette ni tags.",
+    "singleFile": "ffmpeg n’est pas installé : seul un fichier déjà complet peut être téléchargé. Les sites qui servent la vidéo et l’audio séparément (YouTube) échoueront tant que ffmpeg n’est pas installé.",
+    "nothingCame": "Rien n’a pu être téléchargé depuis ce lien",
+    "linksFailed": "Liens impossibles à télécharger : {failed} sur {total}.",
+    "cookieNoSource": "Aucune source de cookies : choisissez un navigateur ou un fichier cookies.txt.",
+    "cookieNoFile": "Fichier de cookies introuvable : {path}",
+    "templateBad": "Modèle invalide : {reason}",
+    "templateExt": "Le modèle doit finir par .%(ext)s, sinon les fichiers n’ont pas d’extension.",
+    "templatePath": "Écrivez un chemin à partir du dossier de téléchargement.",
+    "diskFree": "Il ne reste que {size} Go sur le disque des téléchargements.",
+    "fetchShort": "Le téléchargement s’est arrêté trop tôt ({done} octets sur {size})",
+    "ffmpegPackage": "Pas de ffmpeg tout prêt pour ce système : installez-le avec votre gestionnaire de paquets.",
+    "ffmpegBrew": "Installez-le avec Homebrew : brew install ffmpeg",
+    "ffmpegMove": "Windows a empêché MellowDLP de mettre ffmpeg en place (une analyse antivirus ?). Réessayez INSTALLER FFMPEG dans une minute.",
+    "ffmpegParts": "Il manque {names} dans cette version de ffmpeg",
+    "ffmpegWontRun": "Le ffmpeg téléchargé ne démarre pas (code {code})",
+    "ffmpegNoBuild": "Aucune version de ffmpeg trouvée pour ce système.",
+    "ffmpegBadSum": "Le ffmpeg téléchargé ne correspond pas à son empreinte publiée.",
+    "ffmpegRunning": "ffmpeg est déjà en cours d’installation.",
+    "ffmpegFailed": "L’installation de ffmpeg a échoué : {reason}",
+    "moveGone": "Ce dossier n’existe plus.",
+    "moveNoTarget": "Le dossier de destination n’existe pas.",
+    "moveInside": "Un dossier ne peut pas être déplacé dans lui-même.",
+    "moveTaken": "Il y a déjà un « {name} » là-bas.",
+    "moveCopy": "Impossible de le copier sur l’autre disque ({reason}). Rien n’a été déplacé.",
+    "moveFailed": "Impossible de le déplacer ({reason}). Un de ses fichiers est-il ouvert dans un autre programme ?",
+    "folderMoving": "Ce dossier est en cours de déplacement. Relancez une fois que c’est fini.",
+    "folderBusy": "Un téléchargement vers ce dossier attend ou tourne. Déplacez-le une fois que c’est fini.",
+    "retagBusy": "Un téléchargement vers ce dossier attend ou tourne. Retaguez-le une fois que c’est fini.",
+    "lyricsQuiet": "LRCLIB n’a pas répondu ; nouvel essai plus tard",
+    "lyricsHttp": "LRCLIB a répondu {code}",
+    "lyricsUnsaved": "Les paroles n’ont pas pu être enregistrées : {reason}",
+    "playlistEmpty": "Il n’y a encore rien à lire dans ce dossier",
+    "playlistUnwritten": "La playlist n’a pas pu être écrite : {reason}",
+    "retagUnread": "La playlist liée n’a pas pu être lue : rien n’a été changé. Vérifiez la connexion (et les cookies pour une playlist privée), puis réessayez.",
+    "cannotRead": "Impossible de lire {path} : {reason}",
+    "ytdlpNoSum": "Cette version de yt-dlp ne donne pas d’empreinte pour son fichier",
+    "ytdlpBadSum": "Le yt-dlp téléchargé ne correspond pas à son empreinte publiée",
+    "ytdlpNotApp": "Le fichier téléchargé n’est pas yt-dlp",
+    "ytdlpReady": "yt-dlp {version} est téléchargé. Redémarrez MellowDLP pour vous en servir.",
+    "ytdlpLatest": "yt-dlp est déjà à jour ({version}).",
+    "ytdlpRunning": "yt-dlp est déjà en cours de mise à jour.",
+    "crashed": "Erreur inattendue ({kind}) : {reason}",
+    "badPath": "Ce chemin n’est pas utilisable",
+    "invalidPath": "Chemin invalide",
+    "fileGone": "Fichier introuvable",
+    "onlyTxt": "Seuls les fichiers .txt conviennent",
+    "noLog": "Pas encore de journal",
+    "stopped": "Analyse arrêtée",
+    "noUrl": "Aucun lien",
+    "nothingToSearch": "Rien à chercher",
+    "jobGone": "Tâche introuvable",
+    "jobForgotten": "Cette tâche n’est plus dans l’historique de la file",
+    "jobFinished": "Ce téléchargement est déjà fini",
+    "jobStarted": "Cette tâche n’attend plus (déjà en cours, ou inconnue)",
+    "openOnly": "MellowDLP n’ouvre que des médias, des images et des sous-titres",
+    "playOnly": "Seuls des médias peuvent être lus",
+    "playGone": "Aucun de ces fichiers n’existe encore",
+    "playerFailed": "Impossible de lancer {player} : {reason}",
+    "notMedia": "Ce fichier ne se lit pas dans l’appli",
+    "noneLinked": "Aucune des playlists choisies n’est liée à ce dossier",
+    "noFolders": "Aucun dossier lié à synchroniser",
+    "noPlaylist": "Aucune playlist liée",
+    "noBudget": "Pas de budget fixé pour ce dossier",
+    "noLink": "Aucun lien de playlist",
+    "noKey": "Cette clé n’existe pas"
+  },
   "tactical": {
     "feed": {
       "kicker": "SECTION 01 // COMMANDE",

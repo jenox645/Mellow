@@ -7,6 +7,7 @@
 'use strict';
 
 import { t } from './i18n.js';
+import { serverText } from './server-text.js';
 import { BREAKAGE_RE, COMPLETED_ITEMS_KEEP, ENDED_JOBS_KEEP, FAILED_ITEMS_KEEP, SPEED_HISTORY_LEN } from './constants.js';
 
 export function initialDownloads() {
@@ -163,7 +164,7 @@ function missedEnding(state, id, job) {
     url: job.url, quiet: true };
   if (status === 'complete') return { ...base, title: (state.activeJobs[id] && state.activeJobs[id].title) || job.label };
   // No `title` on an error: that would read as an explained one (title + hint)
-  return status === 'error' ? { ...base, message: job.error || t('notify.failedNamed', { name: job.label || id }) } : base;
+  return status === 'error' ? { ...base, message: serverText(job.error) || t('notify.failedNamed', { name: job.label || id }) } : base;
 }
 
 export function resync(state, jobs, now = Date.now()) {

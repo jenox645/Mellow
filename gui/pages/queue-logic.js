@@ -8,6 +8,7 @@ import { QUEUE_POLL_MS } from '../lib/constants.js';
 import { everyWhileVisible } from '../lib/hooks.js';
 import { retryBody } from '../lib/downloads.js';
 import { t } from '../lib/i18n.js';
+import { eachInOurWords } from '../lib/server-text.js';
 import { jobName } from '../lib/util.js';
 
 export function useQueuePage(props) {
@@ -22,7 +23,7 @@ export function useQueuePage(props) {
   const [jobs, setJobs] = React.useState([]);
 
   const loadJobs = React.useCallback(() => {
-    API.get('/api/queue/status').then(d => setJobs(d.jobs || [])).catch(() => {});
+    API.get('/api/queue/status').then(d => setJobs(eachInOurWords(d.jobs))).catch(() => {});
   }, []);
 
   // The backend job queue (queued vault syncs, second URLs) — distinct from

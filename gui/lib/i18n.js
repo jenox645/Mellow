@@ -111,16 +111,16 @@ export function tp(key, vars) {
     .map(part => (/^\{\w+\}$/.test(part) && vars && part.slice(1, -1) in vars ? vars[part.slice(1, -1)] : part));
 }
 
-// Everything under `key` in the current language, a text it lacks in English: for a block whose parts the
+// Everything under `key` in the current language (or `lang`), a text it lacks in English: for a block whose parts the
 // caller doesn't name one by one (a GUIDE step's words, gui/lib/tours.js)
-export function words(key) {
+export function words(key, lang = current) {
   const fill = (english, own) => {
     if (english === null || typeof english !== 'object') return own === undefined ? english : own;
     const from = own && typeof own === 'object' ? own : {};
     if (Array.isArray(english)) return english.map((item, i) => fill(item, from[i]));
     return Object.fromEntries(Object.entries(english).map(([name, item]) => [name, fill(item, from[name])]));
   };
-  return fill(lookup(dictionaries[DEFAULT_LANGUAGE] || {}, key), lookup(dictionaries[current] || {}, key));
+  return fill(lookup(dictionaries[DEFAULT_LANGUAGE] || {}, key), lookup(dictionaries[lang] || {}, key));
 }
 
 // Every key of a dictionary ("queue.tabs.pending"), a plural counting as one key

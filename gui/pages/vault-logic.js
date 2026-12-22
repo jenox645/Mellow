@@ -15,6 +15,7 @@ import { useFitInWindow } from '../components/common.jsx';
 import { useMarquee } from '../components/marquee.jsx';
 import { clickSelect } from '../lib/selection.js';
 import { onLanguageChange, t } from '../lib/i18n.js';
+import { eachInOurWords, inOurWords } from '../lib/server-text.js';
 
 export const BYTES_PER_GB = 1024 ** 3;
 const NO_FILES = [];
@@ -275,7 +276,7 @@ export function useVaultPage(props) {
     setSyncReport(null);
     if (!selectedFolder) return;
     API.get('/api/vault/sync-report?path=' + encodeURIComponent(selectedFolder))
-      .then(d => setSyncReport(d.report))
+      .then(d => setSyncReport(d.report && { ...inOurWords(d.report), failed: eachInOurWords(d.report.failed) }))
       .catch(() => {});
   }, [selectedFolder, lastSynced, vaultFolders]);
 
