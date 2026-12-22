@@ -180,3 +180,25 @@ def test_a_themes_section_index_follows_the_language(browser, app_url, downloads
                 expect(index).to_contain_text(word)
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_an_update_on_offer_fits_the_smallest_window(page, language):
+    """MellowDLP's own row then has four buttons: they ran off the page (61 px in English, 96 in French)."""
+    from mellow import config
+    config.update_config(lambda c: c.update(ui_language=language))
+    page.evaluate("l => localStorage.setItem('mellow-language', l)", language)
+    page.set_viewport_size({"width": 1084, "height": 741})
+    _answers(page)
+    page.reload()
+    page.locator(".nav-item").last.click()
+    rows = page.locator("[data-tour=config-versions]")
+    rows.locator(".btn-secondary").last.click()
+    expect(page.locator(".content.active")).to_contain_text("9.9.9")
+    out = page.evaluate("""() => [...document.querySelectorAll('.content.active .settings-ctrl > *')].filter(e => e.offsetParent).filter(e => {
+        const panel = e.closest('.cfg-panel').getBoundingClientRect(), r = e.getBoundingClientRect();
+        return r.right > panel.right || r.left < panel.left; }).map(e => e.closest('.settings-row').textContent)""")
+    if SHOTS:
+        page.screenshot(path=f"{SHOTS}/narrow-{language}.png")
+    assert out == []
+    assert page.evaluate("() => { const c = document.querySelector('.content.active'); return c.scrollWidth <= c.clientWidth; }")

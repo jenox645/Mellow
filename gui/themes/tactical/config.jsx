@@ -62,25 +62,25 @@ export function TacticalConfigView(props) {
   return (
     <div className="content active">
       <div className="tx-page tc">
-        <PageHead num="06" kicker="SECTION 06 // SYSTEMS" title="SYSTEMS" jp="設定">
+        <PageHead num="06" kicker={t('tactical.config.kicker')} title={t('tactical.config.title')} jp="設定">
           <span className="tx-micro">~/.MELLOW_DLP.JSON</span>
           <Reg />
-          <span className="tx-micro">{SECTIONS.length} SUBSYSTEMS</span>
+          <span className="tx-micro">{t('tactical.config.subsystems', { count: SECTIONS.length })}</span>
         </PageHead>
 
-        <div className="tc-status" role="group" aria-label="System status">
+        <div className="tc-status" role="group" aria-label={t('tactical.config.statusLabel')}>
           <Stat code="S1" label="MellowDLP" value={si.app_version ? 'v' + si.app_version : '—'} tone="ok" />
           <Stat code="S2" label="yt-dlp" value={si.ytdlp_version || '—'} tone={si.ytdlp_version ? 'ok' : 'bad'} />
-          <Stat code="S3" label="FFmpeg" value={si.ffmpeg ? 'FOUND' : 'MISSING'} tone={si.ffmpeg ? 'ok' : 'bad'} />
-          <Stat code="S4" label="JS runtime" value={js ? (js.name + ' ' + (js.version || '')).trim().toUpperCase() : 'NONE'}
+          <Stat code="S3" label="FFmpeg" value={si.ffmpeg ? t('tactical.config.found') : t('tactical.config.missing')} tone={si.ffmpeg ? 'ok' : 'bad'} />
+          <Stat code="S4" label={t('tactical.config.jsRuntime')} value={js ? (js.name + ' ' + (js.version || '')).trim().toUpperCase() : t('tactical.config.none')}
             tone={js && js.supported !== false ? 'ok' : 'warn'} />
-          <Stat code="S5" label="Database" value={si.db_size_bytes != null ? fmtBytes(si.db_size_bytes) : '—'} tone="ok" />
-          <Stat code="S6" label="Disk free" value={si.disk_free_bytes != null ? fmtBytes(si.disk_free_bytes) : '—'} tone={si.disk_low ? 'warn' : 'ok'} />
+          <Stat code="S5" label={t('tactical.config.database')} value={si.db_size_bytes != null ? fmtBytes(si.db_size_bytes) : '—'} tone="ok" />
+          <Stat code="S6" label={t('tactical.config.diskFree')} value={si.disk_free_bytes != null ? fmtBytes(si.disk_free_bytes) : '—'} tone={si.disk_low ? 'warn' : 'ok'} />
         </div>
 
         <div className="tc-body">
-          <nav className="tc-index" aria-label="Sections">
-            <span className="tx-micro tc-index-cap">SUBSYSTEMS</span>
+          <nav className="tc-index" aria-label={t('tactical.config.sections')}>
+            <span className="tx-micro tc-index-cap">{t('tactical.config.sectionsCap')}</span>
             <ol>
               {SECTIONS.map(([id, label], i) => (
                 <li key={id}>
@@ -94,9 +94,9 @@ export function TacticalConfigView(props) {
               ))}
             </ol>
             <div className="tc-commit" data-tour="config-save">
-              <span className="tx-micro">KEPT WHEN YOU COMMIT · THEMES APPLY AT ONCE</span>
-              <button type="button" className="tx-btn go" onClick={handleSave}>Commit config →</button>
-              <button type="button" className="tx-btn" onClick={handleReset}>Reset defaults</button>
+              <span className="tx-micro">{t('tactical.config.kept')}</span>
+              <button type="button" className="tx-btn go" onClick={handleSave}>{t('tactical.config.commit')}</button>
+              <button type="button" className="tx-btn" onClick={handleReset}>{t('tactical.config.reset')}</button>
             </div>
           </nav>
 

@@ -19,13 +19,16 @@ import { PageHead } from './feed.jsx';
 const CARD_MIN = { sm: '130px', md: '175px', lg: '240px' };
 const pad2 = n => String(n).padStart(2, '0');
 
+// How long ago, as the lamps and readouts write it: "3H", without its "ago"
+const ago = when => timeAgo(when).replace(/ ago$|^il y a /i, '').toUpperCase();
+
 function lampOf(folder) {
-  if (folder.missing) return ['err', 'NOT FOUND'];
-  if (folder.sync_failures > 0) return ['err', folder.sync_failures > 1 ? folder.sync_failures + ' FAILED' : 'FAILED'];
-  if (folder.last_synced) return ['ok', 'SYNCED ' + timeAgo(folder.last_synced).toUpperCase().replace(' AGO', '')];
-  if (folder.playlist_count > 0 || folder.library_id) return ['link', 'LINKED'];
-  if (folder.watched) return ['', 'WATCHED'];
-  return ['', 'LOCAL'];
+  if (folder.missing) return ['err', t('tactical.vault.lampMissing')];
+  if (folder.sync_failures > 0) return ['err', folder.sync_failures > 1 ? t('tactical.vault.lampFailures', { count: folder.sync_failures }) : t('tactical.vault.lampFailed')];
+  if (folder.last_synced) return ['ok', t('tactical.vault.lampSynced', { when: ago(folder.last_synced) })];
+  if (folder.playlist_count > 0 || folder.library_id) return ['link', t('tactical.vault.lampLinked')];
+  if (folder.watched) return ['', t('tactical.vault.lampWatched')];
+  return ['', t('tactical.vault.lampLocal')];
 }
 
 export function TacticalVaultView(v) {
@@ -44,18 +47,18 @@ export function TacticalVaultView(v) {
     <div className={'content active' + (dragOver ? ' drag-over' : '')}
       onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
       <div className="tx-page">
-        <PageHead num="03" kicker="SECTION 03 // MEDIA" title="STORAGE" jp="保管庫">
-          <button type="button" className="tx-btn go" data-tour="vault-add" onClick={onAddVault}>+ Add playlist</button>
+        <PageHead num="03" kicker={t('tactical.vault.kicker')} title={t('tactical.vault.title')} jp="保管庫">
+          <button type="button" className="tx-btn go" data-tour="vault-add" onClick={onAddVault}>{t('tactical.vault.addPlaylist')}</button>
         </PageHead>
 
         <div className={'tv' + (dragOver ? ' drag-over' : '')}>
           {/* A — the index of bays */}
           <div className="tx-block tv-index">
             <div className="tv-index-head">
-              <Caption num="A" title="Index" jp="索引"><span className="tx-micro">{pad2(vaultFolders.length)} BAYS</span></Caption>
+              <Caption num="A" title={t('tactical.vault.index')} jp="索引"><span className="tx-micro">{t('tactical.vault.bays', { count: pad2(vaultFolders.length) })}</span></Caption>
               <div className="tv-total">
                 <span className="tv-total-num">{totNum}<small>{totUnit}</small></span>
-                <span className="tx-micro">ACROSS {files.toLocaleString()} FILES</span>
+                <span className="tx-micro">{t('tactical.vault.across', { count: files.toLocaleString() })}</span>
               </div>
               <div className="tv-share" aria-hidden="true">
                 {vaultFolders.map((f, i) => (
@@ -64,19 +67,19 @@ export function TacticalVaultView(v) {
                 ))}
               </div>
               <div className="tx-menu">
-                <button type="button" onClick={refreshAll} title="Read every folder again">Refresh</button>
+                <button type="button" onClick={refreshAll} title={t('tactical.vault.refreshHint')}>{t('tactical.vault.refresh')}</button>
                 <button type="button" data-tour="vault-sync-all" onClick={syncAll} disabled={isDownloading}
-                  title="Sync every folder linked to a playlist">↻ Sync all</button>
-                <button type="button" data-tour="vault-dupes" onClick={() => setDupModal(true)} title="Find duplicate files across folders">Dupes</button>
-                <button type="button" data-tour="vault-watch" onClick={handleWatchFolder} title="Watch a folder of your own: it shows here like the others">+ Watch</button>
+                  title={t('tactical.vault.syncAllHint')}>{t('tactical.vault.syncAll')}</button>
+                <button type="button" data-tour="vault-dupes" onClick={() => setDupModal(true)} title={t('tactical.vault.dupesHint')}>{t('tactical.vault.dupes')}</button>
+                <button type="button" data-tour="vault-watch" onClick={handleWatchFolder} title={t('tactical.vault.watchHint')}>{t('tactical.vault.watch')}</button>
               </div>
             </div>
 
             {vaultFolders.length === 0 ? (
               <div className="tv-empty" data-tour="vault-folders">
-                <div className="tf-sleep" role="img" aria-label="Mellow, asleep: the vault is empty" />
-                <span>VAULT EMPTY</span>
-                <button type="button" className="tx-btn" onClick={onAddVault}>Add a playlist or watch a folder</button>
+                <div className="tf-sleep" role="img" aria-label={t('tactical.vault.asleepEmpty')} />
+                <span>{t('tactical.vault.empty')}</span>
+                <button type="button" className="tx-btn" onClick={onAddVault}>{t('tactical.vault.emptyAdd')}</button>
               </div>
             ) : (
               <div className="tv-bays" data-tour="vault-folders" role="list">
@@ -91,23 +94,23 @@ export function TacticalVaultView(v) {
                       <LabelBlock value={pad2(i + 1)} />
                       <div className="tv-bay-name">{folder.name}</div>
                       <div className="tv-bay-meta">
-                        <span>{folder.item_count || 0} MEDIA · {fmtBytes(folder.size_bytes)}{budgets[folder.path] ? ' / ' + fmtBytes(budgets[folder.path]) : ''}</span>
+                        <span>{t('tactical.vault.media', { count: folder.item_count || 0, size: fmtBytes(folder.size_bytes) })}{budgets[folder.path] ? ' / ' + fmtBytes(budgets[folder.path]) : ''}</span>
                         <SegBar value={(folder.size_bytes || 0) / largest} segments={12} className={on ? 'hot' : over ? 'err' : ''} />
                       </div>
                       <div className="tv-bay-side">
                         <span className={'tv-lamp ' + lamp}
                           title={folder.missing ? MISSING_HINT
-                            : folder.sync_failures > 0 && folder.sync_retry_in > 0 ? 'Retry in ' + fmtWait(folder.sync_retry_in) : undefined}>
-                          <i aria-hidden="true" />{over ? 'OVER BUDGET' : lampText}
+                            : folder.sync_failures > 0 && folder.sync_retry_in > 0 ? t('tactical.vault.retryIn', { wait: fmtWait(folder.sync_retry_in) }) : undefined}>
+                          <i aria-hidden="true" />{over ? t('tactical.vault.overBudget') : lampText}
                         </span>
                         <span className="tv-bay-tools">
                           {(folder.playlist_count > 0 || folder.library_id) && (
-                            <button type="button" title="Sync" aria-label={'Sync ' + folder.name}
+                            <button type="button" title={t('tactical.vault.sync')} aria-label={t('tactical.vault.syncOf', { name: folder.name })}
                               onClick={e => { e.stopPropagation(); setSyncModal(folder); }}>↻</button>
                           )}
                           {!open && (
-                            <button type="button" data-tour={i === 0 ? 'vault-card-menu' : undefined} title="Folder menu"
-                              aria-label={'Menu for ' + folder.name}
+                            <button type="button" data-tour={i === 0 ? 'vault-card-menu' : undefined} title={t('tactical.vault.menu')}
+                              aria-label={t('tactical.vault.menuOf', { name: folder.name })}
                               onClick={e => {
                                 e.stopPropagation();
                                 if (cardMenuData && cardMenuData.folder.path === folder.path) { setCardMenuData(null); return; }
@@ -151,13 +154,13 @@ function Allocation({ folders, total, onOpen }) {
   return (
     <div className="tx-block tv-overview tx-bracketed">
       <Brackets />
-      <div style={{ gridColumn: '1 / -1' }}><Caption num="B" title="Allocation" jp="配分" /></div>
+      <div style={{ gridColumn: '1 / -1' }}><Caption num="B" title={t('tactical.vault.allocation')} jp="配分" /></div>
       <div className="tv-legend" style={{ gridColumn: '1 / -1' }}>
-        {rows.length === 0 && <div className="tv-hint"><Reg />NOTHING STORED YET</div>}
+        {rows.length === 0 && <div className="tv-hint"><Reg />{t('tactical.vault.nothingStored')}</div>}
         {rows.map(({ f, n }) => {
           const share = (f.size_bytes || 0) / Math.max(total, 1);
           return (
-            <div key={f.path} className="tv-legend-row" onClick={() => onOpen(f.path)} title={'Open ' + f.name}>
+            <div key={f.path} className="tv-legend-row" onClick={() => onOpen(f.path)} title={t('tactical.vault.openFolder', { name: f.name })}>
               <span>{pad2(n)}</span>
               <span className="nm">{f.name}</span>
               <span className="r">{fmtBytes(f.size_bytes)}</span>
@@ -167,7 +170,7 @@ function Allocation({ folders, total, onOpen }) {
           );
         })}
       </div>
-      <div className="tv-hint" style={{ gridColumn: '1 / -1' }}><Node kind="triangle" />SELECT A BAY TO OPEN ITS RECORD</div>
+      <div className="tv-hint" style={{ gridColumn: '1 / -1' }}><Node kind="triangle" />{t('tactical.vault.selectBay')}</div>
     </div>
   );
 }
@@ -196,7 +199,7 @@ function FolderRecord({ v }) {
     return (rand && !picked ? ' rand-selected' : '') + (picked ? ' file-selected' : '');
   };
   const menu = (file) => (
-    <div className="lib-menu" title="File menu" onClick={(e) => {
+    <div className="lib-menu" title={t('tactical.vault.fileMenu')} onClick={(e) => {
       e.stopPropagation();
       const rect = e.currentTarget.getBoundingClientRect();
       setCtxMenu({ file, x: rect.right, y: rect.bottom });
@@ -217,36 +220,36 @@ function FolderRecord({ v }) {
       <div className="tx-block tv-folder-head tx-bracketed">
         <Brackets />
         <div className="tv-crumb" data-tour="vault-back">
-          <button type="button" onClick={() => setSelectedFolder(null)}>◂ INDEX</button>
+          <button type="button" onClick={() => setSelectedFolder(null)}>{t('tactical.vault.back')}</button>
           <span title={selectedFolder}>{selectedFolder}</span>
-          {libEntry && <span className="tx-micro" style={{ marginLeft: 'auto', flexShrink: 0 }}>PLAYLIST · {libEntry.name}</span>}
+          {libEntry && <span className="tx-micro" style={{ marginLeft: 'auto', flexShrink: 0 }}>{t('tactical.vault.playlist', { name: libEntry.name })}</span>}
         </div>
         <div className="tv-fname">
-          <LabelBlock value={pad2(bay)} caption="BAY" />
+          <LabelBlock value={pad2(bay)} caption={t('tactical.vault.bay')} />
           <h2 title={folderName}>{folderName}</h2>
         </div>
         <div className="tv-readouts">
-          <LabelBlock className="dark" value={files.length} caption="MEDIA" />
-          <LabelBlock className="dark" value={size[0]} caption={size[1] || 'SIZE'} />
-          <LabelBlock className="dark" value={lastSynced ? timeAgo(lastSynced).replace(' ago', '').toUpperCase() : '—'}
-            caption={lastSynced ? 'LAST SYNC' : (libEntry || canSync) ? 'NEVER SYNCED' : 'NOT LINKED'} />
-          {failed > 0 && <Hatch>{failed} FAILED LAST SYNC</Hatch>}
+          <LabelBlock className="dark" value={files.length} caption={t('tactical.vault.mediaCaption')} />
+          <LabelBlock className="dark" value={size[0]} caption={size[1] || t('tactical.vault.size')} />
+          <LabelBlock className="dark" value={lastSynced ? ago(lastSynced) : '—'}
+            caption={lastSynced ? t('tactical.vault.lastSync') : (libEntry || canSync) ? t('tactical.vault.neverSynced') : t('tactical.vault.notLinked')} />
+          {failed > 0 && <Hatch>{t('tactical.vault.failedLast', { count: failed })}</Hatch>}
         </div>
         {report && <div className="tv-report" data-tour="vault-report"><SyncReport report={report} onRetry={retrySyncItem} /></div>}
         <div className="tv-actions">
           {canSync && (
             <button type="button" className="tx-btn amber" data-tour="vault-sync" onClick={handleSync} disabled={!!syncingId}>
-              {syncingId ? 'Syncing…' : '↻ Sync now'}
+              {syncingId ? t('tactical.vault.syncing') : t('tactical.vault.syncNow')}
             </button>
           )}
           <div className="tx-menu">
             {canSync && selectedFolderMeta && (
-              <button type="button" data-tour="vault-sync-options" title="Sync options / selective playlist sync"
-                onClick={() => setSyncModal(selectedFolderMeta)}>Sync options</button>
+              <button type="button" data-tour="vault-sync-options" title={t('vault.folder.syncOptionsHint')}
+                onClick={() => setSyncModal(selectedFolderMeta)}>{t('tactical.vault.syncOptions')}</button>
             )}
             {taggableCount > 0 && (
               <button type="button" data-tour="vault-retag" onClick={() => setRetagOpen(true)}
-                title="Album, track numbers and artists for the songs in this folder">♪ Re-tag</button>
+                title={t('vault.folder.retagHint')}>{t('tactical.vault.retag')}</button>
             )}
             {(songsWithoutLyrics > 0 || lyricsRun) && (
               <button type="button" data-tour="vault-lyrics" onClick={handleLyrics}
@@ -254,16 +257,16 @@ function FolderRecord({ v }) {
                 {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
               </button>
             )}
-            <button type="button" onClick={() => loadFolder(selectedFolder)}>Refresh</button>
-            <button type="button" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>Open in explorer</button>
-            <button type="button" data-tour="vault-move" title="Move this folder somewhere else; its playlists, sync settings and history follow"
-              onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>⇄ Move</button>
+            <button type="button" onClick={() => loadFolder(selectedFolder)}>{t('tactical.vault.refresh')}</button>
+            <button type="button" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>{t('tactical.vault.openExplorer')}</button>
+            <button type="button" data-tour="vault-move" title={t('vault.folder.moveHint')}
+              onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>{t('tactical.vault.move')}</button>
           </div>
-          <div className="tx-segsel" data-tour="vault-view" role="radiogroup" aria-label="How files are shown">
+          <div className="tx-segsel" data-tour="vault-view" role="radiogroup" aria-label={t('tactical.vault.shownAs')}>
             {['list', 'sm', 'md', 'lg'].map(s => (
               <button key={s} type="button" role="radio" aria-checked={vaultScale === s} className={vaultScale === s ? 'on' : ''}
-                title={s === 'list' ? 'One line per file: name, type, size, date' : 'Covers, ' + { sm: 'small', md: 'medium', lg: 'large' }[s]}
-                onClick={() => setScale(s)}>{s === 'list' ? '☰ LIST' : s.toUpperCase()}</button>
+                title={s === 'list' ? t('tactical.vault.listHint') : t('tactical.vault.covers', { size: t('vault.scale.' + { sm: 'small', md: 'medium', lg: 'large' }[s]) })}
+                onClick={() => setScale(s)}>{s === 'list' ? t('vault.scale.list') : s.toUpperCase()}</button>
             ))}
           </div>
         </div>
@@ -275,68 +278,68 @@ function FolderRecord({ v }) {
             <>
               <div className="tv-tools" data-tour="vault-tools">
                 <label className="tv-search">
-                  <span className="tx-micro">FIND</span>
-                  <input placeholder="title, in this folder — ライブラリを検索" value={vaultSearch} onChange={e => setVaultSearch(e.target.value)} />
+                  <span className="tx-micro">{t('tactical.vault.find')}</span>
+                  <input placeholder={t('tactical.vault.findHint')} value={vaultSearch} onChange={e => setVaultSearch(e.target.value)} />
                 </label>
-                <select className="tv-sort" value={vaultSort} onChange={e => setVaultSort(e.target.value)} aria-label="Sort by">
-                  <option value="name">SORT · NAME</option>
-                  <option value="size">SORT · SIZE</option>
-                  <option value="date">SORT · DATE</option>
+                <select className="tv-sort" value={vaultSort} onChange={e => setVaultSort(e.target.value)} aria-label={t('tactical.vault.sortBy')}>
+                  <option value="name">{t('tactical.vault.sortName')}</option>
+                  <option value="size">{t('tactical.vault.sortSize')}</option>
+                  <option value="date">{t('tactical.vault.sortDate')}</option>
                 </select>
                 <span className="tv-randgrp" data-tour="vault-random">
-                  <span className="tx-micro">RANDOM</span>
+                  <span className="tx-micro">{t('tactical.vault.random')}</span>
                   <span className="tv-rand">
-                    <button type="button" aria-label="One fewer" onClick={() => setRandomizerCount(c => Math.max(1, (Number(c) || 1) - 1))}>−</button>
-                    <input type="number" inputMode="numeric" min={1} max={Math.max(1, files.length)} aria-label="How many files to pick"
+                    <button type="button" aria-label={t('tactical.vault.fewer')} onClick={() => setRandomizerCount(c => Math.max(1, (Number(c) || 1) - 1))}>−</button>
+                    <input type="number" inputMode="numeric" min={1} max={Math.max(1, files.length)} aria-label={t('tactical.vault.howMany')}
                       value={randomizerCount} onFocus={e => e.target.select()}
                       onChange={e => setRandomizerCount(e.target.value === '' ? ''
                         : Math.max(1, Math.min(Math.max(1, files.length), parseInt(e.target.value, 10) || 1)))}
                       onBlur={() => setRandomizerCount(c => Number(c) || 1)}
                       onKeyDown={e => { if (e.key === 'Enter') handleRandomize(); }} />
-                    <button type="button" aria-label="One more" onClick={() => setRandomizerCount(c => Math.min(files.length || 99, (Number(c) || 0) + 1))}>+</button>
+                    <button type="button" aria-label={t('tactical.vault.oneMore')} onClick={() => setRandomizerCount(c => Math.min(files.length || 99, (Number(c) || 0) + 1))}>+</button>
                   </span>
-                  <button type="button" className="tx-btn" onClick={handleRandomize}>Pick</button>
+                  <button type="button" className="tx-btn" onClick={handleRandomize}>{t('tactical.vault.pick')}</button>
                 </span>
                 <button type="button" className="tx-btn go" data-tour="vault-play-all" onClick={handlePlayAll}
-                  disabled={!shownFiles.length} title="Play every file shown here, in this order">▶ Play all {shownFiles.length}</button>
+                  disabled={!shownFiles.length} title={t('vault.folder.playAllHint')}>{t('tactical.vault.playAll', { count: shownFiles.length })}</button>
                 <button type="button" className="tx-btn" data-tour="vault-playlist" onClick={handleSavePlaylist}
                   title={t('vault.folder.savePlaylistHint')}>{t('vault.folder.savePlaylist')}</button>
                 <button type="button" className={'tx-btn' + (selectionMode ? ' on' : '')} data-tour="vault-select"
                   onClick={() => { setSelectionMode(s => !s); setSelectedFiles(new Set()); }}>
-                  {selectionMode ? 'Exit select' : 'Select'}
+                  {selectionMode ? t('tactical.vault.exitSelect') : t('tactical.vault.select')}
                 </button>
               </div>
               <div className="tv-sel">
                 {randomizedFiles ? (
                   <>
-                    <b>{picks} PICKED</b>
-                    <button type="button" className="tx-btn go" onClick={handlePlayRandom}>▶ Play {picks}</button>
-                    <button type="button" className="tx-btn" onClick={() => { setRandomizedFiles(null); setSelectedFiles(new Set()); setSelectionMode(false); }}>✕ Clear</button>
+                    <b>{t('tactical.vault.picked', { count: picks })}</b>
+                    <button type="button" className="tx-btn go" onClick={handlePlayRandom}>{t('tactical.vault.play', { count: picks })}</button>
+                    <button type="button" className="tx-btn" onClick={() => { setRandomizedFiles(null); setSelectedFiles(new Set()); setSelectionMode(false); }}>{t('tactical.vault.clear')}</button>
                   </>
                 ) : selectedFiles.size > 0 ? (
                   <>
-                    <b>{selectedFiles.size} SELECTED</b>
+                    <b>{t('tactical.vault.selected', { count: selectedFiles.size })}</b>
                     <div className="tx-menu">
-                      <button type="button" onClick={() => setSelectedFiles(new Set(shownFiles.map(f => f.path)))}>All</button>
-                      <button type="button" onClick={() => setSelectedFiles(new Set())}>None</button>
+                      <button type="button" onClick={() => setSelectedFiles(new Set(shownFiles.map(f => f.path)))}>{t('tactical.vault.all')}</button>
+                      <button type="button" onClick={() => setSelectedFiles(new Set())}>{t('tactical.vault.none')}</button>
                     </div>
-                    <button type="button" className="tx-btn go" onClick={handlePlaySelected}>▶ Play {selectedFiles.size}</button>
-                    <button type="button" className="tx-btn danger" onClick={() => setDeleteManyConfirm(true)}>Delete {selectedFiles.size}</button>
+                    <button type="button" className="tx-btn go" onClick={handlePlaySelected}>{t('tactical.vault.play', { count: selectedFiles.size })}</button>
+                    <button type="button" className="tx-btn danger" onClick={() => setDeleteManyConfirm(true)}>{t('tactical.vault.delete', { count: selectedFiles.size })}</button>
                   </>
                 ) : (
-                  <span>{shownFiles.length} OF {files.length} SHOWN · drag over files · Ctrl+click · Shift+click a range</span>
+                  <span>{t('tactical.vault.shown', { shown: shownFiles.length, count: files.length })}</span>
                 )}
               </div>
             </>
           )}
 
           {loading ? (
-            <div className="tv-empty"><Reg size={13} />READING THE FOLDER…</div>
+            <div className="tv-empty"><Reg size={13} />{t('tactical.vault.reading')}</div>
           ) : files.length === 0 ? (
             <div className="tv-empty">
-              <div className="tf-sleep" role="img" aria-label="Mellow, asleep: no media in this folder" />
-              <span>NO MEDIA HERE</span>
-              <span style={{ color: 'var(--t4)' }}>DOWNLOAD SOMETHING TO THIS FOLDER</span>
+              <div className="tf-sleep" role="img" aria-label={t('tactical.vault.asleepFolder')} />
+              <span>{t('tactical.vault.noMedia')}</span>
+              <span style={{ color: 'var(--t4)' }}>{t('tactical.vault.noMediaSub')}</span>
             </div>
           ) : (
             <div className="tv-files vault-files" data-tour="vault-files">

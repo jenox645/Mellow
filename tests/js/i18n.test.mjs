@@ -104,9 +104,14 @@ test('a change of language reaches every listener, and t follows it', () => {
 // Pages whose words are all in the dictionaries: no English left in their markup
 const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx', 'gui/pages/signal.jsx',
   'gui/pages/vault.jsx', 'gui/components/vault-modals.jsx', 'gui/pages/analytics.jsx',
-  'gui/pages/config.jsx', 'gui/components/desktop-app.jsx', 'gui/components/api-access.jsx'];
+  'gui/pages/config.jsx', 'gui/components/desktop-app.jsx', 'gui/components/api-access.jsx',
+  ...['feed', 'queue', 'vault', 'analytics', 'signal', 'config', 'chrome', 'victory', 'splash'].map(name => `gui/themes/tactical/${name}.jsx`)];
 // What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
 const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
+
+// Names and codes that are the same in every language
+const CODE = new Set(['CTRL+ENTER', '/API/V1', 'NULL', '~/.MELLOW_DLP.JSON', 'OP-END', 'DLP', 'MELLOW', 'TLM', 'ADMIN',
+  'DLP-01', 'LOCK', 'SYS//BOOT', 'MELLOWDLP', 'OPS CONSOLE', 'MELLOWDLP // OPS CONSOLE', 'VID', 'AUD', 'G', 'T+', 'S', '0.0 — 3.0 S']);
 
 function englishIn(source) {
   const found = [];
@@ -117,11 +122,11 @@ function englishIn(source) {
     if (/===|&&|\|\||\) :|\? \(|\breturn \(/.test(m[1])) continue;
     // nor is a ternary's next branch, between two elements (`</span>\n  : sysInfo.ffmpeg\n  ? <span>`)
     if (/^\s*:[^]*\?\s*$/.test(m[1])) continue;
-    if (/[A-Za-z]/.test(m[1]) && !ALLOWED.test(m[1])) found.push(m[1].trim());
+    if (/[A-Za-z]/.test(m[1]) && !ALLOWED.test(m[1]) && !CODE.has(m[1].trim())) found.push(m[1].trim());
   }
   // Words in attributes a reader sees
   for (const m of source.matchAll(/\b(title|aria-label|placeholder|alt)="([^"]*)"/g)) {
-    if (/[A-Za-z]/.test(m[2])) found.push(`${m[1]}="${m[2]}"`);
+    if (/[A-Za-z]/.test(m[2]) && !m[2].startsWith('https://')) found.push(`${m[1]}="${m[2]}"`);
   }
   return found;
 }

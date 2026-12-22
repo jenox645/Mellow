@@ -533,6 +533,7 @@
     .schema-block{background:var(--bg);border:1px solid var(--border);padding:14px 16px;font-family:var(--font-mono);font-size:11px;color:var(--t2);line-height:1.7;overflow-x:auto;margin-top:16px;white-space:pre}
     /* CONFIG */
     .cfg-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .cfg-layout>*{min-width:0}
     .cfg-panel{background:var(--bg1);border:1px solid var(--border);margin-bottom:16px;border-radius:var(--radius-panel);clip-path:var(--panel-clip)}
     .cfg-ph{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
     .cfg-body{padding:14px 16px}
@@ -544,7 +545,8 @@
        this bold; it reads at a glance */
     .settings-label .sl-sub,.psub,.lib-meta,.lib-fmt,.lib-row-fmt,.lib-row-size,.lib-row-date,.vault-sel-hint{font-weight:700}
     .settings-label .sl-sub{font-family:var(--font-mono);font-size:10.5px;color:var(--t3)}
-    .settings-ctrl{flex-shrink:0}
+    /* A row with more buttons than fit (an update on offer) puts them on two lines beside its name */
+    .settings-ctrl{flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;max-width:72%}
     .sel{background:var(--surface-input-2);border:1px solid var(--border);color:var(--t1);padding:7px 10px;font-family:var(--font-mono);font-size:10.5px;outline:none;cursor:pointer;min-width:130px}
     .sel:focus{border-color:var(--accent)}
     /* ENGINE: WEBKITGTK. It draws what the page leaves to the system (a select's box, checkboxes, number and

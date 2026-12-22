@@ -6,6 +6,7 @@
 'use strict';
 
 import { fmtAmount, fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
+import { t, tp } from '../../lib/i18n.js';
 import { togglesFor } from '../../lib/formats.js';
 import { syncName } from '../../lib/downloads.js';
 import {
@@ -72,15 +73,15 @@ export function TacticalFeedView({
   const pending = playlistItems ? playlistItems.length : 0;
   const done = completedItems ? completedItems.length : 0;
   const hasRoster = pending > 0 || done > 0 || !!syncPlan || !!syncJobLabel || fetchingItems;
-  const enterDoes = !url.trim() ? 'PASTE' : !info && !analyzing ? (isLinkLike(url) ? 'ANALYZE' : 'SEARCH') : 'DOWNLOAD';
+  const enterDoes = !url.trim() ? t('tactical.feed.enterPaste') : !info && !analyzing ? (isLinkLike(url) ? t('tactical.feed.enterAnalyze') : t('tactical.feed.enterSearch')) : t('tactical.feed.enterDownload');
 
   return (
     <div className="content active">
       <div className="tx-page">
-        <PageHead num="01" kicker="SECTION 01 // COMMAND" title="INTAKE" jp="取り込み">
-          <span className="tx-micro">RECORDS {(stats.total_downloads || 0).toLocaleString()}</span>
+        <PageHead num="01" kicker={t('tactical.feed.kicker')} title={t('tactical.feed.title')} jp="取り込み">
+          <span className="tx-micro">{t('tactical.feed.records', { count: (stats.total_downloads || 0).toLocaleString() })}</span>
           <Reg />
-          <span className="tx-micro">QUEUE {pending}</span>
+          <span className="tx-micro">{t('tactical.feed.queueCount', { count: pending })}</span>
         </PageHead>
 
         <div className="tf">
@@ -88,54 +89,54 @@ export function TacticalFeedView({
             {/* A — the target: one command line */}
             <div className="tx-block tf-target tx-bracketed">
               <Brackets />
-              <Caption num="A" title="Target" jp="対象">
+              <Caption num="A" title={t('tactical.feed.target')} jp="対象">
                 <div className="tx-menu">
-                  <button type="button" data-tour="feed-paste" onClick={handlePaste}>Paste</button>
-                  <button type="button" data-tour="feed-import" onClick={handleImportFile} title="Import URLs from a .txt file">Import .txt</button>
+                  <button type="button" data-tour="feed-paste" onClick={handlePaste}>{t('tactical.feed.paste')}</button>
+                  <button type="button" data-tour="feed-import" onClick={handleImportFile} title={t('tactical.feed.importHint')}>{t('tactical.feed.import')}</button>
                 </div>
               </Caption>
               <div className="tf-cmdline" data-tour="feed-url">
-                <span className="tf-prompt" aria-hidden="true">&gt;</span>
+                <span className="tf-prompt" aria-hidden="true">{'>'}</span>
                 <input className="tf-url" type="text" value={url} spellCheck={false}
-                  aria-label="Link or search words"
+                  aria-label={t('tactical.feed.urlLabel')}
                   onChange={e => setUrl(e.target.value)} onKeyDown={handleUrlKeyDown}
-                  placeholder="Paste a link (YouTube or any supported site) — or type words to search YouTube" />
+                  placeholder={t('feed.ingest.placeholder')} />
                 {!info ? (
                   <button type="button" className="tx-btn go" onClick={handleAnalyze} disabled={analyzing}>
                     {isLinkLike(url) || !url.trim()
-                      ? (analyzing ? 'Analyzing…' : 'Analyze →')
-                      : (analyzing ? 'Searching…' : 'Search →')}
+                      ? (analyzing ? t('tactical.feed.analyzing') : t('tactical.feed.analyze'))
+                      : (analyzing ? t('tactical.feed.searching') : t('tactical.feed.search'))}
                   </button>
                 ) : (
-                  <button type="button" className="tx-btn" onClick={handleAnalyze} disabled={analyzing || isDownloading} title="Re-analyze the link">
-                    ↺ Rescan
+                  <button type="button" className="tx-btn" onClick={handleAnalyze} disabled={analyzing || isDownloading} title={t('tactical.feed.rescanHint')}>
+                    {t('tactical.feed.rescan')}
                   </button>
                 )}
               </div>
               <div className="tf-hint">
                 <span className="tx-micro">↵ {enterDoes}</span>
-                <span className="tx-micro">WORDS SEARCH YOUTUBE</span>
-                {importedFileName && <span className="tx-micro hot">↑ {importedFileName} · {importedUrls ? importedUrls.length : 0} URLS</span>}
+                <span className="tx-micro">{t('tactical.feed.wordsSearch')}</span>
+                {importedFileName && <span className="tx-micro hot">↑ {importedFileName} · {t('tactical.feed.urls', { count: importedUrls ? importedUrls.length : 0 })}</span>}
                 {analyzeSlow && (
                   <>
-                    <span className="tx-micro warn">STILL ANALYZING — big playlists take a while. If it never finishes: Config → Network → Force IPv4</span>
-                    <button type="button" className="tx-btn" onClick={stopAnalyze}>Stop</button>
+                    <span className="tx-micro warn">{t('tactical.feed.slow')}</span>
+                    <button type="button" className="tx-btn" onClick={stopAnalyze}>{t('tactical.feed.stop')}</button>
                   </>
                 )}
               </div>
               <div className="tf-dest" data-tour="feed-save-to">
-                <span className="tx-micro">DEST</span>
+                <span className="tx-micro">{t('tactical.feed.dest')}</span>
                 <FolderInput value={downloadPath} onChange={setDownloadPath} recent={config.recent_output_dirs}
-                  placeholder={'Default — ' + (config.output_dir || 'set in Config') + ((config.recent_output_dirs || []).length ? '   (↑ recent folders)' : '')}
+                  placeholder={t('feed.saveTo.default', { folder: config.output_dir || t('feed.saveTo.unset') }) + ((config.recent_output_dirs || []).length ? t('feed.saveTo.recentHint') : '')}
                   onBrowse={browseDownloadPath} />
               </div>
             </div>
 
             {/* B — the loadout, always on the table */}
             <div className="tx-block tf-load" data-tour="feed-options">
-              <Caption num="B" title="Loadout" jp="装備" />
-              <div className="tf-modes" role="radiogroup" aria-label="What to download">
-                {[['video', 'VID', 'VIDEO'], ['audio', 'AUD', 'AUDIO ONLY']].map(([m, big, cap]) => (
+              <Caption num="B" title={t('tactical.feed.loadout')} jp="装備" />
+              <div className="tf-modes" role="radiogroup" aria-label={t('tactical.feed.whatToDownload')}>
+                {[['video', 'VID', t('tactical.feed.video')], ['audio', 'AUD', t('tactical.feed.audioOnly')]].map(([m, big, cap]) => (
                   <button key={m} type="button" role="radio" aria-checked={mode === m}
                     className={'tf-mode' + (mode === m ? ' on' : '')} onClick={() => setMode(m)}>
                     <b>{big}</b><span>{cap}</span>
@@ -145,12 +146,12 @@ export function TacticalFeedView({
               {mode === 'video' ? (
                 <>
                   <div className="tf-scale">
-                    <span className="tx-micro">QUALITY</span>
-                    <Ruler stops={QUALITY_STOPS} value={quality} onPick={setQuality} label="Quality" />
+                    <span className="tx-micro">{t('tactical.feed.quality')}</span>
+                    <Ruler stops={QUALITY_STOPS} value={quality} onPick={setQuality} label={t('tactical.feed.qualityLabel')} />
                   </div>
                   <div className="tf-pick">
-                    <span className="tx-micro">CONTAINER</span>
-                    <div className="tx-segsel" role="radiogroup" aria-label="Container">
+                    <span className="tx-micro">{t('tactical.feed.container')}</span>
+                    <div className="tx-segsel" role="radiogroup" aria-label={t('tactical.feed.containerLabel')}>
                       {CONTAINERS.map(c => (
                         <button key={c} type="button" role="radio" aria-checked={container === c}
                           className={container === c ? 'on' : ''} onClick={() => setContainer(c)}>{c}</button>
@@ -160,13 +161,13 @@ export function TacticalFeedView({
                 </>
               ) : (
                 <>
-                  <div className="tf-scale" title={lossless ? audioFmt.toUpperCase() + ' is lossless: bitrate does not apply' : 'Target bitrate of the converted file'}>
-                    <span className="tx-micro">BITRATE{lossless ? ' — LOSSLESS' : ''}</span>
-                    <Ruler stops={BITRATE_STOPS} value={audioQuality} onPick={setAudioQuality} disabled={lossless} label="Bitrate" />
+                  <div className="tf-scale" title={lossless ? t('feed.options.lossless', { format: audioFmt.toUpperCase() }) : t('feed.options.bitrateHint')}>
+                    <span className="tx-micro">{lossless ? t('tactical.feed.bitrateLossless') : t('tactical.feed.bitrate')}</span>
+                    <Ruler stops={BITRATE_STOPS} value={audioQuality} onPick={setAudioQuality} disabled={lossless} label={t('tactical.feed.bitrateLabel')} />
                   </div>
                   <div className="tf-pick">
-                    <span className="tx-micro">FORMAT</span>
-                    <div className="tx-segsel" role="radiogroup" aria-label="Audio format">
+                    <span className="tx-micro">{t('tactical.feed.format')}</span>
+                    <div className="tx-segsel" role="radiogroup" aria-label={t('tactical.feed.audioFormat')}>
                       {AUDIO_FORMATS.map(f => (
                         <button key={f} type="button" role="radio" aria-checked={audioFmt === f}
                           className={audioFmt === f ? 'on' : ''} onClick={() => setAudioFmt(f)}>{f}</button>
@@ -177,44 +178,43 @@ export function TacticalFeedView({
               )}
 
               <div className="tf-toggles" data-tour="feed-toggles">
-                {togglesFor(mode).map(t => {
-                  const on = !!toggles[t.key];
-                  const hint = t.key === 'embed_subs'
-                    ? 'Embedded in the video — languages: ' + (config.sub_langs || 'en')
-                      + (config.keep_sub_files ? ', also kept as .srt files' : '') + ' (Config → Download Defaults)'
-                    : t.hint;
+                {togglesFor(mode).map(o => {
+                  const on = !!toggles[o.key];
+                  const hint = o.key === 'embed_subs'
+                    ? t('feed.options.subsHint', { langs: config.sub_langs || 'en', kept: config.keep_sub_files ? t('feed.options.subsKept') : '' })
+                    : o.hint ? t('formats.hints.' + o.key) : undefined;
                   return (
-                    <button key={t.key} type="button" role="switch" aria-checked={on} title={hint}
-                      className={'tf-tog' + (on ? ' on' : '')} onClick={() => setToggle(t.key, !on)}>
-                      <i aria-hidden="true" />{t.label}
+                    <button key={o.key} type="button" role="switch" aria-checked={on} title={hint}
+                      className={'tf-tog' + (on ? ' on' : '')} onClick={() => setToggle(o.key, !on)}>
+                      <i aria-hidden="true" />{t('formats.toggles.' + o.key)}
                     </button>
                   );
                 })}
               </div>
 
               <div className="tf-more" data-tour="feed-presets">
-                <span className="tx-micro">PRESETS</span>
+                <span className="tx-micro">{t('tactical.feed.presets')}</span>
                 {(config.download_presets || []).map(p => (
                   <span key={p.name} className="tf-preset">
-                    <button type="button" title={'Apply "' + p.name + '"'} onClick={() => applyPreset(p)}>{p.name.toUpperCase()}</button>
-                    <button type="button" title="Delete preset" aria-label={'Delete preset ' + p.name} onClick={() => deletePreset(p.name)}>✕</button>
+                    <button type="button" title={t('feed.presets.apply', { name: p.name })} onClick={() => applyPreset(p)}>{p.name.toUpperCase()}</button>
+                    <button type="button" title={t('feed.presets.delete')} aria-label={t('tactical.feed.deletePresetOf', { name: p.name })} onClick={() => deletePreset(p.name)}>✕</button>
                   </span>
                 ))}
                 {savingPreset ? (
-                  <input className="tf-input" style={{ width: 150 }} autoFocus placeholder="Preset name…" value={presetName}
+                  <input className="tf-input" style={{ width: 150 }} autoFocus placeholder={t('feed.presets.namePlaceholder')} value={presetName}
                     onChange={e => setPresetName(e.target.value)} onBlur={cancelPreset}
                     onKeyDown={e => { if (e.key === 'Enter') savePreset(); if (e.key === 'Escape') cancelPreset(); }} />
                 ) : (
-                  <span className="tf-preset"><button type="button" title="Save the current options as a preset" onClick={() => setSavingPreset(true)}>+ SAVE CURRENT</button></span>
+                  <span className="tf-preset"><button type="button" title={t('tactical.feed.savePreset')} onClick={() => setSavingPreset(true)}>{t('feed.presets.save')}</button></span>
                 )}
                 <div className="tx-menu" style={{ marginLeft: 'auto' }}>
                   {videoChapters.length > 0 && (
                     <button type="button" className={chosenChapters.length ? 'hot' : ''} onClick={() => setChaptersOpen(o => !o)}>
-                      Chapters {videoChapters.length}{chosenChapters.length ? ' · ' + chosenChapters.length + ' chosen' : ''} {chaptersOpen ? '▾' : '▸'}
+                      {t('tactical.feed.chapters', { count: videoChapters.length })}{chosenChapters.length ? ' · ' + t('tactical.feed.chaptersChosen', { count: chosenChapters.length }) : ''} {chaptersOpen ? '▾' : '▸'}
                     </button>
                   )}
                   <button type="button" data-tour="feed-advanced-toggle" onClick={() => setAdvOpen(o => !o)}>
-                    Extended {advOpen ? '▾' : '▸'}
+                    {t('tactical.feed.extended')} {advOpen ? '▾' : '▸'}
                   </button>
                 </div>
               </div>
@@ -222,10 +222,10 @@ export function TacticalFeedView({
               {videoChapters.length > 0 && (
                 <div className={'tf-drawer' + (chaptersOpen ? ' open' : '')}>
                   <div className="tf-hint" style={{ marginTop: 0 }}>
-                    <span className="tx-micro">EACH CHOSEN CHAPTER IS SAVED AS ITS OWN FILE (CLIP START/END IS IGNORED)</span>
+                    <span className="tx-micro">{t('tactical.feed.chapterNote')}</span>
                     <div className="tx-menu" style={{ marginLeft: 'auto' }}>
-                      <button type="button" onClick={chooseAllChapters}>All</button>
-                      <button type="button" onClick={chooseNoChapters}>None</button>
+                      <button type="button" onClick={chooseAllChapters}>{t('tactical.feed.all')}</button>
+                      <button type="button" onClick={chooseNoChapters}>{t('tactical.feed.none')}</button>
                     </div>
                   </div>
                   <div className="tf-chapters">
@@ -241,12 +241,12 @@ export function TacticalFeedView({
               )}
               <div className={'tf-drawer' + (advOpen ? ' open' : '')} data-tour="feed-advanced">
                 <div className={'tf-adv' + (advOpen ? ' open' : '')} data-tour="feed-advanced-body">
-                  <label><span className="tx-micro">CLIP START (HH:MM:SS)</span>
+                  <label><span className="tx-micro">{t('feed.advanced.clipStart')}</span>
                     <input className="tf-input" value={startTime} onChange={e => setStartTime(e.target.value)} placeholder="00:01:30" /></label>
-                  <label><span className="tx-micro">CLIP END (HH:MM:SS)</span>
+                  <label><span className="tx-micro">{t('feed.advanced.clipEnd')}</span>
                     <input className="tf-input" value={endTime} onChange={e => setEndTime(e.target.value)} placeholder="00:03:00" /></label>
-                  <label><span className="tx-micro">CUSTOM FORMAT STRING</span>
-                    <input className="tf-input" value={customFmt} onChange={e => setCustomFmt(e.target.value)} placeholder="bv[height<=1080]+ba/best" /></label>
+                  <label><span className="tx-micro">{t('feed.advanced.customFormat')}</span>
+                    <input className="tf-input" value={customFmt} onChange={e => setCustomFmt(e.target.value)} placeholder={'bv[height<=1080]+ba/best'} /></label>
                 </div>
               </div>
             </div>
@@ -263,16 +263,16 @@ export function TacticalFeedView({
                   <span className="tf-fmt">{fmtLabel}</span>
                   {(info.duration || playlistTotalSecs > 0) && (
                     <LabelBlock className="dark sm" value={fmtDuration(info.duration || playlistTotalSecs)}
-                      caption={info.is_playlist ? (playlistItems ? playlistItems.length : info.playlist_count) + ' ITEMS' : 'LENGTH'} />
+                      caption={info.is_playlist ? t('tactical.feed.items', { count: playlistItems ? playlistItems.length : info.playlist_count }) : t('tactical.feed.length')} />
                   )}
                 </div>
 
                 <div className="tf-dbody">
                   {!info.is_playlist && info.file_name ? (
                     <div className="info-title info-title-edit" data-tour="feed-file-name"
-                      title={'Click to rename the file before DOWNLOAD (video: ' + (info.title || '') + ')'}>
+                      title={t('feed.info.renameHint', { title: info.title || '' })}>
                       <span className="info-title-field" data-value={(fileName ?? info.file_name) || info.file_name}>
-                        <input className="info-title-input" aria-label="File name" spellCheck={false} size={1}
+                        <input className="info-title-input" aria-label={t('feed.info.fileName')} spellCheck={false} size={1}
                           value={fileName ?? info.file_name} placeholder={info.file_name}
                           onChange={e => setFileName(e.target.value)}
                           onKeyDown={e => {
@@ -282,57 +282,57 @@ export function TacticalFeedView({
                       </span>
                       <span className="info-filename-ext">{chosenChapters.length ? ' - 01 …' : ''}.{fileExt}</span>
                       {fileName !== null && fileName !== info.file_name ? (
-                        <button className="info-filename-reset" title="Back to the name Config's file name template gives"
+                        <button className="info-filename-reset" title={t('feed.info.resetName')}
                           onClick={() => setFileName(null)}>↺</button>
                       ) : <span className="info-title-pen" aria-hidden="true">✎</span>}
                     </div>
                   ) : (
-                    <div className="info-title">{info.title || 'Unknown Title'}</div>
+                    <div className="info-title">{info.title || t('feed.info.unknownTitle')}</div>
                   )}
                   <dl className="tf-facts">
-                    <div><dt>SOURCE</dt><dd>{info.platform || 'URL'}</dd></div>
-                    <div><dt>CHANNEL</dt><dd title={info.uploader || ''}>{info.uploader || '—'}</dd></div>
+                    <div><dt>{t('tactical.feed.source')}</dt><dd>{info.platform || 'URL'}</dd></div>
+                    <div><dt>{t('tactical.feed.channel')}</dt><dd title={info.uploader || ''}>{info.uploader || '—'}</dd></div>
                     {info.is_playlist
-                      ? <div><dt>ITEMS</dt><dd>{playlistItems ? playlistItems.length : info.playlist_count} LEFT</dd></div>
-                      : <div><dt>{mode === 'audio' ? 'FORMAT' : 'QUALITY'}</dt><dd title={mode === 'audio' ? undefined : qualityNote || undefined}>{mode === 'audio' ? audioFmt.toUpperCase() : qualityLabel}</dd></div>}
-                    <div title={wontFit ? 'Only ' + fmtBytes(diskFree) + ' free on the download drive' : 'Estimated from the formats the site offers'}>
-                      <dt>{wontFit ? 'WON\'T FIT' : 'EST SIZE'}</dt>
+                      ? <div><dt>{t('tactical.feed.itemsLabel')}</dt><dd>{t('tactical.feed.left', { count: playlistItems ? playlistItems.length : info.playlist_count })}</dd></div>
+                      : <div><dt>{mode === 'audio' ? t('tactical.feed.format') : t('tactical.feed.quality')}</dt><dd title={mode === 'audio' ? undefined : qualityNote || undefined}>{mode === 'audio' ? audioFmt.toUpperCase() : qualityLabel}</dd></div>}
+                    <div title={wontFit ? t('feed.info.onlyFree', { free: fmtBytes(diskFree) }) : t('feed.info.estimated')}>
+                      <dt>{wontFit ? t('tactical.feed.wontFit') : t('tactical.feed.estSize')}</dt>
                       <dd className={wontFit ? 'err' : ''}>{estimatedBytes ? '≈ ' + fmtBytes(estimatedBytes) : '—'}</dd>
                     </div>
                   </dl>
                   {info.previous_download && (
                     <div className="tf-note" title={info.previous_download.file_path || ''}>
-                      <span className="ok">✓ ALREADY DOWNLOADED {timeAgo(info.previous_download.timestamp).toUpperCase()}</span>
+                      <span className="ok">{t('feed.info.already', { when: timeAgo(info.previous_download.timestamp).toUpperCase() })}</span>
                       {info.previous_download.exists ? (
                         <>
-                          <span className="lnk" onClick={openPreviousDownload}>OPEN</span>
-                          <span className="lnk" onClick={showPreviousDownload}>SHOW IN FOLDER</span>
+                          <span className="lnk" onClick={openPreviousDownload}>{t('feed.info.open')}</span>
+                          <span className="lnk" onClick={showPreviousDownload}>{t('feed.info.showInFolder')}</span>
                         </>
-                      ) : <span>file moved or deleted since</span>}
+                      ) : <span>{t('feed.info.gone')}</span>}
                     </div>
                   )}
                   {info.from_list && (
                     <div className="tf-note" data-tour="feed-from-list" title={info.from_list.url}>
-                      <span className="amber">{info.from_list.mix ? 'FROM A YOUTUBE MIX' : 'FROM A PLAYLIST'}</span>
-                      <span>just this video</span>
-                      <span className="lnk" onClick={analyzeWholeList}>{info.from_list.mix ? 'THE WHOLE MIX' : 'THE WHOLE PLAYLIST'}</span>
+                      <span className="amber">{info.from_list.mix ? t('feed.info.fromMix') : t('feed.info.fromPlaylist')}</span>
+                      <span>{t('feed.info.justThis')}</span>
+                      <span className="lnk" onClick={analyzeWholeList}>{info.from_list.mix ? t('feed.info.wholeMix') : t('feed.info.wholePlaylist')}</span>
                     </div>
                   )}
                   {info.is_playlist && !info.from_list && (
-                    <div className="tf-note"><span className="amber">PLAYLIST</span> each item is saved as it finishes</div>
+                    <div className="tf-note"><span className="amber">{t('tactical.feed.playlist')}</span> {t('tactical.feed.eachSaved')}</div>
                   )}
                 </div>
 
                 <div className="tf-acts">
                   <button type="button" className="tx-btn go tf-go" onClick={handleDownload}
                     disabled={(isDownloading && !scheduleLater) || submitting}>
-                    {submitting ? 'Starting…' : scheduleLater ? '⏾ At ' + scheduleStart : isDownloading ? 'Active' : 'Download'}
+                    {submitting ? t('tactical.feed.starting') : scheduleLater ? t('tactical.feed.at', { time: scheduleStart }) : isDownloading ? t('tactical.feed.active') : t('tactical.feed.download')}
                     <small>{isDownloading && playlistTotalCount > 1 ? (playlistCompletedCount + 1) + ' / ' + playlistTotalCount
                       : estimatedBytes ? '≈ ' + fmtBytes(estimatedBytes) : fmtLabel}</small>
                   </button>
                   <button type="button" className={'tx-btn' + (scheduleLater ? ' amber' : '')}
-                    title={'Queue it to start at ' + scheduleStart + ' (Config → Behavior)'} onClick={() => setScheduleLater(v => !v)}>
-                    ⏾ Later{scheduleLater ? ' ✓' : ''}
+                    title={t('feed.actions.laterHint', { time: scheduleStart })} onClick={() => setScheduleLater(v => !v)}>
+                    {t('tactical.feed.later')}{scheduleLater ? ' ✓' : ''}
                   </button>
                 </div>
               </div>
@@ -345,8 +345,7 @@ export function TacticalFeedView({
             ) : (
               <div className="tx-block tf-empty">
                 <div className="tf-empty-grid tx-bracketed" aria-hidden="true"><Brackets size={8} inset={-3} /><Reg size={13} /></div>
-                <p><b>No target.</b> Paste a link from YouTube or any site yt-dlp knows, or type words to search YouTube.
-                  The loadout above is what the download gets.</p>
+                <p><b>{t('tactical.feed.noTarget')}</b> {t('tactical.feed.noTargetText')}</p>
               </div>
             ))}
 
@@ -354,23 +353,23 @@ export function TacticalFeedView({
               <SearchResults results={searchResults} info={info} onClear={clearSearch} onPick={pickSearchResult} onPickMany={pickMany} />
             )}
             {isDownloading && dlState && dlState.library_id && info && (
-              <Hatch className="warn">SYNC IN PROGRESS — YOUR ANALYSIS IS ON STANDBY</Hatch>
+              <Hatch className="warn">{t('tactical.feed.standby')}</Hatch>
             )}
 
             {/* D — the roster: what's left, what's done */}
             {hasRoster && (
               <div className="tx-block tf-roster">
                 <div className="tf-roster-head">
-                  <Caption num="C" title="Roster" jp="名簿" />
-                  {url && <div className="tx-menu"><button type="button" onClick={refreshPlaylistItems} title="Read the list again">↻ Reload</button></div>}
+                  <Caption num="C" title={t('tactical.feed.roster')} jp="名簿" />
+                  {url && <div className="tx-menu"><button type="button" onClick={refreshPlaylistItems} title={t('tactical.feed.reloadHint')}>{t('tactical.feed.reload')}</button></div>}
                   <div className="tx-tabs" role="tablist">
                     <button type="button" role="tab" aria-selected={feedQTab === 'pending'} className={feedQTab === 'pending' ? 'on' : ''}
-                      onClick={() => setFeedQTab('pending')}>Pending {pending}</button>
+                      onClick={() => setFeedQTab('pending')}>{t('tactical.feed.pending', { count: pending })}</button>
                     <button type="button" role="tab" aria-selected={feedQTab === 'completed'} className={feedQTab === 'completed' ? 'on' : ''}
-                      onClick={() => setFeedQTab('completed')}>Done {done}</button>
+                      onClick={() => setFeedQTab('completed')}>{t('tactical.feed.done', { count: done })}</button>
                   </div>
                   {feedQTab === 'completed' && done > 0 && onClearCompleted && (
-                    <div className="tx-menu"><button type="button" onClick={onClearCompleted}>Clear ✕</button></div>
+                    <div className="tx-menu"><button type="button" onClick={onClearCompleted}>{t('tactical.feed.clear')}</button></div>
                   )}
                 </div>
                 {feedQTab === 'pending' ? (
@@ -379,10 +378,10 @@ export function TacticalFeedView({
                       <SyncBanner plan={syncPlan} label={syncJobLabel} />
                       <PendingList items={playlistItems} setItems={setPlaylistItems} jobId={playlistJobId}
                         showNotif={showNotif} maxHeight={340}
-                        skipHint={syncPlan ? '✕ SKIPS THIS TIME (THE NEXT SYNC TRIES AGAIN)' : null} />
+                        skipHint={syncPlan ? t('queue.list.skipHint') : null} />
                     </div>
                   ) : (syncPlan || syncJobLabel) ? <SyncBanner plan={syncPlan} label={syncJobLabel} />
-                    : <div className="tf-roster-empty tx-micro"><Node kind="diamond" />{fetchingItems ? 'READING THE LIST…' : 'NOTHING LEFT TO DOWNLOAD'}</div>
+                    : <div className="tf-roster-empty tx-micro"><Node kind="diamond" />{fetchingItems ? t('tactical.feed.readingList') : t('tactical.feed.nothingLeft')}</div>
                 ) : done > 0 ? (
                   <div className="pl-queue-list" style={{ maxHeight: 340 }}>
                     {completedItems.slice(0, 40).map((item, i) => (
@@ -392,14 +391,14 @@ export function TacticalFeedView({
                           ? <img src={item.thumbnail} alt="" onError={e => { e.target.style.visibility = 'hidden'; }} />
                           : <span className="ph" />}
                         <div style={{ minWidth: 0 }}>
-                          <div className="t">{item.title || 'Unknown'}</div>
-                          <div className="m"><b>DONE</b> · {item.file_size ? fmtBytes(item.file_size) + ' · ' : ''}{timeAgo(item.completedAt)}</div>
+                          <div className="t">{item.title || t('common.unknown')}</div>
+                          <div className="m"><b>{t('tactical.feed.doneTag')}</b> · {item.file_size ? fmtBytes(item.file_size) + ' · ' : ''}{timeAgo(item.completedAt)}</div>
                         </div>
                         <FileActions path={item.file_path} />
                       </div>
                     ))}
                   </div>
-                ) : <div className="tf-roster-empty tx-micro"><Node kind="diamond" />NOTHING FINISHED YET</div>}
+                ) : <div className="tf-roster-empty tx-micro"><Node kind="diamond" />{t('tactical.feed.nothingDone')}</div>}
               </div>
             )}
           </div>
@@ -428,16 +427,16 @@ function ActiveTarget({ live, dlState, isPaused, pipelineStage, syncPlan, syncJo
   const pct = live ? Math.floor(dlState.pct || 0) : 0;
   const processing = live && (pipelineStage === 'processing' || pipelineStage === 'indexing');
   const itemTitle = live ? dlState.current_item_title || dlState.filename : '';
-  const state = !live ? 'QUEUED' : isPaused ? 'PAUSED' : processing ? 'PROCESSING' : itemTitle ? 'RECEIVING' : 'READING';
-  const title = itemTitle || (upToDate ? 'Everything in the playlist is already in the folder'
-    : live ? (sync ? 'Reading the playlist…' : 'Starting…') : 'The playlist is read when its turn comes');
+  const state = !live ? t('tactical.feed.queued') : isPaused ? t('tactical.feed.paused') : processing ? t('tactical.feed.processing') : itemTitle ? t('tactical.feed.receiving') : t('tactical.feed.reading');
+  const title = itemTitle || (upToDate ? t('tactical.feed.upToDate')
+    : live ? (sync ? t('tactical.feed.readingPlaylist') : t('tactical.feed.starting')) : t('tactical.feed.readLater'));
   const thumb = live ? dlState.current_item_thumb : null;
   const nth = String(Math.min(done + 1, total)).padStart(2, '0');
 
   return (
     <div className={'tx-block tf-active tx-bracketed' + (isPaused ? ' paused' : '')}>
       <Brackets />
-      <Caption title={sync ? 'Sync' : 'Download'} jp={sync ? '同期' : '受信'}>
+      <Caption title={sync ? t('tactical.feed.sync') : t('tactical.feed.download')} jp={sync ? '同期' : '受信'}>
         <span className={'tf-active-state' + (live ? ' live' : '')}><i aria-hidden="true" />{state}</span>
       </Caption>
       <div className="tf-active-body">
@@ -446,7 +445,7 @@ function ActiveTarget({ live, dlState, isPaused, pipelineStage, syncPlan, syncJo
           {thumb
             ? <img key={thumb} src={thumb} alt="" onError={e => { e.target.style.display = 'none'; }} />
             : <Reg size={17} />}
-          {total > 1 && <LabelBlock className="dark sm" value={nth} caption={'OF ' + total} />}
+          {total > 1 && <LabelBlock className="dark sm" value={nth} caption={t('tactical.feed.of', { total })} />}
         </div>
         <div className="tf-active-info">
           {sync && <div className="tf-active-name" title={sync}>{sync}</div>}
@@ -457,10 +456,10 @@ function ActiveTarget({ live, dlState, isPaused, pipelineStage, syncPlan, syncJo
           </div>
           {syncPlan && (
             <dl className="tf-facts">
-              <div><dt>NEW DONE</dt><dd>{done} / {syncPlan.new}</dd></div>
-              <div><dt>ALREADY IN FOLDER</dt><dd>{syncPlan.have}</dd></div>
-              <div><dt>IN PLAYLIST</dt><dd>{syncPlan.total}</dd></div>
-              <div><dt>FAILED</dt><dd className={failed ? 'err' : ''}>{failed}</dd></div>
+              <div><dt>{t('tactical.feed.newDone')}</dt><dd>{done} / {syncPlan.new}</dd></div>
+              <div><dt>{t('tactical.feed.inFolder')}</dt><dd>{syncPlan.have}</dd></div>
+              <div><dt>{t('tactical.feed.inPlaylist')}</dt><dd>{syncPlan.total}</dd></div>
+              <div><dt>{t('tactical.feed.failed')}</dt><dd className={failed ? 'err' : ''}>{failed}</dd></div>
             </dl>
           )}
         </div>
@@ -474,11 +473,11 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
   onPause, onResume, handleCancel, diskFree, estimatedBytes, wontFit }) {
   const pct = live ? (dlState.pct || 0) : 0;
   const processing = live && (pipelineStage === 'processing' || pipelineStage === 'indexing');
-  const state = !live ? 'STANDBY' : isPaused ? 'PAUSED' : processing ? 'PROCESSING' : 'RECEIVING';
+  const state = !live ? t('tactical.feed.standingState') : isPaused ? t('tactical.feed.paused') : processing ? t('tactical.feed.processing') : t('tactical.feed.receiving');
   const multi = playlistTotalCount > 1;
   const item = String(Math.min(playlistCompletedCount + 1, playlistTotalCount)).padStart(2, '0');
   const stepAt = { starting: 0, processing: 3, indexing: 4, done: 5 }[pipelineStage] ?? 2;
-  const [speedNum, speedUnit] = live ? fmtSpeed(dlState.speed).split(' ') : ['—', 'SPEED'];
+  const [speedNum, speedUnit] = live ? fmtSpeed(dlState.speed).split(' ') : ['—', t('tactical.feed.speed')];
   const thumb = live && (dlState.current_item_thumb || (info && info.thumbnail));
   const share = estimatedBytes && diskFree ? Math.min(1, estimatedBytes / diskFree) : 0;
   const got = live && dlState.downloaded ? fmtBytes(dlState.downloaded).split(' ') : ['—'];
@@ -486,10 +485,10 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
   return (
     <div className={'tx-block tf-xfer tx-bracketed' + (live ? ' live' : '') + (isPaused ? ' paused' : '')} data-tour="feed-progress">
       <Brackets />
-      <Caption num="D" title="Transfer" jp="転送" />
+      <Caption num="D" title={t('tactical.feed.transfer')} jp="転送" />
       <div className="tf-xfer-state">
         <b><i aria-hidden="true" />{state}</b>
-        <span>{multi && live ? 'ITEM ' + item + ' / ' + String(playlistTotalCount).padStart(2, '0') : live ? 'SINGLE' : 'NO JOB'}</span>
+        <span>{multi && live ? t('tactical.feed.item', { nth: item, total: String(playlistTotalCount).padStart(2, '0') }) : live ? t('tactical.feed.single') : t('tactical.feed.noJob')}</span>
       </div>
 
       <div className="tf-ringwrap">
@@ -497,12 +496,12 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
           {live ? (
             <>
               <div className="tf-pct" key={Math.floor(pct)}>{Math.floor(pct)}<small>%</small></div>
-              <div className="tf-pct-cap">{isPaused ? 'PAUSED' : multi ? <>ITEM <b>{item}</b> OF {String(playlistTotalCount).padStart(2, '0')}</> : fmtAmount(dlState)}</div>
+              <div className="tf-pct-cap">{isPaused ? t('tactical.feed.paused') : multi ? tp('tactical.feed.itemOf', { nth: <b key="nth">{item}</b>, total: String(playlistTotalCount).padStart(2, '0') }) : fmtAmount(dlState)}</div>
             </>
           ) : (
             <>
-              <div className="tf-pct tf-pct-idle" aria-label="Nothing is downloading">--</div>
-              <div className="tf-pct-cap">STANDING BY</div>
+              <div className="tf-pct tf-pct-idle" aria-label={t('tactical.feed.idle')}>--</div>
+              <div className="tf-pct-cap">{t('tactical.feed.standingBy')}</div>
             </>
           )}
         </RingGauge>
@@ -510,24 +509,24 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
 
       <div className="tf-readouts">
         <LabelBlock className="dark" value={speedNum} caption={speedUnit.toUpperCase()} />
-        <LabelBlock className="dark" value={live ? fmtEta(dlState.eta) : '—'} caption="ETA" />
-        <LabelBlock className="dark" value={got[0]} caption={got[1] ? got[1].toUpperCase() + ' DONE' : 'RECEIVED'} />
+        <LabelBlock className="dark" value={live ? fmtEta(dlState.eta) : '—'} caption={t('tactical.feed.eta')} />
+        <LabelBlock className="dark" value={got[0]} caption={got[1] ? t('tactical.feed.doneUnit', { unit: got[1].toUpperCase() }) : t('tactical.feed.received')} />
       </div>
 
-      <Spark samples={trace} className={live && !isPaused ? 'live' : ''} label={live ? 'SPEED TRACE' : 'SPEED TRACE · IDLE'} />
+      <Spark samples={trace} className={live && !isPaused ? 'live' : ''} label={live ? t('tactical.feed.speedTrace') : t('tactical.feed.speedTraceIdle')} />
 
       {live && (
         <div className="tf-now">
           {thumb ? <img src={thumb} alt="" onError={e => { e.target.style.visibility = 'hidden'; }} /> : <span className="ph" />}
           <div style={{ minWidth: 0 }}>
-            <div className="s">NOW{info && info.is_playlist ? ' · ' + (info.title || '').toUpperCase().slice(0, 28) : ''}</div>
-            <div className="t">{dlState.current_item_title || (info && info.title) || dlState.filename || 'Downloading…'}</div>
+            <div className="s">{t('tactical.feed.now')}{info && info.is_playlist ? ' · ' + (info.title || '').toUpperCase().slice(0, 28) : ''}</div>
+            <div className="t">{dlState.current_item_title || (info && info.title) || dlState.filename || t('tactical.feed.downloading')}</div>
           </div>
           <ScanLine active={!isPaused} />
         </div>
       )}
 
-      <div className="tf-steps" aria-label="Pipeline">
+      <div className="tf-steps" aria-label={t('tactical.feed.pipeline')}>
         {STEPS.map((s, i) => {
           const cls = !live ? '' : i < stepAt ? 'done' : i === stepAt ? 'now' : '';
           return <div key={s} className={'tf-step ' + cls}><Node kind="diamond" size={9} filled={cls === 'done'} />{s}</div>;
@@ -536,22 +535,22 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
 
       <div className="tf-ctl">
         {isPaused
-          ? <button type="button" className="tx-btn amber" onClick={onResume} disabled={!live}>▶ Resume</button>
-          : <button type="button" className="tx-btn" onClick={onPause} disabled={!live}>❚❚ Pause</button>}
-        <button type="button" className="tx-btn danger" onClick={handleCancel} disabled={!live}>Cancel</button>
+          ? <button type="button" className="tx-btn amber" onClick={onResume} disabled={!live}>{t('tactical.feed.resume')}</button>
+          : <button type="button" className="tx-btn" onClick={onPause} disabled={!live}>{t('tactical.feed.pause')}</button>}
+        <button type="button" className="tx-btn danger" onClick={handleCancel} disabled={!live}>{t('tactical.feed.cancel')}</button>
       </div>
 
-      <div className="tf-disk" title="Free space on the download drive, and the share this download needs">
+      <div className="tf-disk" title={t('tactical.feed.diskHint')}>
         <div className="tf-disk-row">
-          <span className="tx-micro">DEST DISK</span>
-          <b className={wontFit ? 'err' : ''}>{diskFree ? fmtBytes(diskFree) + ' FREE' : '—'}</b>
+          <span className="tx-micro">{t('tactical.feed.destDisk')}</span>
+          <b className={wontFit ? 'err' : ''}>{diskFree ? t('tactical.feed.free', { size: fmtBytes(diskFree) }) : '—'}</b>
         </div>
         <div className="tf-disk-bar">
           <span className={'tf-disk-fill' + (wontFit ? ' err' : '')} style={{ transform: `scaleX(${estimatedBytes ? Math.max(share, 0.01) : 1})` }} />
         </div>
         <div className="tf-disk-scale">
           <span>0</span>
-          <span>{estimatedBytes ? (wontFit ? 'WON\'T FIT · ' : 'THIS DOWNLOAD ≈ ') + fmtBytes(estimatedBytes) : 'NO ESTIMATE'}</span>
+          <span>{estimatedBytes ? t(wontFit ? 'tactical.feed.wontFitSize' : 'tactical.feed.thisDownload', { size: fmtBytes(estimatedBytes) }) : t('tactical.feed.noEstimate')}</span>
         </div>
       </div>
     </div>
