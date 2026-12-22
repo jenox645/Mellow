@@ -13,11 +13,11 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Callable
+from typing import Callable, NamedTuple
 from urllib.parse import quote
 
 from . import analytics, covers, desktop, formats, thumb_cache
-from .config import download_root, download_settings
+from .config import download_root, download_settings, load_config
 from .constants import (
     AUDIO_FORMATS,
     FILE_THUMBS_LIMIT,
@@ -103,6 +103,9 @@ def _entries(path: str | Path) -> list[os.DirEntry]:
     except OSError:
         return []
 
+
+# A folder's download archive (yt-dlp's format)
+ARCHIVE_NAME = "mellow_archive.txt"
 
 # Matches yt-dlp's YouTube ID embedded in filenames: [dQw4w9WgXcW]
 _YT_ID_RE = _re.compile(r'\[([A-Za-z0-9_-]{11})\]')
@@ -258,6 +261,87 @@ def _add_sync_trouble(folder: dict, cfg: dict, outcomes: list[tuple[str, float]]
         folder["sync_failures"] = failures
         if cfg.get("auto_sync_enabled") and interval:
             folder["sync_retry_in"] = int(wait)
+
+
+# ── A folder's own files, subfolders included ─────────────────────────────────
+# A file name template may make subfolders ("%(uploader)s/%(title)s.%(ext)s"), so what a
+# folder holds isn't only its top level. But a vault folder may also sit inside another
+# one, and its files are its own: the outer folder's mirror must never propose them.
+
+def _norm(path: str | Path) -> str:
+    return os.path.normcase(os.path.abspath(path))
+
+
+def _vault_folders_inside(folder: Path) -> set[str]:
+    """The other vault folders in `folder` that somebody set up: watched, linked to a
+    playlist, a library entry's (normalised paths)."""
+    cfg = load_config()
+    root = download_root(cfg)
+    known = [str(root), *cfg.get("watched_folders", []), *cfg.get("vault_playlists", {}), *cfg.get("vault_sync_formats", {}),
+             *cfg.get("vault_hidden", []),      # taken out of the Vault: its files stay the user's
+             *(folder_path_for_entry(e, root) for e in analytics.get_library_entries()
+               if e.get("folder") or e.get("folder_name"))]
+    inside = _norm(folder).rstrip(os.sep) + os.sep
+    return {n for n in map(_norm, filter(None, known)) if n.startswith(inside)}
+
+
+class _Own(NamedTuple):
+    files: list[Path]       # its media files
+    folders: set[Path]      # it and its subfolders
+    complete: bool          # all of it could be read
+
+
+def _own_files(folder: Path, strict: bool = True) -> _Own:
+    """What `folder` holds, subfolders included.
+
+    Left out: hidden and symlinked folders, and other vault folders (_vault_folders_inside,
+    or one with an archive of its own). Every subfolder of the download folder is a card of
+    the Vault: `strict` leaves those out too. Not strict, one nobody set up counts as this
+    folder's, since the template of a sync into the download folder may have made it.
+    """
+    others = _vault_folders_inside(folder)
+    cards = strict and _norm(folder) == _norm(download_root(load_config()))
+    own = _Own([], set(), True)
+    pending = [folder]
+    while pending:
+        here = pending.pop(0)
+        try:
+            with os.scandir(here) as it:
+                entries = sorted(it, key=lambda e: os.path.normcase(e.name))
+        except OSError:
+            own = own._replace(complete=False)
+            continue
+        if here != folder and any(e.name == ARCHIVE_NAME for e in entries):
+            continue
+        own.folders.add(here)
+        for entry in entries:
+            try:
+                if entry.is_junction():     # Windows' folder links: never followed, like symlinks
+                    continue
+                if entry.is_dir(follow_symlinks=False):
+                    if not (cards or entry.name.startswith(".") or _norm(entry.path) in others):
+                        pending.append(here / entry.name)
+                elif _is_media_name(entry.name) and entry.is_file():
+                    own.files.append(here / entry.name)
+            except OSError:
+                own = own._replace(complete=False)
+    return own
+
+
+def _youtube_files(folder: Path, own: _Own) -> dict[str, Path]:
+    """YouTube id -> file, for the folder's own files that say it in their name or that the
+    download history knows ("%(title)s", the default, says nothing)."""
+    ids: dict[str, Path] = {}
+    for f in own.files:
+        m = _YT_ID_RE.search(f.name)
+        if m:
+            ids[m.group(1)] = f
+    for f, url, video_id in _history_under(folder):
+        found = _youtube_id(url, video_id)
+        # By its folder, not its name: "Turbo.f150.mp4" looks like a yt-dlp part, but was downloaded
+        if found and f.parent in own.folders:
+            ids.setdefault(found, f)
+    return ids
 
 
 # ── Folder file listing ───────────────────────────────────────────────────────
@@ -651,28 +735,37 @@ def _read_playlists(vp: list[str], request_opts: dict | None) -> tuple[list[dict
     return lists, fetch_errors
 
 
+def mirror_may_delete(path: str, files: list[str]) -> list[str]:
+    """Those of `files` a mirror sync of the folder `path` may delete: media files right in it, and in
+    its own subfolders the videos a preview can name. Never another vault folder's file, nor what a
+    symlink leads to."""
+    folder = Path(path)
+    root = folder.resolve()
+    below = {f.resolve() for f in _youtube_files(folder, _own_files(folder)).values()}
+    allowed = []
+    for file in files:
+        with contextlib.suppress(OSError, ValueError):
+            real = Path(file).resolve()
+            if Path(file).suffix.lower() in MEDIA_EXTS and root in real.parents and (real.parent == root or real in below):
+                allowed.append(file)
+    return allowed
+
+
 def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = None) -> dict:
     """Return local files not present in any linked playlist."""
     lists, fetch_errors = _read_playlists(vp, request_opts)
     playlist_ids = {e["id"] for pl in lists for e in pl["entries"] if e.get("id")}
 
     p = Path(path)
-    # IDs backed by an actual file on disk (deletable) vs archive-only IDs
-    # (no file — listing them as deletable produced size-0 phantom entries).
-    file_ids: dict[str, str] = {}
     try:
-        for f in p.iterdir():
-            if not f.is_file() or not is_media(f):
-                continue
-            m = _YT_ID_RE.search(f.name)
-            if m:
-                file_ids[m.group(1)] = f.name
+        os.scandir(p).close()
     except OSError as exc:
         return {"error": f"Cannot read {p}: {exc}"}
-    # The default "%(title)s" names carry no [id]; recover it from the
-    # download history, or mirror mode could never remove anything.
-    for vid_id, fname in _history_ids_in(p).items():
-        file_ids.setdefault(vid_id, fname)
+    # IDs backed by an actual file on disk (deletable) vs archive-only IDs
+    # (no file — listing them as deletable produced size-0 phantom entries).
+    # The history says which video a "%(title)s"-named file is, or mirror mode
+    # could never remove anything.
+    file_ids = _youtube_files(p, _own_files(p))
     # Only youtube entries can be matched against YouTube playlist IDs
     archive_ids = {key.split(" ", 1)[1] for key in _archive_keys(p) if key.startswith("youtube ")}
 
@@ -680,14 +773,15 @@ def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = Non
     # A playlist that failed to load would make its files look orphaned:
     # propose no deletions at all unless every linked playlist was read
     if playlist_ids and not fetch_errors:
-        for vid_id, fname in file_ids.items():
+        for vid_id, f_path in file_ids.items():
             if vid_id not in playlist_ids:
-                f_path = p / fname
                 if not f_path.exists():
                     continue
                 to_delete.append({
                     "path": str(f_path),
-                    "name": fname, "size": f_path.stat().st_size, "video_id": vid_id,
+                    # "Rick Astley/Song.mp3": which subfolder it is in, before it is deleted
+                    "name": f_path.relative_to(p).as_posix(),
+                    "size": f_path.stat().st_size, "video_id": vid_id,
                 })
     known_ids = set(file_ids) | archive_ids
     return {
@@ -704,7 +798,7 @@ def _archive_keys(folder: Path) -> set[str]:
     """The folder's download archive as yt-dlp keys it: "<extractor> <id>",
     extractor lowercased (old hidden archives included)."""
     keys: set[str] = set()
-    for archive_file in [folder / "mellow_archive.txt", *folder.glob(".mellow_archive_*.txt")]:
+    for archive_file in [folder / ARCHIVE_NAME, *folder.glob(".mellow_archive_*.txt")]:
         try:
             lines = archive_file.read_text(encoding="utf-8", errors="ignore").splitlines()
         except OSError:
@@ -765,9 +859,9 @@ def sync_plan(folder: str, urls: list[str], request_opts: dict | None = None) ->
 _YT_URL_ID_RE = _re.compile(r'(?:[?&]v=|youtu\.be/|/shorts/)([A-Za-z0-9_-]{11})')
 
 
-def _history_in(folder: Path) -> list[tuple[str, str, str | None]]:
-    """(file name, source URL, item id) of the files in `folder` the download
-    history knows (the id is recorded from 2.10.0 on)."""
+def _history_under(folder: Path) -> list[tuple[Path, str, str | None]]:
+    """(file, source URL, item id) of the files in `folder` and below that the
+    download history knows (the id is recorded from 2.10.0 on)."""
     # Only the rows under the folder (a big history is 50,000 rows: making a Path
     # of each took 400 ms). The prefix test is looser than the check below (case
     # and separators folded), never stricter
@@ -784,9 +878,22 @@ def _history_in(folder: Path) -> list[tuple[str, str, str | None]]:
     found = []
     for file_path, url, video_id in rows:
         f = Path(file_path)
-        if f.parent == folder and f.is_file():
-            found.append((f.name, url or "", video_id))
+        if folder in f.parents and f.is_file():
+            found.append((f, url or "", video_id))
     return found
+
+
+def _history_in(folder: Path) -> list[tuple[str, str, str | None]]:
+    """(file name, source URL, item id) of the history's files right in `folder`."""
+    return [(f.name, url, video_id) for f, url, video_id in _history_under(folder) if f.parent == folder]
+
+
+def _youtube_id(url: str, video_id: str | None) -> str | None:
+    """The YouTube id of a history row, None when it isn't a YouTube video."""
+    m = _YT_URL_ID_RE.search(url)
+    if m:
+        return m.group(1)
+    return video_id if video_id and "youtu" in url else None     # an item recorded with its playlist's link
 
 
 def _history_ids_in(folder: Path) -> dict[str, str]:
@@ -794,11 +901,9 @@ def _history_ids_in(folder: Path) -> dict[str, str]:
     history knows the source URL of."""
     ids: dict[str, str] = {}
     for name, url, video_id in _history_in(folder):
-        m = _YT_URL_ID_RE.search(url)
-        if m:
-            ids.setdefault(m.group(1), name)
-        elif video_id and "youtu" in url:     # an item recorded with its playlist's link
-            ids.setdefault(video_id, name)
+        found = _youtube_id(url, video_id)
+        if found:
+            ids.setdefault(found, name)
     return ids
 
 
@@ -940,7 +1045,7 @@ def generate_archive(folder: str, prune: bool = False) -> dict:
       filenames; other extractor entries are left untouched.
     """
     p = Path(folder)
-    archive_path = p / "mellow_archive.txt"
+    archive_path = p / ARCHIVE_NAME
 
     file_has_content = archive_path.exists() and archive_path.stat().st_size > 0
     if not prune and file_has_content:
@@ -981,27 +1086,23 @@ def generate_archive(folder: str, prune: bool = False) -> dict:
         else:
             other_lines.append(line)
 
-    # Scan disk for media files whose names contain a YouTube ID
-    disk_yt_ids: set[str] = set()
-    try:
-        for f in p.iterdir():
-            if f.is_file() and is_media(f):
-                m = _YT_ID_RE.search(f.name)
-                if m:
-                    disk_yt_ids.add(m.group(1))
-    except PermissionError:
-        pass
-    # Files named by their title ("%(title)s", the default): the history knows
-    # which video each one is. Without them, pruning dropped every such entry
-    # and the next sync downloaded the whole playlist again
-    disk_yt_ids |= set(_history_ids_in(p))
+    # The videos on disk, by the [id] in their name or by the history for the ones
+    # named by their title ("%(title)s", the default). Without those, or without
+    # the subfolders a template makes, pruning dropped every such entry and the
+    # next sync downloaded the whole playlist again
+    disk_yt_ids = _youtube_files(p, _own_files(p))
+    # An entry goes only when its file is surely gone: not while part of the
+    # folder can't be read
+    maybe_own = _own_files(p, strict=False)
+    kept_yt_ids = {*disk_yt_ids, *_youtube_files(p, maybe_own)}
+    prune = prune and maybe_own.complete
 
     # Keep or prune existing YouTube entries; backfill new ones
     pruned = 0
     backfilled = 0
     final_yt_lines: list[str] = []
     for vid_id, line in yt_in_archive.items():
-        if prune and vid_id not in disk_yt_ids:
+        if prune and vid_id not in kept_yt_ids:
             pruned += 1
         else:
             final_yt_lines.append(line)
@@ -1202,15 +1303,11 @@ def infer_folder_format(path: str) -> dict:
     as MP3 audio, not as 1080p video."""
     audio: dict[str, int] = {}
     video: dict[str, int] = {}
-    try:
-        for f in Path(path).iterdir():
-            ext = f.suffix.lower().lstrip(".")
-            if not f.is_file() or not is_media(f):
-                continue
-            bucket = video if f.suffix.lower() in VIDEO_EXTS else audio
-            bucket[ext] = bucket.get(ext, 0) + 1
-    except OSError:
-        return {}
+    folder = Path(path)
+    for f in _own_files(folder).files or _own_files(folder, strict=False).files:
+        ext = f.suffix.lower().lstrip(".")
+        bucket = video if f.suffix.lower() in VIDEO_EXTS else audio
+        bucket[ext] = bucket.get(ext, 0) + 1
     if not audio and not video:
         return {}
     if sum(audio.values()) > sum(video.values()):

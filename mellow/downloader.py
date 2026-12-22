@@ -10,7 +10,7 @@ import threading
 import time
 from collections import OrderedDict, deque
 from contextlib import contextmanager
-from functools import partial
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
@@ -888,20 +888,27 @@ def _name_taken_by_another(path: Path, info: dict, own_since: float | None = Non
     audio conversion hadn't finished): yt-dlp carries on from it. Taken for
     another video's, the item was downloaded again under " [<id>]", the leftover
     staying next to it."""
-    stem = _stem(path)
-    vid = str(info.get("id") or "")
-    urls = {u for u in (info.get("webpage_url"), info.get("original_url")) if u}
-    for ext in MEDIA_EXTS:
-        existing = path.parent / (stem + ext)
-        if not existing.is_file():
-            continue
+    for existing in _media_named(path):
         sources = analytics.sources_of(str(existing))
-        if any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources):
+        if _is_this_video(sources, info):
             continue
         if not sources and _own_leftover(existing, own_since):
             continue
         return True
     return False
+
+
+def _media_named(path: Path) -> list[Path]:
+    """The media files there under `path`'s name, whatever their extension."""
+    stem = _stem(path)
+    return [f for f in (path.parent / (stem + ext) for ext in MEDIA_EXTS) if f.is_file()]
+
+
+def _is_this_video(sources: list[tuple[str, str | None]], info: dict) -> bool:
+    """Whether a file's history rows (analytics.sources_of) say it is the video `info`."""
+    vid = str(info.get("id") or "")
+    urls = {u for u in (info.get("webpage_url"), info.get("original_url")) if u}
+    return any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources)
 
 
 def _stem(path: Path) -> str:
@@ -1401,13 +1408,51 @@ def _max_path(windows: bool) -> int:
     return MACOS_MAX_PATH if sys.platform == "darwin" else LINUX_MAX_PATH
 
 
+def _visible_name(filename: str, template: str) -> str:
+    """The name yt-dlp made from the template without the dots a title or a channel starts with
+    ("...Baby One More Time"): a hidden file on Linux and macOS, which the Vault leaves out.
+    A dot the template itself starts with stays, and so does the download folder's."""
+    pieces = re.split(r"([/\\])" if os.name == "nt" else "(/)", filename)     # each name, and what separates them
+    names, parts = pieces[::2], _template_parts(template)
+    if len(names) != len(parts):
+        return filename
+    for i, (name, part) in enumerate(zip(names, parts)):
+        if not (name.startswith(".") and part.startswith("%(")):
+            continue
+        stem, ext = name, ""
+        if part.endswith(".%(ext)s"):
+            stem, _, ext = name.rpartition(".")
+            ext = "." + ext
+        pieces[2 * i] = (stem.lstrip(". ") or "_") + ext
+    return "".join(pieces)
+
+
+def _name_visibly(ydl: yt_dlp.YoutubeDL) -> None:
+    """Have `ydl` name every file of a download (video, thumbnail, subtitles) with _visible_name.
+
+    A file this very video was saved as before, dots and all, keeps its name: under another one it
+    would be downloaded again, next to it."""
+    made = ydl._prepare_filename
+
+    def prepare(info: dict, *, outtmpl: str | None = None, tmpl_type: str | None = None) -> str | None:
+        filename = made(info, outtmpl=outtmpl, tmpl_type=tmpl_type)
+        templates = ydl.params["outtmpl"]
+        visible = filename and _visible_name(filename, outtmpl or templates.get(tmpl_type or "default", templates["default"]))
+        if visible == filename:
+            return filename
+        there = _media_named(Path(ydl.get_output_path("", filename)))
+        return filename if any(_is_this_video(analytics.sources_of(str(f)), info) for f in there) else visible
+    ydl._prepare_filename = prepare
+
+
 def default_file_name(ydl: yt_dlp.YoutubeDL, info: dict, template: str = "") -> str | None:
     """The name, without folders or extension, a download of `info` gets from
     the file name template: what the Feed's FILE NAME starts with."""
     last = _template_parts(template or _DEFAULT_TEMPLATE)[-1]
     stem = last[:-len(".%(ext)s")] if last.endswith(".%(ext)s") else last.replace("%(ext)s", "").rstrip(".")
     try:
-        return Path(ydl.prepare_filename({**info, "ext": "x"}, outtmpl=stem + ".x")).name[:-2] or None
+        name = Path(ydl.prepare_filename({**info, "ext": "x"}, outtmpl=stem + ".x")).name
+        return _visible_name(name, stem + ".%(ext)s")[:-2] or None
     except Exception as exc:
         log.debug(f"default file name: {exc}")
         return None
@@ -1613,9 +1658,32 @@ def _exact_cuts(ffmpeg: str, want_audio: bool, container: str,
     return False
 
 
+@lru_cache(maxsize=256)
+def _names_a_list(url: str) -> bool:
+    """Whether a link is a list's, going by its text and by what yt-dlp says its extractor
+    returns (a SoundCloud set, a Bandcamp album, a showcase), without asking the site."""
+    if "list=" in url or "/playlist" in url.lower():
+        return True
+    try:
+        for ie in yt_dlp.extractor.gen_extractor_classes():
+            if ie.suitable(url):
+                # youtube:tab returns either: a channel, or the one video a list link names (list= above)
+                return getattr(ie, "_RETURN_TYPE", None) == "playlist" or ie.ie_key() == "YoutubeTab"
+    except Exception as exc:
+        log.warning(f"couldn't tell what kind of link {url} is: {exc}")
+    return False
+
+
 def _is_playlist_like(opts: dict, url: str) -> bool:
-    """A run that takes several items: a playlist, a channel, a sync."""
-    return bool(_opt_str(opts, "playlist_items")) or "list=" in url or "/playlist" in url.lower()
+    """A run that takes several items: a playlist, a channel, a sync.
+
+    `is_playlist` is what is known about the link: the Feed analyzed it, a sync's links are
+    lists, a retried item is one video. Without it (a job from before 2.18, /api/v1, a link
+    downloaded unseen), the link itself has to tell."""
+    if _opt_str(opts, "playlist_items"):
+        return True
+    known = opts.get("is_playlist")
+    return known if isinstance(known, bool) else _names_a_list(url)
 
 
 def _apply_playlist_opts(ydl_opts: dict, opts: dict, url: str) -> None:
@@ -1796,6 +1864,7 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
     extracting the video again (Analysed.take).
     """
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        _name_visibly(ydl)
         if current_item is not None:
             ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
         if logger is not None:

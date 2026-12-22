@@ -976,6 +976,9 @@ def _download_opts(data: dict, cfg: dict) -> dict:
         "playlist_start": data.get("playlist_start"),
         "playlist_end": data.get("playlist_end"),
         "playlist_items": data.get("playlist_items", ""),
+        # What ANALYZE found the link to be (absent: not analyzed): one dead item doesn't stop a
+        # list, and its items can be skipped (downloader._is_playlist_like)
+        **({"is_playlist": data["is_playlist"]} if isinstance(data.get("is_playlist"), bool) else {}),
         "date_before": data.get("date_before", ""),
         "date_after": data.get("date_after", ""),
         "filename_template": data.get("filename_template", "") or cfg.get("filename_template", ""),
@@ -1650,17 +1653,7 @@ def api_vault_mirror_confirm() -> Response:
     cfg = load_config()
     if not folder or folder not in cfg.get("vault_playlists", {}):
         return jsonify({"error": "path must be a vault folder with linked playlists"}), 400
-    folder_resolved = Path(folder).resolve()
-    paths = []
-    for p in data.get("paths", []):
-        # Only media files directly inside the mirrored folder are deletable
-        if not isinstance(p, str) or Path(p).suffix.lower() not in MEDIA_EXTS:
-            continue
-        try:
-            if Path(p).resolve().parent == folder_resolved:
-                paths.append(p)
-        except OSError:
-            continue
+    paths = _vault.mirror_may_delete(folder, [p for p in data.get("paths", []) if isinstance(p, str)])
     return jsonify(_vault.confirm_mirror_delete(paths))
 
 
