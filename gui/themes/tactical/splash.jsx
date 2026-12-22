@@ -11,6 +11,7 @@
 'use strict';
 
 import { useSplash } from '../../components/loading.jsx';
+import { t } from '../../lib/i18n.js';
 import { fmtBytes } from '../../lib/util.js';
 import {
   LOADING_MIN_MS,
@@ -27,19 +28,19 @@ const RING_LABELS = Array.from({ length: 12 }, (_, i) => i * 30);
 // is well (ok) or needs a look later (warn: no ffmpeg, no JS runtime…). Nothing here holds the app up.
 function bootRows(system, attempts) {
   const gaveUp = !system && attempts >= 5;
-  const none = gaveUp ? 'NO ANSWER' : null;
+  const none = gaveUp ? t('tactical.splash.noAnswer') : null;
   const rt = system && system.js_runtime;
   return [
-    { label: 'INTERFACE', value: 'LOADED', ok: true },
-    { label: 'BACKEND', value: system ? 'v' + system.app_version + ' ONLINE' : none, ok: !!system,
-      waiting: attempts ? 'RETRY ' + attempts + '/5' : 'CONNECTING' },
-    { label: 'FFMPEG', value: system ? (system.ffmpeg ? 'FOUND' : 'MISSING') : none, ok: !!(system && system.ffmpeg) },
-    { label: 'YT-DLP', value: system ? (system.ytdlp_version || 'UNKNOWN') : none, ok: !!(system && system.ytdlp_version) },
-    { label: 'JS RUNTIME', value: system ? (rt ? (rt.name + ' ' + (rt.version || '')).trim().toUpperCase() : 'NONE') : none,
+    { label: t('tactical.splash.interface'), value: t('tactical.splash.loaded'), ok: true },
+    { label: t('tactical.splash.backend'), value: system ? t('tactical.splash.online', { version: system.app_version }) : none, ok: !!system,
+      waiting: attempts ? t('tactical.splash.retry', { count: attempts }) : t('tactical.splash.connecting') },
+    { label: 'FFMPEG', value: system ? (system.ffmpeg ? t('tactical.splash.found') : t('tactical.splash.missing')) : none, ok: !!(system && system.ffmpeg) },
+    { label: 'YT-DLP', value: system ? (system.ytdlp_version || t('tactical.splash.unknown')) : none, ok: !!(system && system.ytdlp_version) },
+    { label: t('tactical.splash.jsRuntime'), value: system ? (rt ? (rt.name + ' ' + (rt.version || '')).trim().toUpperCase() : t('tactical.splash.none')) : none,
       ok: !!(rt && rt.supported) },
     // the library's database (its size comes with the server's answer: a count of its records would
     // wait for a cold database query, which can take longer than this whole screen)
-    { label: 'LIBRARY DB', value: system ? (system.db_size_bytes != null ? fmtBytes(system.db_size_bytes) + ' OPEN' : 'OPEN') : none,
+    { label: t('tactical.splash.libraryDb'), value: system ? (system.db_size_bytes != null ? t('tactical.splash.openSize', { size: fmtBytes(system.db_size_bytes) }) : t('tactical.splash.open')) : none,
       ok: !!system },
   ];
 }
@@ -181,9 +182,9 @@ function Operator({ progress, ready }) {
       <Art />
       <div className="tsp-tag">
         <div className="tsp-tag-jp">作戦要員</div>
-        <div><span>OPERATOR</span><b>MELLOW</b></div>
-        <div><span>UNIT</span><b>DLP-01</b></div>
-        <div><span>STATUS</span><b className={ready ? 'ok' : 'wait'}>{ready ? 'READY' : 'STANDBY'}</b></div>
+        <div><span>{t('tactical.splash.operator')}</span><b>MELLOW</b></div>
+        <div><span>{t('tactical.splash.unit')}</span><b>DLP-01</b></div>
+        <div><span>{t('tactical.splash.status')}</span><b className={ready ? 'ok' : 'wait'}>{ready ? t('tactical.splash.ready') : t('tactical.splash.standby')}</b></div>
       </div>
     </figure>
   );
@@ -196,7 +197,7 @@ const TopBand = React.memo(function TopBand() {
   return (
     <header className="tsp-band top">
       <span>MELLOWDLP <em>//</em> OPS CONSOLE</span>
-      <span className="tsp-band-jp">起動シークエンス <em>·</em> BOOT SEQUENCE</span>
+      <span className="tsp-band-jp">起動シークエンス <em>·</em> {t('tactical.splash.bootSequence')}</span>
       <Clock />
     </header>
   );
@@ -205,7 +206,7 @@ const TopBand = React.memo(function TopBand() {
 const BottomBand = React.memo(function BottomBand() {
   return (
     <footer className="tsp-band bottom">
-      <span>UNIT DLP-01 <em>·</em> LOCAL SERVER</span>
+      <span>{t('tactical.splash.unit')} DLP-01 <em>·</em> {t('tactical.splash.localServer')}</span>
       <span className="tsp-ruler" aria-hidden="true">
         <svg viewBox="0 0 400 14" preserveAspectRatio="none">
           {Array.from({ length: 31 }, (_, i) => {
@@ -224,15 +225,14 @@ function SignedOut({ signedOut }) {
   return (
     <div className="tac-boot tac-boot-denied">
       <div className="tac-boot-box">
-        <div className="tac-boot-top"><span>MELLOWDLP // OPS CONSOLE</span><span>NO SESSION</span></div>
-        <div className="tac-boot-title">NOT SIGNED IN</div>
+        <div className="tac-boot-top"><span>MELLOWDLP // OPS CONSOLE</span><span>{t('tactical.splash.noSession')}</span></div>
+        <div className="tac-boot-title">{t('tactical.splash.notSignedIn')}</div>
         <div className="tac-boot-msg">
-          This page wasn't opened by MellowDLP, or MellowDLP has restarted since.
-          Open MellowDLP from its icon: it opens a signed-in window.
+          {t('tactical.splash.notOpened')}
         </div>
         {signedOut.download && (
           <div className="tac-boot-msg">
-            Still not working? Get the latest MellowDLP:{' '}
+            {t('tactical.splash.stillNot')}{' '}
             <a href={signedOut.download} target="_blank" rel="noreferrer">
               {signedOut.download.replace(/^https:\/\//, '')}
             </a>
@@ -257,7 +257,7 @@ export function TacticalLoadingScreen({ onReady }) {
   const progress = lit / SEGMENTS;
   const ready = lit === SEGMENTS;
   return (
-    <div className={'tsp' + (ready ? ' ready' : '')} onClick={skip} title="Click to skip">
+    <div className={'tsp' + (ready ? ' ready' : '')} onClick={skip} title={t('tactical.splash.skip')}>
       <div className="tsp-power" />
       <Grid />
       <div className="tsp-corners"><i className="tsp-corner tl" /><i className="tsp-corner tr" /><i className="tsp-corner bl" /><i className="tsp-corner br" /></div>
@@ -268,13 +268,13 @@ export function TacticalLoadingScreen({ onReady }) {
         <div className="tsp-head">
           <div>
             <div className="tsp-title">MELLOW<span>DLP</span></div>
-            <div className="tsp-sub">汎用ダウンロード機 <em>·</em> {system ? 'v' + system.app_version : 'STARTING'}</div>
+            <div className="tsp-sub">汎用ダウンロード機 <em>·</em> {system ? 'v' + system.app_version : t('tactical.splash.starting')}</div>
           </div>
-          <div className="tsp-count"><b>{String(ticked).padStart(2, '0')}</b><span>SYSTEMS<br />ONLINE</span></div>
+          <div className="tsp-count"><b>{String(ticked).padStart(2, '0')}</b><span style={{ whiteSpace: 'pre-line' }}>{t('tactical.splash.systemsOnline')}</span></div>
         </div>
         <div className="tsp-hazard">
-          <span className="tsp-hz wait">STANDBY <em>待機中</em></span>
-          <span className="tsp-hz go">LAUNCH READY <em>発進可能</em></span>
+          <span className="tsp-hz wait">{t('tactical.splash.waiting')} <em>待機中</em></span>
+          <span className="tsp-hz go">{t('tactical.splash.launchReady')} <em>発進可能</em></span>
         </div>
         <ol className="tsp-log">
           {rows.map((r, i) => {
@@ -290,7 +290,7 @@ export function TacticalLoadingScreen({ onReady }) {
         <div className="tsp-seg" aria-hidden="true">
           {Array.from({ length: SEGMENTS }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} />)}
         </div>
-        <div className="tsp-foot"><span>CLICK ANYWHERE TO SKIP</span><span>LINK {window.location.host || 'LOCAL'}</span></div>
+        <div className="tsp-foot"><span>{t('tactical.splash.skipAnywhere')}</span><span>{t('tactical.splash.linkTo', { host: window.location.host || 'LOCAL' })}</span></div>
       </section>
       <BottomBand />
     </div>

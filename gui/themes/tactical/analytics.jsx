@@ -7,13 +7,14 @@
 'use strict';
 
 import { fmtBytes, fmtDate, fmtEta, fmtSpeed, fmtTimestamp, timeAgo } from '../../lib/util.js';
+import { t, tp } from '../../lib/i18n.js';
 import { EditableStat } from '../../components/common.jsx';
 import { Brackets, Caption, LabelBlock, Node, Reg, RingGauge, SegBar, Spark } from './ornaments.jsx';
 import { PageHead } from './feed.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
-const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+// Sunday first, as the server counts them
+const dayNames = () => t('analytics.charts.weekdays').split(' ');
 const TAU = Math.PI * 2;
 
 export function TacticalAnalyticsView(props) {
@@ -25,20 +26,20 @@ export function TacticalAnalyticsView(props) {
   const syncs = s.sync_runs || [];
   const errors = (s.status_counts || {}).error || 0;
   const inRange = dailyTrend.reduce((n, d) => n + d.y, 0);
-  const rangeName = range === 'all' ? 'ALL TIME' : 'LAST ' + range.toUpperCase();
+  const rangeName = t('tactical.analytics.span' + (range === 'all' ? t('tactical.analytics.typeAll') : range));
 
   return (
     <div className="content active">
       <div className="tx-page ta">
-        <PageHead num="04" kicker="SECTION 04 // AFTER-ACTION REPORT" title="INTEL" jp="戦果">
-          <div className="tx-menu" role="radiogroup" aria-label="Range" data-tour="analytics-range">
-            {[['7d', '7 days'], ['30d', '30 days'], ['all', 'All time']].map(([k, t]) => (
+        <PageHead num="04" kicker={t('tactical.analytics.kicker')} title={t('tactical.analytics.title')} jp="戦果">
+          <div className="tx-menu" role="radiogroup" aria-label={t('tactical.analytics.range')} data-tour="analytics-range">
+            {[['7d', t('tactical.analytics.range7d')], ['30d', t('tactical.analytics.range30d')], ['all', t('tactical.analytics.rangeAll')]].map(([k, name]) => (
               <button key={k} type="button" role="radio" aria-checked={range === k} className={range === k ? 'hot' : ''}
-                onClick={() => setRange(k)}>{t}</button>
+                onClick={() => setRange(k)}>{name}</button>
             ))}
           </div>
-          <button type="button" className="tx-btn" data-tour="analytics-wrapped" title="Year in review" onClick={openWrapped}>✦ Wrapped</button>
-          <button type="button" className="tx-btn go" data-tour="analytics-export" onClick={handleExport}>↓ Export CSV</button>
+          <button type="button" className="tx-btn" data-tour="analytics-wrapped" title={t('tactical.analytics.wrappedHint')} onClick={openWrapped}>{t('tactical.analytics.wrapped')}</button>
+          <button type="button" className="tx-btn go" data-tour="analytics-export" onClick={handleExport}>{t('tactical.analytics.export')}</button>
         </PageHead>
 
         {wrappedOpen && <Debrief year={wrappedYear} data={wrappedData} setYear={setWrappedYear} onClose={closeWrapped} />}
@@ -49,71 +50,71 @@ export function TacticalAnalyticsView(props) {
           <div className="ta-rate">
             <RingGauge value={(rate ?? 0) / 100} size={196} live={rate != null}>
               <span className="ta-rate-val">{rate != null ? rate : '—'}<small>{rate != null ? '%' : ''}</small></span>
-              <span className="tx-micro">SUCCESS RATE</span>
+              <span className="tx-micro">{t('tactical.analytics.successRate')}</span>
             </RingGauge>
-            <span className="ta-rate-note">CANCELS LEFT OUT</span>
+            <span className="ta-rate-note">{t('tactical.analytics.cancelsOut')}</span>
           </div>
           <div className="ta-reads">
-            <Read n="R1" label="Downloads" sub="all time">
+            <Read n="R1" label={t('tactical.analytics.downloads')} sub={t('tactical.analytics.allTime')}>
               <EditableStat value={statVal('total_downloads', s.total_downloads || 0)} colorClass=""
                 format={v => Number(v).toLocaleString()} onSave={v => saveOverride('total_downloads', v)} />
             </Read>
-            <Read n="R2" label="Storage" sub="on disk">
+            <Read n="R2" label={t('tactical.analytics.storage')} sub={t('tactical.analytics.onDisk')}>
               <EditableStat value={statVal('total_size_bytes', s.total_size_bytes || 0)} colorClass=""
                 format={v => fmtBytes(Number(v))} onSave={v => saveOverride('total_size_bytes', v)} />
             </Read>
-            <Read n="R3" label="Sources" sub="distinct sites">
+            <Read n="R3" label={t('tactical.analytics.sources')} sub={t('tactical.analytics.distinctSites')}>
               <EditableStat value={statVal('platform_count', (s.by_platform || []).length)} colorClass=""
                 format={v => String(v)} onSave={v => saveOverride('platform_count', v)} />
             </Read>
-            <Read n="R4" label="Avg speed" sub="per download">
+            <Read n="R4" label={t('tactical.analytics.avgSpeed')} sub={t('tactical.analytics.perDownload')}>
               <EditableStat value={statVal('avg_speed_bps', s.avg_speed_bps || 0)} colorClass=""
                 format={v => fmtSpeed(Number(v))} onSave={v => saveOverride('avg_speed_bps', v)} />
             </Read>
-            <Read n="R5" label="Media time" sub="hours of content">
-              <b>{Math.round((s.total_duration_seconds || 0) / 3600).toLocaleString()}<small>H</small></b>
+            <Read n="R5" label={t('tactical.analytics.mediaTime')} sub={t('tactical.analytics.hoursOf')}>
+              <b>{Math.round((s.total_duration_seconds || 0) / 3600).toLocaleString()}<small>{'H'}</small></b>
             </Read>
-            <Read n="R6" label="Failures" sub="errored downloads" tone={errors ? 'bad' : ''}><b>{errors.toLocaleString()}</b></Read>
-            <Read n="R7" label="In range" sub={rangeName.toLowerCase()}><b>{inRange.toLocaleString()}</b></Read>
-            <Read n="R8" label="Last sync" sub={syncs.length + ' runs logged'}>
-              <b className="small">{syncs.length ? timeAgo(syncs[0].synced_at).toUpperCase() : 'NEVER'}</b>
+            <Read n="R6" label={t('tactical.analytics.failures')} sub={t('tactical.analytics.errored')} tone={errors ? 'bad' : ''}><b>{errors.toLocaleString()}</b></Read>
+            <Read n="R7" label={t('tactical.analytics.inRange')} sub={rangeName.toLowerCase()}><b>{inRange.toLocaleString()}</b></Read>
+            <Read n="R8" label={t('tactical.analytics.lastSync')} sub={t('tactical.analytics.runs', { count: syncs.length })}>
+              <b className="small">{syncs.length ? timeAgo(syncs[0].synced_at).toUpperCase() : t('tactical.analytics.never')}</b>
             </Read>
           </div>
         </section>
 
         <div className="ta-charts" data-tour="analytics-charts">
           <section className="tx-block ta-tempo-block">
-            <Caption num="A" title="Ops tempo" jp="作戦テンポ"><span className="tx-micro">DOWNLOADS PER DAY — {rangeName}</span></Caption>
+            <Caption num="A" title={t('tactical.analytics.tempo')} jp="作戦テンポ"><span className="tx-micro">{t('tactical.analytics.tempoSub', { span: rangeName })}</span></Caption>
             <Tempo days={dailyTrend} fails={dailyFailures} />
-            <div className="ta-legend"><i className="ok" />DONE<i className="bad" />FAILED<i className="peak" />PEAK DAY</div>
+            <div className="ta-legend"><i className="ok" />{t('tactical.analytics.legendDone')}<i className="bad" />{t('tactical.analytics.legendFailed')}<i className="peak" />{t('tactical.analytics.legendPeak')}</div>
           </section>
           <section className="tx-block ta-dial-block">
-            <Caption num="B" title="Hour dial" jp="時刻" />
+            <Caption num="B" title={t('tactical.analytics.hourDial')} jp="時刻" />
             <HourDial grid={s.dow_hourly || []} hourly={hourly} />
           </section>
           <section className="tx-block ta-payload-block">
-            <Caption num="C" title="Payload" jp="形式"><span className="tx-micro">SPACE BY FORMAT</span></Caption>
+            <Caption num="C" title={t('tactical.analytics.payload')} jp="形式"><span className="tx-micro">{t('tactical.analytics.payloadSub')}</span></Caption>
             <Payload items={(s.storage_by_format || []).slice(0, 5)} />
           </section>
           <section className="tx-block ta-targets-block">
-            <Caption num="D" title="Sources" jp="出所"><span className="tx-micro">DOWNLOADS BY SITE</span></Caption>
+            <Caption num="D" title={t('tactical.analytics.sources')} jp="出所"><span className="tx-micro">{t('tactical.analytics.bySite')}</span></Caption>
             <Targets items={(s.by_platform || []).slice(0, 7)} />
           </section>
           <section className="tx-block ta-trends-block">
-            <Caption num="E" title="Trends" jp="推移" />
-            <Trend label="Storage growth" samples={(s.storage_growth || []).map(d => d.bytes)} fmt={fmtBytes} />
-            <Trend label="Speed per day" samples={(s.speed_by_day || []).map(d => d.avg_bps)} fmt={fmtSpeed} hot />
-            <Trend label="Failures per day" samples={(s.failures_by_day || []).length ? dailyFailures.map(d => d.y) : []}
-              fmt={v => String(v)} bad empty="NO FAILURES IN RANGE" />
+            <Caption num="E" title={t('tactical.analytics.trends')} jp="推移" />
+            <Trend label={t('tactical.analytics.growth')} samples={(s.storage_growth || []).map(d => d.bytes)} fmt={fmtBytes} />
+            <Trend label={t('tactical.analytics.speedPerDay')} samples={(s.speed_by_day || []).map(d => d.avg_bps)} fmt={fmtSpeed} hot />
+            <Trend label={t('tactical.analytics.failuresPerDay')} samples={(s.failures_by_day || []).length ? dailyFailures.map(d => d.y) : []}
+              fmt={v => String(v)} bad empty={t('tactical.analytics.noFailures')} />
           </section>
         </div>
 
         <div className="ta-logs">
           <section className="tx-block" data-tour="analytics-sync-health">
-            <Caption num="F" title="Sortie log" jp="同期"><span className="tx-micro">LAST {syncs.length || 10} SYNC RUNS</span></Caption>
+            <Caption num="F" title={t('tactical.analytics.sorties')} jp="同期"><span className="tx-micro">{t('tactical.analytics.sortiesSub', { count: syncs.length || 10 })}</span></Caption>
             {syncs.length ? (
               <table className="ta-table">
-                <thead><tr><th /><th>WHEN</th><th>FOLDER</th><th className="r">NEW</th><th className="r">ERR</th><th className="r">TIME</th></tr></thead>
+                <thead><tr><th /><th>{t('tactical.analytics.when')}</th><th>{t('tactical.analytics.folder')}</th><th className="r">{t('tactical.analytics.new')}</th><th className="r">{t('tactical.analytics.err')}</th><th className="r">{t('tactical.analytics.time')}</th></tr></thead>
                 <tbody>
                   {syncs.map((r, i) => (
                     <tr key={i}>
@@ -127,10 +128,10 @@ export function TacticalAnalyticsView(props) {
                   ))}
                 </tbody>
               </table>
-            ) : <Empty>NO SYNC RUNS LOGGED YET — RUN A VAULT OR LIBRARY SYNC</Empty>}
+            ) : <Empty>{t('tactical.analytics.noSyncs')}</Empty>}
           </section>
           <section className="tx-block" data-tour="analytics-recent">
-            <Caption num="G" title="Latest" jp="最新"><span className="tx-micro">LAST 10 RECORDS</span></Caption>
+            <Caption num="G" title={t('tactical.analytics.latest')} jp="最新"><span className="tx-micro">{t('tactical.analytics.latestSub')}</span></Caption>
             <ol className="ta-rows">
               {(s.recent_records || []).map((r, i) => (
                 <li key={r.id}>
@@ -139,10 +140,10 @@ export function TacticalAnalyticsView(props) {
                   <span className="m">{(r.platform || '—').toUpperCase()}</span>
                   <span className="m">{r.format ? r.format.toUpperCase() : '—'}</span>
                   <span className="m r">{fmtBytes(r.file_size_bytes)}</span>
-                  <span className={'st ' + (r.status === 'success' ? 'good' : 'bad')}>{r.status === 'success' ? 'OK' : (r.status || '').toUpperCase()}</span>
+                  <span className={'st ' + (r.status === 'success' ? 'good' : 'bad')}>{r.status === 'success' ? 'OK' : t('analytics.status.' + (r.status || 'error'))}</span>
                 </li>
               ))}
-              {!(s.recent_records || []).length && <li className="empty"><Empty>NO RECORDS YET — DOWNLOADS FILL THIS REPORT</Empty></li>}
+              {!(s.recent_records || []).length && <li className="empty"><Empty>{t('tactical.analytics.noRecords')}</Empty></li>}
             </ol>
           </section>
         </div>
@@ -170,7 +171,7 @@ function Read({ n, label, sub, tone = '', children }) {
 // Downloads per day as LED columns: one lit segment per share of the busiest day, the failed ones stacked
 // in red on top, the busiest day in the accent. Uniformly scaled (no stretched text).
 function Tempo({ days, fails }) {
-  if (!days.length) return <Empty>NO DOWNLOADS IN RANGE</Empty>;
+  if (!days.length) return <Empty>{t('tactical.analytics.noDownloads')}</Empty>;
   const failBy = new Map(fails.map(d => [d.x, d.y]));
   const max = Math.max(1, ...days.map(d => d.y + (failBy.get(d.x) || 0)));
   const SEG = 16, W = 760, H = 262, top = 14, base = H - 24, left = 34;
@@ -182,7 +183,7 @@ function Tempo({ days, fails }) {
   const marks = days.length <= 8 ? days.map((_, i) => i) : [0, Math.floor(days.length / 3), Math.floor((2 * days.length) / 3), days.length - 1];
   return (
     <svg className="ta-tempo" viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label={`Downloads per day over ${days.length} days, at most ${max} a day`}>
+      aria-label={t('tactical.analytics.tempoLabel', { count: days.length, max })}>
       {[0, 0.5, 1].map(f => {
         const y = base - f * (base - top);
         return (
@@ -204,7 +205,7 @@ function Tempo({ days, fails }) {
         }
         return (
           <g key={d.x} className="ta-col" style={{ '--i': Math.min(i, 45) }}>
-            <title>{d.x}: {d.y} done{bad ? `, ${bad} failed` : ''}</title>
+            <title>{t(bad ? 'tactical.analytics.dayTipFailed' : 'tactical.analytics.dayTip', { day: d.x, done: d.y, failed: bad })}</title>
             <rect className="ta-col-hit" x={left + i * step} y={top} width={step} height={base - top} />
             {cells.length ? cells : <rect className="zero" x={x} y={base - 1} width={bw} height={1} />}
           </g>
@@ -235,8 +236,8 @@ function HourDial({ grid, hourly }) {
   return (
     <div className="ta-dial">
       <svg viewBox={`0 0 ${S} ${S}`} width={S} height={S} role="img"
-        aria-label={total ? `Downloads by hour, busiest at ${pad(peak)}:00` : 'No downloads yet'}>
-        {DAYS.map((d, di) => Array.from({ length: 24 }, (_, h) => {
+        aria-label={total ? t('tactical.analytics.dialLabel', { hour: pad(peak) }) : t('tactical.analytics.dialNone')}>
+        {dayNames().map((d, di) => Array.from({ length: 24 }, (_, h) => {
           const v = (grid[di] || [])[h] || 0;
           return (
             <path key={d + h} className="ta-dial-cell" d={cell(r0 + di * dr, r0 + (di + 1) * dr - 1.5, h)}
@@ -248,7 +249,7 @@ function HourDial({ grid, hourly }) {
         {hourly.map((v, h) => (
           <path key={'s' + h} className={'ta-dial-sum' + (h === peak && total ? ' peak' : '')} d={cell(sumIn, sumOut, h)}
             style={{ fill: v ? `rgba(var(--accent-rgb),${(0.2 + (v / maxH) * 0.8).toFixed(2)})` : undefined, '--h': h }}>
-            <title>{pad(h)}:00 — {v} downloads</title>
+            <title>{t('tactical.analytics.hourTip', { hour: pad(h), count: v })}</title>
           </path>
         ))}
         {Array.from({ length: 24 }, (_, h) => {
@@ -263,9 +264,9 @@ function HourDial({ grid, hourly }) {
       </svg>
       <div className="ta-dial-mid">
         <b>{total ? pad(peak) + ':00' : '--:--'}</b>
-        <span className="tx-micro">PEAK HOUR</span>
+        <span className="tx-micro">{t('tactical.analytics.peakHour')}</span>
       </div>
-      <div className="ta-dial-key tx-micro">RINGS: SUN (IN) → SAT (OUT) · OUTER: EVERY DAY</div>
+      <div className="ta-dial-key tx-micro">{t('tactical.analytics.dialKey')}</div>
     </div>
   );
 }
@@ -273,7 +274,7 @@ function HourDial({ grid, hourly }) {
 // Space by format: one arc per format on concentric tracks (270°, like the ring gauge), the biggest in the
 // accent; the arcs draw on once (stroke-dashoffset)
 function Payload({ items }) {
-  if (!items.length) return <Empty>NO FILES YET</Empty>;
+  if (!items.length) return <Empty>{t('tactical.analytics.noFiles')}</Empty>;
   const S = 196, c = S / 2, START = 135, SWEEP = 270;
   const total = items.reduce((n, d) => n + d.bytes, 0) || 1;
   // dash = its share of the track, gap longer than the track: dashoffset share → 0 draws it on
@@ -285,7 +286,7 @@ function Payload({ items }) {
   };
   return (
     <div className="ta-payload">
-      <svg viewBox={`0 0 ${S} ${S}`} width={S} height={S} role="img" aria-label="Space used by each format">
+      <svg viewBox={`0 0 ${S} ${S}`} width={S} height={S} role="img" aria-label={t('tactical.analytics.payloadLabel')}>
         {items.map((d, i) => {
           const r = 88 - i * 15;
           return (
@@ -296,7 +297,7 @@ function Payload({ items }) {
             </g>
           );
         })}
-        <text className="ta-axis" x={c} y={S - 10} textAnchor="middle">SHARE OF {fmtBytes(total)}</text>
+        <text className="ta-axis" x={c} y={S - 10} textAnchor="middle">{t('tactical.analytics.shareOf', { size: fmtBytes(total) })}</text>
       </svg>
       <ol className="ta-pl-legend">
         {items.map((d, i) => (
@@ -313,7 +314,7 @@ function Payload({ items }) {
 }
 
 function Targets({ items }) {
-  if (!items.length) return <Empty>NO SOURCES YET</Empty>;
+  if (!items.length) return <Empty>{t('tactical.analytics.noSources')}</Empty>;
   const max = Math.max(1, ...items.map(p => p.count));
   return (
     <ol className="ta-targets">
@@ -335,7 +336,7 @@ function Trend({ label, samples, fmt, hot = false, bad = false, empty }) {
     <div className={'ta-trend' + (hot ? ' hot' : '') + (bad ? ' bad' : '')}>
       <div className="ta-trend-head"><span className="tx-micro">{label}</span><b>{last == null ? '—' : fmt(last)}</b></div>
       {samples.length ? <Spark samples={samples} width={300} height={34} className={hot ? 'live' : ''} />
-        : <Empty>{empty || 'NO DATA IN RANGE'}</Empty>}
+        : <Empty>{empty || t('tactical.analytics.noData')}</Empty>}
     </div>
   );
 }
@@ -348,25 +349,25 @@ function History({
   return (
     <section className="tx-block ta-history tx-bracketed">
       <Brackets />
-      <Caption num="H" title="Archive log" jp="履歴"><span className="tx-micro">EVERY DOWNLOAD · SEARCH · AGAIN · OPEN</span></Caption>
+      <Caption num="H" title={t('tactical.analytics.archive')} jp="履歴"><span className="tx-micro">{t('tactical.analytics.archiveSub')}</span></Caption>
       <div className="ta-hbar">
         <label className="ta-find">
-          <span className="ta-find-p" aria-hidden="true">&gt;</span>
-          <input className="ta-find-in" placeholder="Search title / url / uploader…" value={search} spellCheck={false}
-            onChange={e => searchHistory(e.target.value)} aria-label="Search the history" />
+          <span className="ta-find-p" aria-hidden="true">{'>'}</span>
+          <input className="ta-find-in" placeholder={t('tactical.analytics.searchHint')} value={search} spellCheck={false}
+            onChange={e => searchHistory(e.target.value)} aria-label={t('tactical.analytics.searchLabel')} />
         </label>
-        <div className="tx-menu" role="radiogroup" aria-label="Type">
-          {[['all', 'All'], ['video', 'Video'], ['audio', 'Audio']].map(([v, t]) => (
+        <div className="tx-menu" role="radiogroup" aria-label={t('tactical.analytics.type')}>
+          {[['all', t('tactical.analytics.typeAll')], ['video', t('tactical.analytics.typeVideo')], ['audio', t('tactical.analytics.typeAudio')]].map(([v, name]) => (
             <button key={v} type="button" role="radio" aria-checked={typeFilter === v} className={typeFilter === v ? 'hot' : ''}
-              onClick={() => filterHistoryType(v)}>{t}</button>
+              onClick={() => filterHistoryType(v)}>{name}</button>
           ))}
         </div>
         <span className="tx-micro ta-hcount">{rows.length ? `${offset + 1}–${offset + rows.length}` : '0'}</span>
-        <button type="button" className="tx-btn sm" disabled={!historyHasPrev} onClick={historyPrev}>‹ Prev</button>
-        <button type="button" className="tx-btn sm" disabled={!historyHasNext} onClick={historyNext}>Next ›</button>
+        <button type="button" className="tx-btn sm" disabled={!historyHasPrev} onClick={historyPrev}>{t('tactical.analytics.prev')}</button>
+        <button type="button" className="tx-btn sm" disabled={!historyHasNext} onClick={historyNext}>{t('tactical.analytics.next')}</button>
       </div>
       <table className="ta-table ta-htable">
-        <thead><tr><th>#</th><th>TITLE</th><th>FMT</th><th className="r">SIZE</th><th>DATE</th><th>STATUS</th><th /></tr></thead>
+        <thead><tr><th>#</th><th>{t('tactical.analytics.colTitle')}</th><th>{t('tactical.analytics.colFormat')}</th><th className="r">{t('tactical.analytics.colSize')}</th><th>{t('tactical.analytics.colDate')}</th><th>{t('tactical.analytics.colStatus')}</th><th /></tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.id}>
@@ -375,19 +376,19 @@ function History({
               <td className="mono">{(r.format || '—').toUpperCase()}</td>
               <td className="mono r">{fmtBytes(r.file_size_bytes)}</td>
               <td className="mono">{fmtDate(r.timestamp)}</td>
-              <td className={'mono ' + (r.status === 'success' ? 'good' : 'bad')} title={r.error_message || ''}>{(r.status || '').toUpperCase()}</td>
+              <td className={'mono ' + (r.status === 'success' ? 'good' : 'bad')} title={r.error_message || ''}>{t('analytics.status.' + (r.status || 'error'))}</td>
               <td className="acts">
                 <span className="tx-menu">
-                  {r.url && <button type="button" title="Download again" onClick={() => redownloadHistoryRow(r)}>↻ Again</button>}
-                  {r.file_path && <button type="button" title="Open file" onClick={() => openHistoryFile(r)}>▶ Open</button>}
-                  <button type="button" className="bad" title="Delete record" aria-label="Delete record" onClick={() => deleteHistoryRow(r)}>✕</button>
+                  {r.url && <button type="button" title={t('tactical.analytics.againHint')} onClick={() => redownloadHistoryRow(r)}>{t('tactical.analytics.again')}</button>}
+                  {r.file_path && <button type="button" title={t('tactical.analytics.openHint')} onClick={() => openHistoryFile(r)}>{t('tactical.analytics.open')}</button>}
+                  <button type="button" className="bad" title={t('tactical.analytics.deleteHint')} aria-label={t('tactical.analytics.deleteHint')} onClick={() => deleteHistoryRow(r)}>✕</button>
                 </span>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {!rows.length && !loading && <Empty>NO MATCHING RECORDS</Empty>}
+      {!rows.length && !loading && <Empty>{t('tactical.analytics.noMatch')}</Empty>}
     </section>
   );
 }
@@ -404,42 +405,42 @@ function Debrief({ year, data, setYear, onClose }) {
   const maxM = Math.max(1, ...months);
   const ups = (data && data.top_uploaders) || [];
   const maxU = Math.max(1, ...ups.map(u => u.count));
-  const msg = !data ? `COMPILING ${year}…` : data.error ? `COULDN'T LOAD ${year}. TRY AGAIN IN A MOMENT.`
-    : !data.total_downloads ? `NOTHING DOWNLOADED IN ${year} — A QUIET YEAR.` : null;
+  const msg = !data ? t('tactical.analytics.debriefLoading', { year }) : data.error ? t('tactical.analytics.debriefFailed', { year })
+    : !data.total_downloads ? t('tactical.analytics.debriefQuiet', { year }) : null;
   return (
     <div className="ta-debrief-veil" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="ta-debrief tx-bracketed" role="dialog" aria-modal="true" aria-label={'Mellow Wrapped ' + year}>
         <Brackets size={14} inset={-7} />
         <div className="ta-debrief-top">
-          <span className="tx-micro">ANNUAL DEBRIEF // 年次報告</span>
-          <span className="ta-debrief-title">✦ WRAPPED <b>{year}</b></span>
-          <button type="button" className="ta-debrief-x" aria-label="Close" onClick={onClose}>✕</button>
+          <span className="tx-micro">{t('tactical.analytics.debrief')} // 年次報告</span>
+          <span className="ta-debrief-title">{tp('tactical.analytics.debriefTitle', { year: <b key="year">{year}</b> })}</span>
+          <button type="button" className="ta-debrief-x" aria-label={t('tactical.analytics.close')} onClick={onClose}>✕</button>
         </div>
         {msg ? <div className="ta-debrief-msg"><Reg size={9} />{msg}</div> : (
           <div className="ta-debrief-body">
             <div className="ta-debrief-ring">
               <RingGauge value={(data.success_rate ?? 0) / 100} size={176} live>
                 <span className="ta-rate-val">{data.success_rate ?? '—'}<small>{data.success_rate != null ? '%' : ''}</small></span>
-                <span className="tx-micro">SUCCESS</span>
+                <span className="tx-micro">{t('tactical.analytics.success')}</span>
               </RingGauge>
             </div>
             <div className="ta-debrief-reads">
-              <LabelBlock value={data.total_downloads.toLocaleString()} caption="DOWNLOADS" className="hot" />
-              <LabelBlock value={Math.round(data.total_duration_seconds / 3600).toLocaleString() + 'h'} caption="HOURS OF MEDIA" className="dark" />
-              <LabelBlock value={fmtBytes(data.total_size_bytes)} caption="STORAGE" className="dark" />
+              <LabelBlock value={data.total_downloads.toLocaleString()} caption={t('tactical.analytics.debriefDownloads')} className="hot" />
+              <LabelBlock value={Math.round(data.total_duration_seconds / 3600).toLocaleString() + 'h'} caption={t('tactical.analytics.hoursMedia')} className="dark" />
+              <LabelBlock value={fmtBytes(data.total_size_bytes)} caption={t('tactical.analytics.debriefStorage')} className="dark" />
               {data.busiest_day && (
-                <div className="ta-debrief-busy"><span className="tx-micro">BUSIEST DAY</span>
-                  <b>{data.busiest_day.day}</b><span>{data.busiest_day.count} downloads</span></div>
+                <div className="ta-debrief-busy"><span className="tx-micro">{t('tactical.analytics.busiest')}</span>
+                  <b>{data.busiest_day.day}</b><span>{t('tactical.analytics.downloadsCount', { count: data.busiest_day.count })}</span></div>
               )}
             </div>
             <div className="ta-debrief-months">
-              <span className="tx-micro">MONTH BY MONTH</span>
+              <span className="tx-micro">{t('tactical.analytics.months')}</span>
               <div className="ta-months">
-                {MONTHS.map((m, i) => {
+                {t('tactical.analytics.monthNames').split(' ').map((m, i) => {
                   const v = months[i] || 0;
                   const lit = v ? Math.max(1, Math.round((v / maxM) * 10)) : 0;
                   return (
-                    <div key={m} className="ta-month" title={`${m}: ${v} downloads`}>
+                    <div key={m} className="ta-month" title={t('tactical.analytics.monthTip', { month: m, count: v })}>
                       <span className="ta-month-col">
                         {Array.from({ length: 10 }, (_, k) => <i key={k} className={k < lit ? (v === maxM ? 'peak' : 'on') : ''} style={{ '--k': k, '--i': i }} />)}
                       </span>
@@ -451,7 +452,7 @@ function Debrief({ year, data, setYear, onClose }) {
             </div>
             {ups.length > 0 && (
               <ol className="ta-targets ta-debrief-ups">
-                <li className="head"><span className="tx-micro">TOP CHANNELS</span></li>
+                <li className="head"><span className="tx-micro">{t('tactical.analytics.topChannels')}</span></li>
                 {ups.map((u, i) => (
                   <li key={u.uploader}>
                     <span className="num">{pad(i + 1)}</span>
@@ -468,7 +469,7 @@ function Debrief({ year, data, setYear, onClose }) {
           <button type="button" className="tx-btn sm" onClick={() => setYear(y => y - 1)}>‹ {year - 1}</button>
           {year < thisYear && <button type="button" className="tx-btn sm" onClick={() => setYear(y => y + 1)}>{year + 1} ›</button>}
           <span className="ta-debrief-gap" />
-          <button type="button" className="tx-btn go" onClick={onClose}>Close</button>
+          <button type="button" className="tx-btn go" onClick={onClose}>{t('tactical.analytics.close')}</button>
         </div>
       </div>
     </div>

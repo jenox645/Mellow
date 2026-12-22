@@ -195,7 +195,7 @@ export function ClassicVaultView(v) {
 
                   {folder.watched && <span className="vfc-watched-badge">{t('vault.card.watched')}</span>}
                   {budgets[folder.path] && folder.size_bytes > budgets[folder.path] && (
-                    <span className="vfc-watched-badge" style={{ background: 'var(--danger)', top: 6, left: 6, right: 'auto' }} title={t('vault.card.overBudgetHint', { budget: fmtBytes(budgets[folder.path]) })}>
+                    <span className="vfc-watched-badge" style={{ background: 'var(--danger)', color: 'var(--on-accent)', top: 6, left: 6, right: 'auto' }} title={t('vault.card.overBudgetHint', { budget: fmtBytes(budgets[folder.path]) })}>
                       {t('vault.card.overBudget')}
                     </span>
                   )}

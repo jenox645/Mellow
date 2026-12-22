@@ -24,7 +24,7 @@ export function ClassicQueueView({
   startJobNow, retryJob, handleReorder, handleCancel, qTab, setQTab, handleRetryFailed, handleRetryAll,
 }) {
   const JOB_BADGE = { queued: 'queued', active: 'downloading', complete: 'completed', failed: 'failed', cancelled: 'queued' };
-  const JOB_COLOR = { queued: 'var(--accent)', active: 'var(--accent-2)', complete: 'var(--success)', failed: 'var(--danger)', cancelled: 'var(--t4)' };
+  const JOB_COLOR = { queued: 'var(--accent)', complete: 'var(--success)', failed: 'var(--danger)', cancelled: 'var(--t4)' };
 
   return (
     <div className="content active">

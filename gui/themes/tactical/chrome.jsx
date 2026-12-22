@@ -5,6 +5,7 @@
 'use strict';
 
 import { fitCanvas, fmtBytes, fmtSpeed, themeRgba } from '../../lib/util.js';
+import { t } from '../../lib/i18n.js';
 import { everyWhileVisible, useCanvasWidth } from '../../lib/hooks.js';
 import { SVG } from '../../components/icons.jsx';
 import { SegBar } from './ornaments.jsx';
@@ -14,14 +15,16 @@ import {
 } from '../../lib/constants.js';
 import { usePreloadedVictoryArt } from './victory.jsx';
 
-// The six sections, in the order of the 1–6 keys. `role` is what the command bar calls the page.
+// The six sections, in the order of the 1–6 keys. Their names: tactical.chrome.nav.ID in gui/i18n;
+// tactical.chrome.role.ID is what the command bar calls the page
+const navName = id => t('tactical.chrome.nav.' + id);
 const PAGES = [
-  { id: 'feed', label: 'FEED', num: '01', icon: 'feed', path: 'COMMAND', role: 'INTAKE' },
-  { id: 'queue', label: 'QUEUE', num: '02', icon: 'queue', path: 'QUEUE', role: 'JOB CONTROL' },
-  { id: 'vault', label: 'VAULT', num: '03', icon: 'vault', path: 'VAULT', role: 'MEDIA STORAGE' },
-  { id: 'analytics', label: 'ANALYTICS', num: '04', icon: 'analytics', path: 'ANALYTICS', role: 'TELEMETRY', lake: true },
-  { id: 'signal', label: 'SIGNAL API', num: '05', icon: 'signal', path: 'SIGNAL API', role: 'DATA LINK', lake: true },
-  { id: 'config', label: 'CONFIG', num: '06', icon: 'config', path: 'CONFIG', role: 'SYSTEM SETUP', lake: true },
+  { id: 'feed', num: '01' },
+  { id: 'queue', num: '02' },
+  { id: 'vault', num: '03' },
+  { id: 'analytics', num: '04', lake: true },
+  { id: 'signal', num: '05', lake: true },
+  { id: 'config', num: '06', lake: true },
 ];
 
 // The Sidebar slot: the header strip (brand, section tabs, system state) and the instrument rail
@@ -57,7 +60,7 @@ export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, 
   const lit = currentSpeed > 0 ? Math.max(1, Math.round((currentSpeed / peak) * GAUGE_SEGMENTS)) : 0;
   const [speedNum, speedUnit] = fmtSpeed(currentSpeed).split(' ');
   const trouble = !sysInfo.ffmpeg || appState === 'error';
-  const statusText = !sysInfo.ffmpeg ? 'FFMPEG MISSING' : appState === 'error' ? 'LAST DL FAILED' : 'ALL SYSTEMS NOMINAL';
+  const statusText = !sysInfo.ffmpeg ? t('tactical.chrome.ffmpegMissing') : appState === 'error' ? t('tactical.chrome.lastFailed') : t('tactical.chrome.nominal');
   const [dbNum, dbUnit] = fmtBytes(stats.total_size_bytes || 0).split(' ');
 
   return (
@@ -67,38 +70,38 @@ export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, 
           <img src="assets/mellow.ico" className="tac-brand-img" alt="" onError={(e) => { e.target.style.display = 'none'; }} />
           <div className="tac-brand-text">
             <div className="tac-brand-name">MELLOW<span>DLP</span></div>
-            <div className="tac-brand-sub">OPS CONSOLE // {sysInfo.app_version ? 'v' + sysInfo.app_version : '—'}</div>
+            <div className="tac-brand-sub">{t('tactical.chrome.console', { version: sysInfo.app_version ? 'v' + sysInfo.app_version : '—' })}</div>
           </div>
         </div>
 
-        <nav className="tac-tabs" aria-label="Sections">
+        <nav className="tac-tabs" aria-label={t('tactical.chrome.sections')}>
           {PAGES.map((p, i) => (
             <button
               type="button"
               key={p.id}
               className={'tac-tab nav-item' + (page === p.id ? ' on' : '') + (p.lake && !PAGES[i - 1].lake ? ' tac-tab-gap' : '')}
               aria-current={page === p.id ? 'page' : undefined}
-              title={p.label + ' — key ' + (i + 1)}
+              title={t('tactical.chrome.tabHint', { page: navName(p.id), key: i + 1 })}
               onClick={() => setPage(p.id)}
             >
               <span className="tac-tab-num">{p.num}</span>
-              <span className="tac-tab-icon" dangerouslySetInnerHTML={{ __html: SVG[p.icon] }} />
-              <span className="tac-tab-label">{p.label}</span>
+              <span className="tac-tab-icon" dangerouslySetInnerHTML={{ __html: SVG[p.id] }} />
+              <span className="tac-tab-label">{navName(p.id)}</span>
             </button>
           ))}
         </nav>
 
-        <div className={'tac-annun' + (trouble ? ' warn' : '')} title={'System status: ' + statusText}>
-          <div className="tac-annun-cap">SYS STATUS</div>
+        <div className={'tac-annun' + (trouble ? ' warn' : '')} title={t('tactical.chrome.statusHint', { status: statusText })}>
+          <div className="tac-annun-cap">{t('tactical.chrome.sysStatus')}</div>
           <div className="tac-annun-state"><i className="tac-lamp" /><span>{statusText}</span></div>
         </div>
       </header>
 
-      <aside className="tac-rail" aria-label="Telemetry">
+      <aside className="tac-rail" aria-label={t('tactical.chrome.telemetry')}>
         <div className="tac-rail-cap">TLM</div>
 
-        <div className={'tac-gauge' + (lit ? ' live' : '')} title="Download speed, against this session's peak">
-          <div className="tac-rail-label">DL SPEED</div>
+        <div className={'tac-gauge' + (lit ? ' live' : '')} title={t('tactical.chrome.speedHint')}>
+          <div className="tac-rail-label">{t('tactical.chrome.dlSpeed')}</div>
           <div className="tac-gauge-segs" aria-hidden="true">
             {Array.from({ length: GAUGE_SEGMENTS }, (_, i) => (
               <i key={i} className={'tac-seg' + (GAUGE_SEGMENTS - i <= lit ? ' on' : '')} />
@@ -107,21 +110,21 @@ export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, 
           <div className="tac-gauge-val">{speedNum}<span>{speedUnit}</span></div>
         </div>
 
-        <div className="tac-rail-graph" title="Download speed, last samples">
+        <div className="tac-rail-graph" title={t('tactical.chrome.samples')}>
           <canvas ref={canvasRef} />
         </div>
 
         {/* keyed by their value: a readout that changes ticks (tactical.css tac-tick) */}
-        <div className="tac-read" title="Downloads recorded">
-          <div className="tac-rail-label">RECORDS</div>
+        <div className="tac-read" title={t('tactical.chrome.recordsHint')}>
+          <div className="tac-rail-label">{t('tactical.chrome.records')}</div>
           <div className="tac-read-val" key={stats.total_downloads || 0}>{(stats.total_downloads || 0).toLocaleString()}</div>
         </div>
-        <div className="tac-read" title="Size of everything recorded">
-          <div className="tac-rail-label">TOTAL DB</div>
+        <div className="tac-read" title={t('tactical.chrome.totalHint')}>
+          <div className="tac-rail-label">{t('tactical.chrome.total')}</div>
           <div className="tac-read-val" key={dbNum + dbUnit}>{dbNum}<span>{dbUnit}</span></div>
         </div>
-        <div className="tac-read" title="Playlists the library tracks">
-          <div className="tac-rail-label">LIBRARY</div>
+        <div className="tac-read" title={t('tactical.chrome.libraryHint')}>
+          <div className="tac-rail-label">{t('tactical.chrome.library')}</div>
           <div className="tac-read-val" key={stats.library_playlists || 0}>{stats.library_playlists || 0}</div>
         </div>
 
@@ -154,16 +157,16 @@ export function TacticalTopBar({ page, onGuide }) {
     <div className="tac-cmd">
       <div className="tac-cmd-sec" key={meta.id}>SEC {meta.num}</div>
       <div className="tac-cmd-path">
-        MELLOW <i>/</i> <b>{meta.path}</b> <i>/</i> {meta.role}
+        MELLOW <i>/</i> <b>{meta.id === 'feed' ? t('tactical.chrome.path.feed') : navName(meta.id)}</b> <i>/</i> {t('tactical.chrome.role.' + meta.id)}
       </div>
       <div className="tac-cmd-ticks" aria-hidden="true" />
-      <div className="tac-cmd-keys" title="Press ? for every shortcut">
-        <kbd>1</kbd>–<kbd>6</kbd> SECTION <kbd>?</kbd> KEYS
+      <div className="tac-cmd-keys" title={t('tactical.chrome.keysHint')}>
+        <kbd>1</kbd>–<kbd>6</kbd> {t('tactical.chrome.section')} <kbd>?</kbd> {t('tactical.chrome.keys')}
       </div>
       {onGuide && (
         <button type="button" className="tac-cmd-guide topbar-guide" onClick={onGuide}
-          title="What each part of this page does (G)">
-          ? GUIDE <kbd>G</kbd>
+          title={t('tactical.chrome.guideHint')}>
+          ? {t('tactical.chrome.guide')} <kbd>G</kbd>
         </button>
       )}
       <div className="tac-cmd-date">{date}</div>
@@ -209,55 +212,58 @@ export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, on
   const W = 600, H = 26;
   const line = pts.map((v, i) => `${(i * W / Math.max(pts.length - 1, 1)).toFixed(1)},${(H - 4 - (v / max) * (H - 9)).toFixed(1)}`).join(' ');
   const [num, unit] = fmtSpeed(currentSpeed).split(' ');
-  const health = 'yt-dlp ' + (sysInfo.ytdlp_version || '—') + ' · FFmpeg ' + (sysInfo.ffmpeg ? 'OK' + (sysInfo.ffmpeg_path ? ' (' + sysInfo.ffmpeg_path + ')' : '') : 'missing');
+  const health = t('tactical.chrome.health', {
+    ytdlp: sysInfo.ytdlp_version || '—',
+    ffmpeg: sysInfo.ffmpeg ? 'OK' + (sysInfo.ffmpeg_path ? ' (' + sysInfo.ffmpeg_path + ')' : '') : t('tactical.chrome.healthMissing'),
+  });
   const free = sysInfo.disk_free_bytes;
 
   return (
     <div className="statusbar tac-status tx-strip">
-      <div className={'tx-strip-link' + (live ? ' live' : '')}><i aria-hidden="true" />LINK · {live ? 'RECEIVING' : 'IDLE'}</div>
+      <div className={'tx-strip-link' + (live ? ' live' : '')}><i aria-hidden="true" />{t(live ? 'tactical.chrome.linkLive' : 'tactical.chrome.linkIdle')}</div>
 
-      <div className={'tx-strip-tape' + (live ? ' live' : '')} title="Download speed, last samples">
+      <div className={'tx-strip-tape' + (live ? ' live' : '')} title={t('tactical.chrome.samples')}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
           {Array.from({ length: 61 }, (_, i) => (
             <line key={i} className="tk" x1={i * 10} x2={i * 10} y1={i % 10 ? H - 5 : H - 9} y2={H} vectorEffect="non-scaling-stroke" />
           ))}
           {live && <polyline className="ln" points={line} vectorEffect="non-scaling-stroke" />}
         </svg>
-        <span className="rd">{live ? <><b>{num}</b> {(unit || '').toUpperCase()}</> : 'STANDBY'}</span>
+        <span className="rd">{live ? <><b>{num}</b> {(unit || '').toUpperCase()}</> : t('tactical.chrome.standby')}</span>
       </div>
 
       {ffmpegInstall ? (
-        <div className="tx-strip-health warn sb-update" title="Downloading and checking FFmpeg">
-          <i aria-hidden="true" />FFMPEG {ffmpegInstall.stage === 'downloading' ? ffmpegInstall.pct + '%' : 'INSTALLING…'}
+        <div className="tx-strip-health warn sb-update" title={t('tactical.chrome.ffmpegGetting')}>
+          <i aria-hidden="true" />FFMPEG {ffmpegInstall.stage === 'downloading' ? ffmpegInstall.pct + '%' : t('tactical.chrome.installing')}
         </div>
       ) : !sysInfo.ffmpeg && sysInfo.ffmpeg_installable ? (
         <button type="button" className="err sb-update sb-ffmpeg-get" onClick={onGetFfmpeg}
-          title="FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)">
-          ⚠ FFMPEG MISSING — GET IT
+          title={t('tactical.chrome.ffmpegGetHint')}>
+          {t('tactical.chrome.ffmpegGet')}
         </button>
       ) : (
         <div className={'tx-strip-health' + (sysInfo.ffmpeg ? '' : ' err')}
-          title={sysInfo.ffmpeg ? health : (sysInfo.ffmpeg_install_note || 'FFmpeg is needed to merge, convert and trim.')}>
-          <i aria-hidden="true" />{sysInfo.ffmpeg ? 'SYSTEMS' : 'FFMPEG MISSING'}
+          title={sysInfo.ffmpeg ? health : (sysInfo.ffmpeg_install_note || t('tactical.chrome.ffmpegNeeded'))}>
+          <i aria-hidden="true" />{sysInfo.ffmpeg ? t('tactical.chrome.systems') : t('tactical.chrome.ffmpegMissing')}
         </div>
       )}
       {appUpdate && (
         <button type="button" className="sb-update" onClick={onAppUpdate}
           title={appUpdate.can_install
-            ? 'Download, check and install MellowDLP ' + appUpdate.latest + ', then restart'
-            : (appUpdate.install_note || 'Open the release page')}>
-          ⬆ MELLOWDLP {appUpdate.latest} — {appUpdate.can_install ? 'UPDATE' : 'GET IT'}
+            ? t('tactical.chrome.updateHint', { version: appUpdate.latest })
+            : (appUpdate.install_note || t('tactical.chrome.releasePage'))}>
+          ⬆ MELLOWDLP {appUpdate.latest} — {appUpdate.can_install ? t('tactical.chrome.update') : t('tactical.chrome.getIt')}
         </button>
       )}
 
       {free != null && (
-        <div className={'tx-strip-disk' + (sysInfo.disk_low ? ' err' : '')} title="Free space on the download drive (the gauge is a log scale: 1 GB, 10 GB, 100 GB)">
-          {sysInfo.disk_low ? 'DISK LOW' : 'DISK'}
+        <div className={'tx-strip-disk' + (sysInfo.disk_low ? ' err' : '')} title={t('tactical.chrome.diskHint')}>
+          {sysInfo.disk_low ? t('tactical.chrome.diskLow') : t('tactical.chrome.disk')}
           <SegBar value={diskSegments(free) / DISK_SEGMENTS} segments={DISK_SEGMENTS} className={sysInfo.disk_low ? 'err' : ''} />
           <b>{fmtBytes(free)}</b>
         </div>
       )}
-      <div className="tx-strip-out sb-path" title={config.output_dir || undefined}>OUT <span>{shortPath(config.output_dir)}</span></div>
+      <div className="tx-strip-out sb-path" title={config.output_dir || undefined}>{t('tactical.chrome.out')} <span>{shortPath(config.output_dir)}</span></div>
     </div>
   );
 }

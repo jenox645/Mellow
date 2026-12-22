@@ -7,6 +7,7 @@
 'use strict';
 
 import { Node, Reg, RingGauge } from './ornaments.jsx';
+import { t } from '../../lib/i18n.js';
 import {
   VICTORY_AUTO_DISMISS_MS, TACTICAL_VICTORY_FILL_DELAY_MS, TACTICAL_VICTORY_FILL_MS, TACTICAL_VICTORY_SEGMENTS,
 } from '../../lib/constants.js';
@@ -67,21 +68,21 @@ export function TacticalVictory({ data, dismissing, onDismiss }) {
   };
   return (
     <div className={'tav' + (dismissing ? ' dismissing' : '')} data-victory onClick={onDismiss} style={timing}
-      role="dialog" aria-label={'Mission complete' + (name ? ': ' + name : '')}>
+      role="dialog" aria-label={t('tactical.victory.label') + (name ? ': ' + name : '')}>
       <div className="tav-panel" key={run}>
         <i className="tav-lock tl" aria-hidden="true" /><i className="tav-lock tr" aria-hidden="true" />
         <i className="tav-lock bl" aria-hidden="true" /><i className="tav-lock br" aria-hidden="true" />
 
         <header className="tav-head">
           <span className="tav-code">OP-END</span>
-          <span className="tx-micro">DEBRIEF // PLAYLIST</span>
+          <span className="tx-micro">{t('tactical.victory.debrief')}</span>
           <span className="tav-jp-sm" lang="ja">作戦終了</span>
           <Reg />
-          <span className="tx-micro tav-stamp">UNIT DLP-01</span>
+          <span className="tx-micro tav-stamp">{t('tactical.victory.unit')}</span>
         </header>
 
         <div className="tav-body">
-          <figure className="tav-art" role="img" aria-label="Mellow giving a peace sign">
+          <figure className="tav-art" role="img" aria-label={t('tactical.victory.peace')}>
             <span className="tav-art-win">
               <span className="tav-art-hold">
                 <span className="tav-art-ink" style={{ maskImage: `url(${PEACE_ART})`, WebkitMaskImage: `url(${PEACE_ART})` }} />
@@ -91,36 +92,36 @@ export function TacticalVictory({ data, dismissing, onDismiss }) {
           </figure>
 
           <div className="tav-read">
-            <div className="tav-kicker"><Node kind="diamond" size={8} filled className="hot" />MISSION STATUS</div>
+            <div className="tav-kicker"><Node kind="diamond" size={8} filled className="hot" />{t('tactical.victory.status')}</div>
             <h2 className="tav-title">
-              <span><span>MISSION</span></span>
-              <span><span className="tav-done">COMPLETE</span></span>
+              <span><span>{t('tactical.victory.mission')}</span></span>
+              <span><span className="tav-done">{t('tactical.victory.complete')}</span></span>
             </h2>
             <div className="tav-jp" lang="ja">任務完了</div>
             {name && (
               <div className="tav-name">
-                <span className="tx-micro">OPERATION</span>
+                <span className="tx-micro">{t('tactical.victory.operation')}</span>
                 <b title={name}>{name}</b>
               </div>
             )}
             <div className="tav-gauge">
               <RingGauge value={1} size={156}>
                 <b className="tav-pct"><Rolling to={100} pad={1} /></b>
-                <span className="tx-micro">% DONE</span>
+                <span className="tx-micro">{t('tactical.victory.percentDone')}</span>
               </RingGauge>
               <dl className="tav-lines">
                 {count > 0 && (
                   <div className="tav-line">
-                    <dt>ITEMS DOWNLOADED</dt>
+                    <dt>{t('tactical.victory.items')}</dt>
                     <dd className="big"><Rolling to={count} /></dd>
                   </div>
                 )}
                 <div className="tav-line">
-                  <dt>STATUS</dt>
-                  <dd className="ok">COMPLETE</dd>
+                  <dt>{t('tactical.victory.state')}</dt>
+                  <dd className="ok">{t('tactical.victory.complete')}</dd>
                 </div>
                 <div className="tav-line">
-                  <dt>FINISHED</dt>
+                  <dt>{t('tactical.victory.finished')}</dt>
                   <dd>{stamp}</dd>
                 </div>
               </dl>
@@ -134,7 +135,7 @@ export function TacticalVictory({ data, dismissing, onDismiss }) {
               <i key={i} style={{ '--n': TACTICAL_VICTORY_SEGMENTS - i }} />
             ))}
           </span>
-          <span className="tx-micro">CLICK ANYWHERE TO CLOSE · CLOSES BY ITSELF IN {Math.round(VICTORY_AUTO_DISMISS_MS / 1000)} S</span>
+          <span className="tx-micro">{t('tactical.victory.closes', { secs: Math.round(VICTORY_AUTO_DISMISS_MS / 1000) })}</span>
         </footer>
       </div>
     </div>

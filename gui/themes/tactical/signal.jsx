@@ -6,6 +6,7 @@
 'use strict';
 
 import { Brackets, Caption, Hatch, LabelBlock, Node, Reg, SegBar } from './ornaments.jsx';
+import { t, tp } from '../../lib/i18n.js';
 import { PageHead } from './feed.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
@@ -17,7 +18,8 @@ function channelInfo(sql) {
   while (/\([^()]*\)/.test(top)) top = top.replace(/\([^()]*\)/g, '');
   const from = /\bFROM\s+([a-z_]+)/i.exec(top);
   const limit = /\bLIMIT\s+(\d+)/i.exec(sql);
-  return (from ? from[1] : 'query') + (limit ? ' · ≤' + limit[1] + ' rows' : ' · all rows');
+  const table = from ? from[1] : t('tactical.signal.query');
+  return limit ? t('tactical.signal.rowsMax', { table, count: limit[1] }) : t('tactical.signal.rowsAll', { table });
 }
 
 export function TacticalSignalView({
@@ -33,16 +35,16 @@ export function TacticalSignalView({
   return (
     <div className="content active">
       <div className="tx-page ts">
-        <PageHead num="05" kicker="SECTION 05 // SIGNAL" title="COMMS" jp="通信">
-          <span className={'ts-carrier' + (eventsOpen ? ' on' : '')}><Node kind="dot" size={9} />{eventsOpen ? 'CARRIER LOCKED' : 'NO CARRIER'}</span>
+        <PageHead num="05" kicker="SECTION 05 // SIGNAL" title={t('tactical.signal.title')} jp="通信">
+          <span className={'ts-carrier' + (eventsOpen ? ' on' : '')}><Node kind="dot" size={9} />{eventsOpen ? t('tactical.signal.carrier') : t('tactical.signal.noCarrier')}</span>
           <Reg />
-          <span className="tx-micro">RELAYS {relays}</span>
+          <span className="tx-micro">{t('tactical.signal.relaysCount', { count: relays })}</span>
         </PageHead>
 
         <div className="ts-grid">
           {/* CHANNELS: the quick queries */}
           <section className="tx-block ts-channels" data-tour="signal-presets">
-            <Caption num="A" title="Channels" jp="周波数" />
+            <Caption num="A" title={t('tactical.signal.channels')} jp="周波数" />
             <ol>
               {presets.map((p, i) => (
                 <li key={i}>
@@ -54,43 +56,43 @@ export function TacticalSignalView({
                 </li>
               ))}
             </ol>
-            <p className="ts-note"><Reg size={8} />LOCAL DATA ONLY · ONE SELECT · NOTHING IS CHANGED</p>
+            <p className="ts-note"><Reg size={8} />{t('tactical.signal.localOnly')}</p>
           </section>
 
           {/* TRANSMIT / RECEIVE: the SQL terminal */}
           <section className="ts-console" data-tour="signal-query">
             <div className="tx-block ts-tx tx-bracketed">
               <Brackets />
-              <Caption num="B" title="Transmit" jp="送信">
-                <span className="tx-micro">SQL · SELECT ONLY · {activePreset >= 0 ? 'CH' + pad(activePreset + 1) : 'OWN QUERY'}</span>
+              <Caption num="B" title={t('tactical.signal.transmit')} jp="送信">
+                <span className="tx-micro">{t('tactical.signal.selectOnly', { source: activePreset >= 0 ? 'CH' + pad(activePreset + 1) : t('tactical.signal.ownQuery') })}</span>
               </Caption>
               <div className="ts-editor">
                 <div className="ts-gutter" aria-hidden="true">{lines.map((_, i) => <span key={i}>{pad(i + 1)}</span>)}</div>
                 <textarea className="ts-sql" value={sql} onChange={e => editSql(e.target.value)} onKeyDown={onKey}
-                  spellCheck={false} aria-label="SQL query" rows={Math.min(14, Math.max(5, lines.length + 1))} />
+                  spellCheck={false} aria-label={t('tactical.signal.sqlLabel')} rows={Math.min(14, Math.max(5, lines.length + 1))} />
               </div>
               <div className="ts-tx-foot">
                 <SegBar value={running ? 1 : 0} segments={28} className={'ts-tx-meter' + (running ? ' hot run' : '')} />
                 <span className="tx-micro">CTRL+ENTER</span>
-                <button type="button" className="tx-btn go" onClick={runQuery} disabled={running}>{running ? 'Transmitting…' : '▶ Transmit'}</button>
+                <button type="button" className="tx-btn go" onClick={runQuery} disabled={running}>{running ? t('tactical.signal.transmitting') : t('tactical.signal.transmitGo')}</button>
               </div>
             </div>
 
             <div className="tx-block ts-rx">
-              <Caption num="C" title="Receive" jp="受信">
-                {result && !result.error && <span className="tx-micro">{result.row_count} ROWS · {result.time_ms} MS</span>}
+              <Caption num="C" title={t('tactical.signal.receive')} jp="受信">
+                {result && !result.error && <span className="tx-micro">{t('tactical.signal.rows', { count: result.row_count, ms: result.time_ms })}</span>}
                 {result && !result.error && (
-                  <span className="tx-menu"><button type="button" onClick={handleExportResult}>↓ Export CSV</button></span>
+                  <span className="tx-menu"><button type="button" onClick={handleExportResult}>{t('tactical.signal.export')}</button></span>
                 )}
               </Caption>
               {result && result.error ? (
-                <div className="ts-rx-err"><Hatch className="err">ERROR</Hatch><span>{result.error}</span></div>
+                <div className="ts-rx-err"><Hatch className="err">{t('tactical.signal.error')}</Hatch><span>{result.error}</span></div>
               ) : result && result.columns && result.columns.length > 0 ? (
                 <Answer result={result} />
               ) : running ? (
-                <div className="ts-empty"><Reg size={9} />AWAITING REPLY…</div>
+                <div className="ts-empty"><Reg size={9} />{t('tactical.signal.awaiting')}</div>
               ) : (
-                <div className="ts-empty"><Reg size={9} />NO TRANSMISSION YET — PICK A CHANNEL, OR WRITE A QUERY AND TRANSMIT</div>
+                <div className="ts-empty"><Reg size={9} />{t('tactical.signal.nothingYet')}</div>
               )}
             </div>
           </section>
@@ -98,14 +100,14 @@ export function TacticalSignalView({
           {/* LINK, RELAYS, CODEBOOK, PROTOCOL */}
           <div className="ts-side">
             <section className={'tx-block ts-link' + (eventsOpen ? ' on' : '')} data-tour="signal-events">
-              <Caption num="D" title="Link" jp="回線">
-                {eventsOpen && <span className="tx-micro">{liveEvents.length} EVENTS</span>}
+              <Caption num="D" title={t('tactical.signal.link')} jp="回線">
+                {eventsOpen && <span className="tx-micro">{t('tactical.signal.events', { count: liveEvents.length })}</span>}
               </Caption>
               {eventsOpen ? (
                 <>
                   <ol className="ts-log">
                     {liveEvents.length === 0
-                      ? <li className="ts-empty"><Reg size={9} />LISTENING…</li>
+                      ? <li className="ts-empty"><Reg size={9} />{t('tactical.signal.listening')}</li>
                       : liveEvents.map((ev, i) => (
                         <li key={i} className={'ts-ev ' + (ev.status || '')}>
                           <span className="ts-ev-ts">{ev.ts}</span>
@@ -115,8 +117,8 @@ export function TacticalSignalView({
                       ))}
                   </ol>
                   <div className="ts-link-keys">
-                    <button type="button" className="tx-btn sm" onClick={clearLiveEvents}>Clear</button>
-                    <button type="button" className="tx-btn sm danger" onClick={() => setEventsOpen(false)}>Disconnect</button>
+                    <button type="button" className="tx-btn sm" onClick={clearLiveEvents}>{t('tactical.signal.clear')}</button>
+                    <button type="button" className="tx-btn sm danger" onClick={() => setEventsOpen(false)}>{t('tactical.signal.disconnect')}</button>
                   </div>
                 </>
               ) : (
@@ -125,48 +127,47 @@ export function TacticalSignalView({
                     {[60, 120, 180].map(x => <line key={x} x1={x} x2={x} y1="0" y2="44" />)}
                     <line className="flat" x1="0" x2="240" y1="22" y2="22" />
                   </svg>
-                  <p className="ts-note">EVERY PROGRESS EVENT THE APP SENDS, AS IT HAPPENS</p>
-                  <button type="button" className="tx-btn go" onClick={() => setEventsOpen(true)}>● Connect</button>
+                  <p className="ts-note">{t('tactical.signal.linkNote')}</p>
+                  <button type="button" className="tx-btn go" onClick={() => setEventsOpen(true)}>{t('tactical.signal.connect')}</button>
                 </div>
               )}
             </section>
 
-            <Drawer num="E" title="Relays" jp="中継" tour="signal-webhooks" open={webhooksOpen} setOpen={setWebhooksOpen}
-              side={<span className="tx-micro">{relays} SET</span>}>
-              <p className="ts-note">POSTS JSON TO OTHER PROGRAMS WHEN A DOWNLOAD ENDS</p>
+            <Drawer num="E" title={t('tactical.signal.relays')} jp="中継" tour="signal-webhooks" open={webhooksOpen} setOpen={setWebhooksOpen}
+              side={<span className="tx-micro">{t('tactical.signal.relaysSet', { count: relays })}</span>}>
+              <p className="ts-note">{t('tactical.signal.relaysNote')}</p>
               {[['complete', whCompleteUrl, setWhCompleteUrl], ['error', whErrorUrl, setWhErrorUrl]].map(([evt, val, setVal]) => (
                 <div key={evt} className="ts-relay">
-                  <span className={'ts-relay-on ' + evt}>ON {evt.toUpperCase()}</span>
+                  <span className={'ts-relay-on ' + evt}>{t(evt === 'error' ? 'tactical.signal.onError' : 'tactical.signal.onComplete')}</span>
                   {(webhooks[evt] || []).map(url => (
                     <div key={url} className="ts-relay-url">
                       <Node kind="diamond" size={7} filled className={evt === 'error' ? 'bad' : 'hot'} />
                       <span title={url}>{url}</span>
-                      <button type="button" className="ts-x" title="Remove" aria-label={'Remove ' + url} onClick={() => removeWebhook(evt, url)}>✕</button>
+                      <button type="button" className="ts-x" title={t('tactical.signal.remove')} aria-label={t('tactical.signal.removeUrl', { url })} onClick={() => removeWebhook(evt, url)}>✕</button>
                     </div>
                   ))}
-                  <input className="ts-input" value={val} onChange={e => setVal(e.target.value)} placeholder="https://hooks.example.com/…" aria-label={'Webhook on ' + evt} />
+                  <input className="ts-input" value={val} onChange={e => setVal(e.target.value)} placeholder="https://hooks.example.com/…" aria-label={t('signal.webhooks.' + evt)} />
                 </div>
               ))}
-              <button type="button" className="tx-btn on" onClick={saveWebhooks} disabled={whSaving}>{whSaving ? 'Saving…' : 'Save relays'}</button>
+              <button type="button" className="tx-btn on" onClick={saveWebhooks} disabled={whSaving}>{whSaving ? t('tactical.signal.saving') : t('tactical.signal.saveRelays')}</button>
             </Drawer>
 
-            <Drawer num="F" title="Codebook" jp="符号表" tour="signal-schema" open={schemaOpen} setOpen={setSchemaOpen}
-              side={<span className="tx-micro">3 TABLES</span>}>
+            <Drawer num="F" title={t('tactical.signal.codebook')} jp="符号表" tour="signal-schema" open={schemaOpen} setOpen={setSchemaOpen}
+              side={<span className="tx-micro">{t('tactical.signal.tables')}</span>}>
               <pre className="ts-schema">{schemaText}</pre>
             </Drawer>
 
-            <Drawer num="G" title="Protocol" jp="規約" tour="signal-api" open={docsOpen} setOpen={setDocsOpen}
+            <Drawer num="G" title={t('tactical.signal.protocol')} jp="規約" tour="signal-api" open={docsOpen} setOpen={setDocsOpen}
               side={<span className="tx-micro">/API/V1</span>}>
               <p className="ts-text">
-                For programs on this computer. Every request sends <b>Authorization: Bearer &lt;key&gt;</b>; make a key,
-                and choose what it may do, in Config → API ACCESS.
+                {tp('signal.api.intro', { header: <b key="header">{'Authorization: Bearer <' + t('signal.api.key') + '>'}</b> })}
               </p>
               <ol className="ts-api">
                 {[
-                  ['GET', '/api/v1/status', 'any key', 'App and yt-dlp versions, queued and active downloads'],
-                  ['POST', '/api/v1/downloads', 'downloads:create', 'Queue a download {url, mode?, quality?, container?, audio_format?, audio_quality?}'],
-                  ['GET', '/api/v1/queue', 'queue:read', 'The queue: each job\'s link, label and status'],
-                  ['GET', '/api/v1/events', 'events:read', 'Progress as server-sent events (text/event-stream)'],
+                  ['GET', '/api/v1/status', t('signal.api.anyKey'), t('signal.api.status')],
+                  ['POST', '/api/v1/downloads', 'downloads:create', t('signal.api.downloads')],
+                  ['GET', '/api/v1/queue', 'queue:read', t('signal.api.queue')],
+                  ['GET', '/api/v1/events', 'events:read', t('signal.api.events')],
                 ].map(([method, path, scope, desc]) => (
                   <li key={path}>
                     <span className={'ts-m ' + method.toLowerCase()}>{method}</span>
@@ -176,11 +177,11 @@ export function TacticalSignalView({
                   </li>
                 ))}
               </ol>
-              <p className="ts-text dim">Downloads go to the download folder with your Config defaults. Settings, files, history and backups are for MellowDLP's own window only.</p>
+              <p className="ts-text dim">{t('signal.api.where')}</p>
               <div className="ts-base">
                 <LabelBlock value="BASE" caption="URL" className="dark sm" />
                 <b>{baseUrl}</b>
-                <button type="button" className="tx-btn sm" onClick={copyBaseUrl}>Copy</button>
+                <button type="button" className="tx-btn sm" onClick={copyBaseUrl}>{t('tactical.signal.copy')}</button>
               </div>
             </Drawer>
           </div>

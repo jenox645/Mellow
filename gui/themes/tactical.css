@@ -1227,7 +1227,7 @@
 :root[data-theme="tactical"] .ts-ch:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
 :root[data-theme="tactical"] .ts-ch-n{grid-area:n;align-self:center;padding:3px 0;border:1px solid var(--border2);font:600 10px/1 var(--font-mono);text-align:center;color:var(--t3)}
 :root[data-theme="tactical"] .ts-ch.on .ts-ch-n{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-:root[data-theme="tactical"] .ts-ch-name{grid-area:name;overflow:hidden;font:600 13px/1.2 var(--font-body);white-space:nowrap;text-overflow:ellipsis}
+:root[data-theme="tactical"] .ts-ch-name{grid-area:name;font:600 13px/1.2 var(--font-body);overflow-wrap:anywhere}
 :root[data-theme="tactical"] .ts-ch-info{grid-area:info;font:500 9.5px/1 var(--font-mono);letter-spacing:.08em;color:var(--t3)}
 :root[data-theme="tactical"] .ts-note{display:flex;align-items:center;gap:7px;margin:10px 0 0;font:600 9px/1.5 var(--font-mono);letter-spacing:.14em;color:var(--t3)}
 :root[data-theme="tactical"] .ts-note .tx-reg{flex-shrink:0;color:var(--t4)}
@@ -1336,7 +1336,7 @@
 :root[data-theme="tactical"] .tc-ix.danger.on .tc-led,:root[data-theme="tactical"] .tc-ix.danger::after{border-color:var(--danger);background:var(--danger)}
 :root[data-theme="tactical"] .tc-ix-code{font:600 9.5px/1 var(--font-mono);letter-spacing:.06em;color:var(--t3)}
 :root[data-theme="tactical"] .tc-ix.on .tc-ix-code{color:var(--accent)}
-:root[data-theme="tactical"] .tc-ix-label{font:600 11px/1.25 var(--font-display);letter-spacing:.12em}
+:root[data-theme="tactical"] .tc-ix-label{font:600 11px/1.25 var(--font-display);letter-spacing:.08em}
 :root[data-theme="tactical"] .tc-commit{display:flex;flex-direction:column;gap:8px;padding:12px;border-top:1px solid var(--border2);background:var(--bg2)}
 :root[data-theme="tactical"] .tc-commit .tx-micro{color:var(--t3)}
 :root[data-theme="tactical"] .tc-commit .tx-btn{width:100%}
@@ -1367,7 +1367,8 @@
   :root[data-theme="tactical"] .tc-status{grid-template-columns:repeat(3,minmax(0,1fr))}
   :root[data-theme="tactical"] .tc-stat:nth-child(3){border-right:0}
   :root[data-theme="tactical"] .tc-stat:nth-child(-n+3){border-bottom:1px solid var(--border)}
-  :root[data-theme="tactical"] .tc-body{grid-template-columns:180px minmax(0,1fr)}
+  :root[data-theme="tactical"] .tc-body{grid-template-columns:200px minmax(0,1fr)}
+  :root[data-theme="tactical"] .tc-ix{grid-template-columns:8px 40px minmax(0,1fr);gap:6px;padding:8px 10px}
 }
 
 /* ---- Victory: MISSION COMPLETE (gui/themes/tactical/victory.jsx). Two hairlines cross the screen, the
