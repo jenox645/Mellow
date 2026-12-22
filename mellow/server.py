@@ -59,10 +59,12 @@ from .constants import (
     HISTORY_MAX_AGE_DAYS,
     HISTORY_MAX_LIMIT,
     LOW_DISK_WARN_BYTES,
+    LYRICS_FOLDER_BUDGET_SECS,
     MEDIA_EXTS,
     MEDIA_MIME,
     NODEJS_DOWNLOAD_PAGE,
     OPENABLE_EXTS,
+    SPONSORBLOCK_CATEGORIES,
     SSE_PING_INTERVAL_SECS,
     SSE_QUEUE_MAXSIZE,
     THUMB_CACHE_SECS,
@@ -79,6 +81,8 @@ log = logging.getLogger(__name__)
 
 # yt-dlp comes with it: loaded on first use, not before the server answers (mellow/lazy.py)
 downloader = LazyModule("mellow.downloader")
+lyrics = LazyModule("mellow.lyrics")
+playlist_file = LazyModule("mellow.playlist_file")
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -818,6 +822,9 @@ def api_config_post() -> Response:
         return jsonify({"error": f"ui_theme must be one of: {', '.join(UI_THEMES)}"}), 400
     if "ui_language" in data and data["ui_language"] not in UI_LANGUAGES:
         return jsonify({"error": f"ui_language must be one of: {', '.join(UI_LANGUAGES)}"}), 400
+    categories = data.get("sponsorblock_categories", [])
+    if not isinstance(categories, list) or any(c not in SPONSORBLOCK_CATEGORIES for c in categories):
+        return jsonify({"error": f"sponsorblock_categories takes: {', '.join(SPONSORBLOCK_CATEGORIES)}"}), 400
     unfit = unfit_keys(data)
     if unfit:
         # Saved, it would break every page that reads it (load_config would drop it)
@@ -1600,7 +1607,40 @@ def api_vault_retag() -> Response:
                           in_use=lambda: jobs.manager.uses_folder(path))
     if result.get("in_use"):
         return jsonify(busy), 409
+    if not result.get("error"):
+        playlist_file.refresh(path)   # the track numbers are its order
     return jsonify(result), 500 if result.get("error") else 200
+
+
+@app.route("/api/vault/playlist-file", methods=["POST"])
+def api_vault_playlist_file() -> Response:
+    """Save the folder as an .m3u8 any player opens (playlist_file.py)."""
+    path = _text(request.get_json(force=True) or {}, "path").strip()
+    if not path or not os.path.isabs(path) or not os.path.isdir(path):
+        return jsonify({"error": "Invalid path"}), 400
+    try:
+        return jsonify(playlist_file.save(Path(path)))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except OSError as exc:
+        return jsonify({"error": f"The playlist couldn't be written: {exc}"}), 500
+
+
+@app.route("/api/vault/lyrics", methods=["POST"])
+def api_vault_lyrics() -> Response:
+    """Synced lyrics for the folder's songs without any, a few seconds' worth a
+    call: the page sends `next` back as `after` until it is null."""
+    data = request.get_json(force=True) or {}
+    path = _text(data, "path").strip()
+    if not path or not os.path.isabs(path) or not os.path.isdir(path):
+        return jsonify({"error": "Invalid path"}), 400
+    ydl_opts: dict = {}
+    downloader._apply_network_opts(ydl_opts, request_settings(load_config()))
+    try:
+        result = lyrics.fetch_folder(Path(path), _text(data, "after"), ydl_opts, LYRICS_FOLDER_BUDGET_SECS)
+    except OSError as exc:
+        return jsonify({"error": f"The lyrics couldn't be saved: {exc}"}), 500
+    return jsonify(result), 502 if result.get("error") else 200
 
 
 @app.route("/api/vault/mirror-confirm", methods=["POST"])

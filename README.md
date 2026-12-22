@@ -171,7 +171,7 @@ The classic build's window is a Chrome, Edge, Brave or Chromium app window (Wind
 - **Feed**: paste a link (or Ctrl+V / drop it anywhere in the window), ANALYZE, pick format and quality, DOWNLOAD. Videos, whole playlists, audio only, or several links at once. Type words instead of a link to **search YouTube**. A link copied while a Mix or playlist plays gets just that video, with one click for the whole list.
 - **SAVE TO** under the URL bar: this download's folder. ↑/↓ step through the folders you used before, like a terminal prompt; typing narrows the list. Empty = the default folder from Config.
 - **Before you download**: a size estimate (and a warning when it won't fit the drive), and a note when you already have that video, with a shortcut to the file.
-- **Options**: embed cover art, metadata, chapters and subtitles; cut out sponsor segments ([SponsorBlock](https://sponsor.ajay.app/)); even out the volume (-14 LUFS); pick chapters or a time range to save only part of a video.
+- **Options**: embed cover art, metadata, chapters and subtitles; cut out sponsors, intros and more ([SponsorBlock](https://sponsor.ajay.app/), you pick what in Config); even out the volume (-14 LUFS); pick chapters or a time range to save only part of a video.
 - **Formats**: video as MP4, MKV or WebM at best, 4K, 1080p, 720p, 480p or 360p. Audio as MP3, M4A, AAC or Opus (best, 320, 256, 192 or 128 kbps), FLAC or WAV.
 
 **The queue**
@@ -185,6 +185,8 @@ The classic build's window is a Chrome, Edge, Brave or Chromium app window (Wind
 - **Vault**: browse what you downloaded by folder, with thumbnails, file stats, OPEN and FOLDER buttons.
 - **Library sync**: link a folder to a playlist or channel and keep it in step, add-only or mirror (removes files no longer in the playlist). Syncs run on a schedule if you like, and each one leaves a report: what came in, what was skipped, what failed. A folder on a drive that isn't plugged in stays on the Vault marked NOT FOUND, and syncs wait for the drive instead of downloading into wherever its path now leads.
 - **Music tags**: songs synced as audio carry the playlist as their album and their place in it as the track number, so music apps play the folder as one album, in order. ♪ RE-TAG gives songs already in a folder the same tags.
+- **Synced lyrics**: with that option, each song gets a `.lrc` file next to it, which many music players show line by line. ≡ LYRICS in a folder does the same for the songs you already have.
+- **A playlist for any player**: SAVE AS PLAYLIST writes the folder as an `.m3u8` file inside it. It still works after you copy the folder to a phone, and every sync updates it.
 - **Archive file**: each folder's `mellow_archive.txt` lists what's in it, so nothing downloads twice. Import it on another computer to rebuild the same library.
 - **Analytics**: your download history by platform, format and uploader, with CSV export and custom SQL.
 
@@ -254,6 +256,7 @@ MellowDLP is a personal project, not a company product, so here is what you can 
 - GitHub and PyPI, to look for MellowDLP and yt-dlp updates: at start and every 6 hours while open. Config → **Update Check on Launch** turns both off.
 - GitHub, when you click GET FFMPEG or UPDATE.
 - [SponsorBlock](https://sponsor.ajay.app/), only when that option is on.
+- [LRCLIB](https://lrclib.net/), only for Synced Lyrics or ≡ LYRICS: it is sent the artist, title, album and length of the song.
 - Webhooks, only those you set up yourself.
 
 There are no accounts and no telemetry: your history and the Analytics page live in a database on your computer. The app's own server listens on `127.0.0.1` only, refuses requests from web pages, and answers only the windows MellowDLP itself opened.

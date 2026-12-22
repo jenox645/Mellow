@@ -7,6 +7,8 @@
 'use strict';
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
+import { t } from '../../lib/i18n.js';
+import { LyricsMark } from '../../components/media-mark.jsx';
 import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { Ico } from '../../components/icons.jsx';
@@ -180,6 +182,7 @@ function FolderRecord({ v }) {
     setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
     selectedFiles, setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected,
     setDeleteManyConfirm, setCtxMenu,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
   } = v;
   const bay = Math.max(0, vaultFolders.findIndex(f => f.path === selectedFolder)) + 1;
   const size = selectedFolderMeta ? fmtBytes(selectedFolderMeta.size_bytes).split(' ') : ['—', ''];
@@ -245,6 +248,12 @@ function FolderRecord({ v }) {
               <button type="button" data-tour="vault-retag" onClick={() => setRetagOpen(true)}
                 title="Album, track numbers and artists for the songs in this folder">♪ Re-tag</button>
             )}
+            {(songsWithoutLyrics > 0 || lyricsRun) && (
+              <button type="button" data-tour="vault-lyrics" onClick={handleLyrics}
+                title={lyricsRun ? t('vault.folder.lyricsStopHint') : t('vault.folder.lyricsHint', { count: songsWithoutLyrics })}>
+                {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
+              </button>
+            )}
             <button type="button" onClick={() => loadFolder(selectedFolder)}>Refresh</button>
             <button type="button" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>Open in explorer</button>
             <button type="button" data-tour="vault-move" title="Move this folder somewhere else; its playlists, sync settings and history follow"
@@ -290,6 +299,8 @@ function FolderRecord({ v }) {
                 </span>
                 <button type="button" className="tx-btn go" data-tour="vault-play-all" onClick={handlePlayAll}
                   disabled={!shownFiles.length} title="Play every file shown here, in this order">▶ Play all {shownFiles.length}</button>
+                <button type="button" className="tx-btn" data-tour="vault-playlist" onClick={handleSavePlaylist}
+                  title={t('vault.folder.savePlaylistHint')}>{t('vault.folder.savePlaylist')}</button>
                 <button type="button" className={'tx-btn' + (selectionMode ? ' on' : '')} data-tour="vault-select"
                   onClick={() => { setSelectionMode(s => !s); setSelectedFiles(new Set()); }}>
                   {selectionMode ? 'Exit select' : 'Select'}
@@ -337,7 +348,7 @@ function FolderRecord({ v }) {
                       <span className="n">{pad2(i + 1)}</span>
                       {thumb(file, false)}
                       <span className="nm" title={file.name}>{file.name.replace(/\.[^.]+$/, '')}</span>
-                      <span className={'x ' + (isVideoExt(file.ext) ? 'v' : 'a')}>{file.ext.toUpperCase()}</span>
+                      <span className={'x ' + (isVideoExt(file.ext) ? 'v' : 'a')}>{file.ext.toUpperCase()}<LyricsMark file={file} /></span>
                       <span className="sz">{fmtBytes(file.size_bytes)}</span>
                       <span className="dt">{file.created ? fmtDate(file.created * 1000) : ''}</span>
                       {menu(file)}
@@ -353,7 +364,7 @@ function FolderRecord({ v }) {
                       <span className="tv-fmt">{file.ext.toUpperCase()}</span>
                       <div className="tv-card-body">
                         <span className="nm" title={file.name}>{file.name.replace(/\.[^.]+$/, '')}</span>
-                        <span className="m">{fmtBytes(file.size_bytes)}</span>
+                        <span className="m">{fmtBytes(file.size_bytes)}<LyricsMark file={file} /></span>
                         <span className="m">{file.created ? fmtDate(file.created * 1000) : ''}</span>
                       </div>
                       {menu(file)}

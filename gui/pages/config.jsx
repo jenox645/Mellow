@@ -8,7 +8,7 @@ import { Toggle, Modal, Mascot } from '../components/common.jsx';
 import { ApiAccessPanel } from '../components/api-access.jsx';
 import { DesktopAppPanel } from '../components/desktop-app.jsx';
 import { MASCOT_FRUSTRATED } from '../lib/mascots.js';
-import { AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, QUALITIES } from '../lib/constants.js';
+import { AUDIO_FORMATS, AUDIO_QUALITIES, CONTAINERS, QUALITIES, SPONSORBLOCK_CATEGORIES } from '../lib/constants.js';
 import { useConfigPage } from './config-logic.js';
 import { onLanguageChange, t, tp } from '../lib/i18n.js';
 
@@ -155,6 +155,7 @@ export function CfgDefaults(props) {
   const {
     local, set,
   } = props;
+  const sponsorTypes = local.sponsorblock_categories || [];
   return (
     <div className="cfg-panel" data-tour="config-defaults">
       <div className="cfg-ph">
@@ -246,6 +247,22 @@ export function CfgDefaults(props) {
           </div>
           <div className="settings-ctrl">
             <Toggle checked={local.keep_sub_files === true} onChange={v => set('keep_sub_files', v)} />
+          </div>
+        </div>
+        <div className="settings-row" style={{ flexWrap: 'wrap' }}>
+          <div className="settings-label">
+            <div className="sl-name">{t('config.defaults.sponsor')}</div>
+            <div className="sl-sub">{t('config.defaults.sponsorSub')}</div>
+          </div>
+          <div className="opts-toggles sponsor-types">
+            {SPONSORBLOCK_CATEGORIES.map(c => (
+              <label key={c} className="opts-toggle-item">
+                <input type="checkbox" checked={sponsorTypes.includes(c)}
+                  onChange={e => set('sponsorblock_categories',
+                    SPONSORBLOCK_CATEGORIES.filter(k => (k === c ? e.target.checked : sponsorTypes.includes(k))))} />
+                {t('config.defaults.sponsorTypes.' + c)}
+              </label>
+            ))}
           </div>
         </div>
         <div className="settings-row">

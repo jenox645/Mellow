@@ -265,7 +265,9 @@ def _add_sync_trouble(folder: dict, cfg: dict, outcomes: list[tuple[str, float]]
 def list_folder_files(path: str) -> list[dict]:
     root = Path(path)
     files = []
-    for entry in _entries(root):
+    entries = _entries(root)
+    with_lyrics = {e.name[:-4] for e in entries if e.name.lower().endswith(".lrc")}
+    for entry in entries:
         try:
             if not (_is_media_name(entry.name) and entry.is_file()):
                 continue
@@ -280,6 +282,7 @@ def list_folder_files(path: str) -> list[dict]:
             "modified": stat.st_mtime,
             "created": stat.st_ctime,
             "ext": f.suffix.lower().lstrip("."),
+            "lyrics": f.stem in with_lyrics,
         })
     return files
 

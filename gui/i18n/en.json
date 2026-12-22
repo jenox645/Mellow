@@ -57,6 +57,19 @@
       "autoSubsSub": "Use YouTube's automatic captions when a video has none written for that language",
       "keepSubs": "Keep Subtitle Files",
       "keepSubsSub": "Also save them next to the video (\"Title.en.srt\"), for players and TVs that don't read embedded ones",
+      "sponsor": "What SponsorBlock Cuts",
+      "sponsorSub": "For the SponsorBlock option: the parts of a YouTube video taken out of the file. Viewers mark them; a video nobody marked is left whole",
+      "sponsorTypes": {
+        "sponsor": "Sponsors",
+        "selfpromo": "Self-promotion",
+        "interaction": "\"Like and subscribe\"",
+        "intro": "Intros",
+        "outro": "End cards",
+        "preview": "Previews and recaps",
+        "hook": "Greetings and teasers",
+        "filler": "Off-topic tangents",
+        "music_offtopic": "Non-music parts of music videos"
+      },
       "skipShorts": "Skip YouTube Shorts",
       "skipShortsSub": "In playlists, channels and vault syncs — a single pasted link still downloads",
       "skipLive": "Skip Live Streams",
@@ -627,6 +640,7 @@
       "embed_subs": "Subtitles",
       "normalize_audio": "Normalize Volume",
       "music_tags": "Album Tags",
+      "lyrics": "Synced Lyrics",
       "embed_chapters": "Chapters",
       "embed_metadata": "Metadata",
       "sponsorblock": "SponsorBlock"
@@ -634,7 +648,8 @@
     "hints": {
       "normalize_audio": "Even out loudness across tracks (EBU R128, -14 LUFS, as streaming services play them). Re-encodes the audio",
       "music_tags": "A playlist plays as one album in music apps: its name as the album, each song's position as the track number, artists without \"- Topic\". A real album (YouTube Music) is kept",
-      "sponsorblock": "Cut sponsor, intro, outro and self-promo segments out of YouTube downloads"
+      "lyrics": "Save a .lrc file next to each song, for players that show lyrics line by line. From the video's own subtitles, else from LRCLIB, a free lyrics site that is sent the song's name",
+      "sponsorblock": "Cut sponsors and more out of YouTube downloads: pick what goes in Config → Download Defaults"
     },
     "best": "BEST",
     "savedNote": "{asked} picked: this video's best is {height}p"
@@ -908,6 +923,13 @@
       "syncOptions": "SYNC OPTIONS",
       "retagHint": "Album, track numbers and artists for the songs in this folder",
       "retag": "♪ RE-TAG",
+      "lyrics": "≡ LYRICS",
+      "lyricsHint": "Look up synced lyrics for the {count} song(s) here without any, and save them as .lrc files next to the songs. The names are sent to LRCLIB, a free lyrics site",
+      "lyricsRunning": "■ STOP · {done}/{total}",
+      "lyricsStopHint": "Stop looking up lyrics; those found so far stay",
+      "lyricsTag": "Has synced lyrics (.lrc)",
+      "savePlaylist": "SAVE AS PLAYLIST",
+      "savePlaylistHint": "Save this folder as an .m3u8 playlist inside it: any player opens it, and it still works after you copy the folder to a phone. Each sync and re-tag updates it",
       "refresh": "↻ REFRESH",
       "open": "OPEN IN EXPLORER",
       "moveHint": "Move this folder somewhere else; its playlists, sync settings and history follow",
@@ -1062,6 +1084,19 @@
       "unchanged": " · {count} already right",
       "notWritten": " · {count} couldn't be written",
       "retagFailed": "Re-tag Failed",
+      "lyricsDone": "Lyrics",
+      "lyricsFound": {
+        "one": "Saved for {count} song",
+        "other": "Saved for {count} songs"
+      },
+      "lyricsMissing": " · none found for {count}",
+      "lyricsFailed": "Lyrics Stopped",
+      "playlistSaved": "Playlist Saved",
+      "playlistSavedText": {
+        "one": "{count} file in {name}",
+        "other": "{count} files in {name}"
+      },
+      "playlistFailed": "Playlist Not Saved",
       "noMedia": "No media",
       "noMediaText": "No media files in this folder",
       "playing": "Playing",

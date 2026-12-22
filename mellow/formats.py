@@ -17,6 +17,7 @@ TOGGLES: dict[str, bool] = {
     "sponsorblock": False,
     "normalize_audio": False,  # audio only
     "music_tags": True,        # audio only: album/track from the playlist (music_tags.py)
+    "lyrics": False,           # audio only: synced lyrics as a .lrc next to the song (lyrics.py)
 }
 
 # The format choices that go with them in a remembered sync format

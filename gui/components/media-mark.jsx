@@ -4,6 +4,8 @@
 // mark). Thin lines at any size (non-scaling strokes); the picture, once loaded, lies over it.
 'use strict';
 
+import { t } from '../lib/i18n.js';
+
 const HOLES = [0, 1, 2, 3, 4, 5, 6];
 
 export function MediaMark({ video, small }) {
@@ -29,4 +31,10 @@ export function MediaMark({ video, small }) {
       <circle className="mm-dot" cx="20" cy="20" r="1.3" />
     </svg>
   );
+}
+
+// After a song's type or size: it has synced lyrics (an .lrc file next to it), the same ≡ as the LYRICS button
+export function LyricsMark({ file }) {
+  if (!file.lyrics) return null;
+  return <span className="lyrics-mark" role="img" title={t('vault.folder.lyricsTag')} aria-label={t('vault.folder.lyricsTag')}>{' ≡'}</span>;
 }

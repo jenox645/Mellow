@@ -57,6 +57,19 @@
       "autoSubsSub": "Prendre les sous-titres automatiques de YouTube quand une vidéo n’en a pas d’écrits dans cette langue",
       "keepSubs": "Garder les fichiers de sous-titres",
       "keepSubsSub": "Les enregistrer aussi à côté de la vidéo (« Titre.fr.srt »), pour les lecteurs et les télés qui ne lisent pas ceux intégrés",
+      "sponsor": "Ce que SponsorBlock coupe",
+      "sponsorSub": "Pour l’option SponsorBlock : les passages d’une vidéo YouTube retirés du fichier. Ce sont les spectateurs qui les signalent ; une vidéo sans signalement reste entière",
+      "sponsorTypes": {
+        "sponsor": "Sponsors",
+        "selfpromo": "Autopromotion",
+        "interaction": "« Abonnez-vous »",
+        "intro": "Intros",
+        "outro": "Écrans de fin",
+        "preview": "Aperçus et résumés",
+        "hook": "Salutations et accroches",
+        "filler": "Digressions",
+        "music_offtopic": "Passages sans musique des clips"
+      },
       "skipShorts": "Sauter les Shorts YouTube",
       "skipShortsSub": "Dans les playlists, les chaînes et les synchros du Vault — un lien collé seul se télécharge quand même",
       "skipLive": "Sauter les directs",
@@ -663,6 +676,7 @@
       "embed_subs": "Sous-titres",
       "normalize_audio": "Volume égalisé",
       "music_tags": "Tags d'album",
+      "lyrics": "Paroles synchronisées",
       "embed_chapters": "Chapitres",
       "embed_metadata": "Métadonnées",
       "sponsorblock": "SponsorBlock"
@@ -670,7 +684,8 @@
     "hints": {
       "normalize_audio": "Met tous les morceaux au même volume (EBU R128, -14 LUFS, comme les services de streaming). Réencode l'audio",
       "music_tags": "Une playlist devient un album dans les applis de musique : son nom pour l'album, la place de chaque morceau pour le numéro de piste, les artistes sans « - Topic ». Un vrai album (YouTube Music) est gardé",
-      "sponsorblock": "Coupe les passages sponsor, intro, outro et autopromo des vidéos YouTube"
+      "lyrics": "Enregistre un fichier .lrc à côté de chaque morceau, pour les lecteurs qui affichent les paroles ligne par ligne. Tirées des sous-titres de la vidéo, sinon de LRCLIB, un site de paroles gratuit qui reçoit le nom du morceau",
+      "sponsorblock": "Coupe les sponsors et d’autres passages des vidéos YouTube : à choisir dans Config → Téléchargements par défaut"
     },
     "best": "MAX",
     "savedNote": "{asked} choisi : cette vidéo va jusqu'à {height}p"
@@ -947,6 +962,13 @@
       "syncOptions": "OPTIONS DE SYNCHRO",
       "retagHint": "Album, numéros de piste et artistes pour les morceaux de ce dossier",
       "retag": "♪ RETAGUER",
+      "lyrics": "≡ PAROLES",
+      "lyricsHint": "Chercher les paroles synchronisées des {count} morceau(x) d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit",
+      "lyricsRunning": "■ ARRÊTER · {done}/{total}",
+      "lyricsStopHint": "Arrêter la recherche de paroles ; celles déjà trouvées restent",
+      "lyricsTag": "A des paroles synchronisées (.lrc)",
+      "savePlaylist": "ENREGISTRER EN PLAYLIST",
+      "savePlaylistHint": "Enregistrer ce dossier comme playlist .m3u8, dans le dossier même : tous les lecteurs l’ouvrent, et elle marche encore une fois le dossier copié sur un téléphone. Chaque synchro et chaque retag la met à jour",
       "refresh": "↻ ACTUALISER",
       "open": "OUVRIR LE DOSSIER",
       "moveHint": "Déplacer ce dossier ailleurs ; ses playlists, ses réglages de synchro et son historique suivent",
@@ -1131,6 +1153,19 @@
       "unchanged": " · {count} déjà bons",
       "notWritten": " · {count} impossibles à écrire",
       "retagFailed": "Échec des tags",
+      "lyricsDone": "Paroles",
+      "lyricsFound": {
+        "one": "Enregistrées pour {count} morceau",
+        "other": "Enregistrées pour {count} morceaux"
+      },
+      "lyricsMissing": " · rien trouvé pour {count}",
+      "lyricsFailed": "Recherche de paroles arrêtée",
+      "playlistSaved": "Playlist enregistrée",
+      "playlistSavedText": {
+        "one": "{count} fichier dans {name}",
+        "other": "{count} fichiers dans {name}"
+      },
+      "playlistFailed": "Playlist non enregistrée",
       "noMedia": "Aucun média",
       "noMediaText": "Aucun fichier média dans ce dossier",
       "playing": "Lecture",
