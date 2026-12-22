@@ -235,6 +235,7 @@ PRE_RESTORE_KEEP: int = 3            # backup restore: copies kept of the files 
 # The analytics DB is written in the storage format of this DuckDB version, so an
 # older MellowDLP (DuckDB 1.5: reinstalled, a backup restored into it) still opens it.
 # DuckDB 2.0 alone writes a format 1.5 refuses, and the app would not start
+DB_BUSY_WAIT_SECS: float = 10.0       # a backup or restore waits this long for running queries, then stops them
 DUCKDB_STORAGE_VERSION: str = "v1.5.0"
 # Files handed to a player on its command line up to this many characters, then as
 # one .m3u8 (Windows refuses a command line over 32767; PLAY ALL of a big folder)
@@ -259,6 +260,7 @@ WINDOWS_MAX_PATH: int = 259          # a whole path without long-path support (2
 LINUX_MAX_PATH: int = 4095           # bytes: PATH_MAX (4096 with the NUL); open() refuses a longer path
 MACOS_MAX_PATH: int = 1023           # bytes: macOS's PATH_MAX is 1024
 NAME_SUFFIX_RESERVE: int = 48        # what yt-dlp adds while working: .f<format>, .temp, .part, .en.vtt…
+NAME_WAIT_POLL_SECS: float = 0.5     # a download waiting for another run of the same video looks for a cancel this often
 OWN_FILE_SLACK_SECS: float = 2.0     # a resumed job's own leftover was made at most this long before its first start (clock steps)
 NAME_FIELD_RESERVE: int = 24         # any other field (an [id], a date) as it will be expanded
 NAME_FIELD_MIN: int = 32             # never cut a title shorter than this (bytes or characters)

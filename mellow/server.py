@@ -198,6 +198,9 @@ def _library_entry_for(path: str, cfg: dict) -> dict | None:
                  if _library.folder_path_for_entry(e, root) == path), None)
 
 
+_sync_lock = threading.Lock()
+
+
 def _enqueue_vault_sync(path: str, data: dict | None = None,
                         requested_urls: list | None = None, auto: bool = False) -> dict | None:
     """Build sync opts and enqueue a sync job for a linked vault folder.
@@ -227,6 +230,15 @@ def _enqueue_vault_sync(path: str, data: dict | None = None,
     if any(k in data for k in _vault.SYNC_FORMAT_KEYS):
         update_config(lambda c: _vault.remember_sync_format(c, path, data))
     label = f"Sync — {Path(path).name} ({len(playlist_urls)} playlist(s))"
+    # SYNC NOW clicked twice, or SYNC ALL over it: one sync, not two into the same files
+    with _sync_lock:
+        running = jobs.manager.same_sync(path, playlist_urls, opts)
+        if running:
+            return running
+        return _queue_vault_sync(path, playlist_urls, opts, library_id, label)
+
+
+def _queue_vault_sync(path: str, playlist_urls: list[str], opts: dict, library_id: str | None, label: str) -> dict:
     # Its url is its first link (multi_urls holds them all), never the folder's path: the url goes
     # to /api/v1/queue and to a crashed job's error, whose RETRY downloads it
     return _enqueue_job(playlist_urls[0], path, opts, library_id, job_type="sync", label=label,
@@ -1724,7 +1736,10 @@ def api_vault_folder_stats() -> Response:
 
 @app.route("/api/backup")
 def api_backup() -> Response:
-    data = _backup.create_backup()
+    try:
+        data = _backup.create_backup()
+    except OSError as exc:
+        return jsonify({"error": f"The backup couldn't be made: {exc}"}), 503
     return Response(
         data,
         mimetype="application/zip",

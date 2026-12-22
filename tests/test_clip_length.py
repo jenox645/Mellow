@@ -33,7 +33,7 @@ def _media(path, secs: float) -> str:
 
 def _check(path: str, **section):
     with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True}) as ydl:
-        info = {"filepath": path, "duration": 30, downloader.FULL_DURATION_FIELD: 40, **section}
+        info = {"filepath": path, "__real_download": True, "duration": 30, downloader.FULL_DURATION_FIELD: 40, **section}
         return downloader._ClipLengthPP(ydl).run(info)
 
 
@@ -57,10 +57,10 @@ def test_without_the_videos_length_or_a_section_nothing_is_judged(tmp_path):
     clip = _media(tmp_path / "Video.mp4", 2)
     # The site didn't say how long the video is: 2 s may be all there is
     with yt_dlp.YoutubeDL({"quiet": True}) as ydl:
-        assert downloader._ClipLengthPP(ydl).run({"filepath": clip, "section_start": 0, "section_end": 30,
+        assert downloader._ClipLengthPP(ydl).run({"filepath": clip, "__real_download": True, "section_start": 0, "section_end": 30,
                                                   downloader.FULL_DURATION_FIELD: None})
         # Not a clip: a whole video is never compared with anything
-        assert downloader._ClipLengthPP(ydl).run({"filepath": clip, "duration": 40,
+        assert downloader._ClipLengthPP(ydl).run({"filepath": clip, "__real_download": True, "duration": 40,
                                                   downloader.FULL_DURATION_FIELD: 40})
     assert (tmp_path / "Video.mp4").exists()
 

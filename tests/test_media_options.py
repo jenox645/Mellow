@@ -277,16 +277,18 @@ def test_custom_format_wins_over_container_defaults(tmp_dir):
 
 # ── progress hook ──────────────────────────────────────────────────────────────
 
-def test_merged_download_reports_item_done_once():
+def test_merged_download_reports_item_done_once(tmp_path):
     """yt-dlp fires 'finished' per stream (video, then audio) of one item."""
     events = []
     now = time.monotonic()
     tracker = {'samples': [], 't0': now, 'item_t0': now, 'item_sample_start': 0, 'items': {}}
     hook = downloader._make_progress_hook(
         events.append, None, tracker, threading.Event(), threading.Event(), save_sidecar=False)
+    for name in ('T.f137.mp4', 'T.f140.m4a', 'U.f137.mp4'):
+        (tmp_path / name).write_bytes(b'x')
     for name in ('T.f137.mp4', 'T.f140.m4a'):
-        hook({'status': 'finished', 'filename': name, 'info_dict': {'id': 'abc', 'title': 'T'}})
-    hook({'status': 'finished', 'filename': 'U.f137.mp4', 'info_dict': {'id': 'xyz', 'title': 'U'}})
+        hook({'status': 'finished', 'filename': str(tmp_path / name), 'info_dict': {'id': 'abc', 'title': 'T'}})
+    hook({'status': 'finished', 'filename': str(tmp_path / 'U.f137.mp4'), 'info_dict': {'id': 'xyz', 'title': 'U'}})
     assert [e['video_id'] for e in events if e['status'] == 'item_done'] == ['abc', 'xyz']
     assert [e['status'] for e in events].count('processing') == 3
 
@@ -321,10 +323,12 @@ def test_the_hook_sends_a_few_progress_events_a_second(monkeypatch):
     assert len(tracker['samples']) == 102
 
 
-def test_hook_leaves_the_thumbnail_to_ytdlp_when_embedding():
+def test_hook_leaves_the_thumbnail_to_ytdlp_when_embedding(tmp_path):
+    done = tmp_path / 'T.mp4'
+    done.write_bytes(b'x')
     now = time.monotonic()
     tracker = {'samples': [], 't0': now, 'item_t0': now, 'item_sample_start': 0, 'items': {}}
-    finished = {'status': 'finished', 'filename': 'T.mp4',
+    finished = {'status': 'finished', 'filename': str(done),
                 'info_dict': {'id': 'abc', 'thumbnail': 'http://x/t.jpg'}}
     with patch('mellow.downloader._save_thumbnail_sidecar') as save:
         downloader._make_progress_hook(lambda e: None, None, dict(tracker, items={}),
@@ -333,7 +337,7 @@ def test_hook_leaves_the_thumbnail_to_ytdlp_when_embedding():
         save.assert_not_called()
         downloader._make_progress_hook(lambda e: None, None, dict(tracker, items={}),
                                        threading.Event(), threading.Event())(finished)
-        save.assert_called_once_with('T.mp4', 'http://x/t.jpg')
+        assert save.call_count == 1 and save.call_args.args[:2] == (str(done), 'http://x/t.jpg')
 
 
 # ── ffmpeg found outside PATH ──────────────────────────────────────────────────
@@ -494,7 +498,8 @@ def test_a_clip_that_came_out_empty_is_an_error_and_removed(tmp_dir):
     empty = Path(tmp_dir) / 'T.mp4'
     empty.write_bytes(b'\0' * 262)
     ydl = MagicMock()
-    ydl.extract_info.return_value = {'title': 'T', 'id': 'abc', 'requested_downloads': [{'filepath': str(empty)}]}
+    ydl.extract_info.return_value = {'title': 'T', 'id': 'abc', 'requested_downloads': [
+        {'filepath': str(empty), '__real_download': True}]}
     ydl._download_retcode = 0
     cls = MagicMock()
     cls.return_value.__enter__.return_value = ydl

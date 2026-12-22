@@ -15,7 +15,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from . import formats
-from .constants import DUCKDB_STORAGE_VERSION, STATS_CACHE_SECS, SYNC_REPORTS_KEEP
+from .constants import (
+    DB_BUSY_WAIT_SECS,
+    DUCKDB_STORAGE_VERSION,
+    STATS_CACHE_SECS,
+    SYNC_REPORTS_KEEP,
+)
 
 if TYPE_CHECKING:
     import duckdb
@@ -35,6 +40,34 @@ DB_PATH = Path.home() / ".mellow_dlp.duckdb"
 # cursor of it, so no query ever sees an older schema.
 _conns: dict[str, duckdb.DuckDBPyConnection] = {}
 _conns_lock = threading.Lock()
+# The cursors in use, and whose thread has each. A cursor keeps its database open after the shared
+# connection is closed: a backup taken while the page read its stats missed the newest rows, and
+# rows written after a restore went into the file it had replaced (exclusive_file_access waits)
+_cursors_changed = threading.Condition(_conns_lock)
+_cursors: dict[_Cursor, int] = {}
+_closing = False
+
+
+class _Cursor:
+    """A cursor of the shared connection, counted while it is in use."""
+
+    def __init__(self, con: duckdb.DuckDBPyConnection):
+        self._con = con
+
+    def __getattr__(self, name: str):
+        return getattr(self._con, name)
+
+    def __enter__(self) -> _Cursor:
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._con.close()
+        with _cursors_changed:
+            if _cursors.pop(self, None) is not None:
+                _cursors_changed.notify_all()
 
 # What get_stats reads (downloads, library, sync_log) changes only through the
 # writers below, which bump this data generation when they're done; a stats
@@ -63,9 +96,14 @@ def _writes(fn: Callable) -> Callable:
     return wrapper
 
 
-def get_conn() -> duckdb.DuckDBPyConnection:
+def get_conn() -> _Cursor:
     key = str(DB_PATH)
-    with _conns_lock:
+    me = threading.get_ident()
+    with _cursors_changed:
+        # Not while the file is about to be closed, unless this thread's own open cursor is
+        # what that waits for
+        while _closing and me not in _cursors.values():
+            _cursors_changed.wait()
         # Evict connections to other paths (tests repoint DB_PATH per run)
         for old_key in [k for k in _conns if k != key]:
             with contextlib.suppress(Exception):
@@ -79,7 +117,9 @@ def get_conn() -> duckdb.DuckDBPyConnection:
                     con.close()
                 raise
             _conns[key] = con
-        return _conns[key].cursor()
+        cursor = _Cursor(_conns[key].cursor())
+        _cursors[cursor] = me
+        return cursor
 
 
 def is_open() -> bool:
@@ -151,12 +191,31 @@ def exclusive_file_access():
 
     DuckDB keeps the file locked on Windows while a connection is open, so
     backup/restore must read or replace it with every connection closed.
-    Closing also checkpoints the WAL, so the file on disk is complete.
+    Closing also checkpoints the WAL, so the file on disk is complete. Every
+    query still running ends first (new ones wait until the block is over); one
+    that takes longer than DB_BUSY_WAIT_SECS is stopped. TimeoutError when even
+    that doesn't free the file.
     """
+    global _closing
+    me = threading.get_ident()
+
+    def others() -> list[_Cursor]:
+        return [c for c, owner in list(_cursors.items()) if owner != me]
     try:
-        with _conns_lock:
-            _close_all_locked()
-            yield Path(DB_PATH)
+        with _cursors_changed:
+            _cursors_changed.wait_for(lambda: not _closing)
+            _closing = True
+            try:
+                if not _cursors_changed.wait_for(lambda: not others(), DB_BUSY_WAIT_SECS):
+                    for cursor in others():
+                        cursor.interrupt()
+                    if not _cursors_changed.wait_for(lambda: not others(), DB_BUSY_WAIT_SECS):
+                        raise TimeoutError("The history database is busy. Try again in a moment.")
+                _close_all_locked()
+                yield Path(DB_PATH)
+            finally:
+                _closing = False
+                _cursors_changed.notify_all()
     finally:
         _data_changed()   # a restore swaps the whole file
 
