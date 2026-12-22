@@ -1,7 +1,8 @@
 ; Tauri 2.12.6's NSIS template (tauri-apps/tauri, tag tauri-cli-v2.12.6,
 ; crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi), used through
-; tauri.bundle.conf.json's bundle.windows.nsis.template. One change, marked "MellowDLP:":
-; the per-user default folder. Re-fetch it when @tauri-apps/cli is bumped.
+; tauri.bundle.conf.json's bundle.windows.nsis.template. Marked "MellowDLP:":
+; the per-user default folder; and the plugin folders are added once, before any plugin is used (as in
+; 2.13.1's): a second time later, a signed build stops at "conflicts with a plugin in another directory". Re-fetch it when @tauri-apps/cli is bumped.
 Unicode true
 ManifestDPIAware true
 ; Add in `dpiAwareness` `PerMonitorV2` to manifest for Windows 10 1607+ (note this should not affect lower versions since they should be able to ignore this and pick up `dpiAware` `true` set by `ManifestDPIAware true`)
@@ -27,6 +28,8 @@ ManifestDPIAwareness PerMonitorV2
 ; see https://github.com/tauri-apps/tauri/pull/15422#discussion_r3289239624
 {{#if signed_plugins_path}}
 !addplugindir "{{signed_plugins_path}}"
+{{else}}
+!addplugindir "{{additional_plugins_path}}"
 {{/if}}
 
 !include MUI2.nsh
@@ -66,7 +69,6 @@ ${StrLoc}
 !define COPYRIGHT "{{copyright}}"
 !define OUTFILE "{{out_file}}"
 !define ARCH "{{arch}}"
-!define ADDITIONALPLUGINSPATH "{{additional_plugins_path}}"
 !define ALLOWDOWNGRADES "{{allow_downgrades}}"
 !define DISPLAYLANGUAGESELECTOR "{{display_language_selector}}"
 !define INSTALLWEBVIEW2MODE "{{install_webview2_mode}}"
@@ -103,9 +105,6 @@ VIAddVersionKey "FileDescription" "${PRODUCTNAME}"
 VIAddVersionKey "LegalCopyright" "${COPYRIGHT}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-
-# additional plugins
-!addplugindir "${ADDITIONALPLUGINSPATH}"
 
 ; Uninstaller signing command
 !if "${UNINSTALLERSIGNCOMMAND}" != ""
