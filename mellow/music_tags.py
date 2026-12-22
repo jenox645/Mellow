@@ -75,13 +75,13 @@ class MusicTagsPP(PostProcessor):
 
 # ── Re-tag files already on disk ─────────────────────────────────────────────
 
-def _open(path: Path):
+def open_easy(path: Path):
     """The file's tags through mutagen's common "easy" names, or None."""
     import mutagen
     try:
         audio = mutagen.File(str(path), easy=True)
     except Exception as exc:
-        log.warning(f"retag: can't read {path.name}: {exc}")
+        log.warning(f"can't read the tags of {path.name}: {exc}")
         return None
     if audio is None:
         return None
@@ -93,7 +93,7 @@ def _open(path: Path):
     return audio
 
 
-def _first(audio, key: str) -> str:
+def first(audio, key: str) -> str:
     try:
         values = audio.get(key) or []
     except Exception:
@@ -105,23 +105,23 @@ def retag_file(path: Path, album: str | None, track: int | None) -> bool:
     """Tag one file like a download would be: album and track from the
     playlist unless it has a real album of its own, the artist cleaned.
     True when something changed."""
-    audio = _open(path)
+    audio = open_easy(path)
     if audio is None:
         return False
     changes: dict[str, str] = {}
-    current_album = _first(audio, "album")
+    current_album = first(audio, "album")
     # An album that isn't the playlist's is a real one (YouTube Music): keep it
     if album and (not current_album or current_album == album):
         changes["album"] = album
         if track:
             changes["tracknumber"] = str(track)
-        if not _first(audio, "albumartist"):
+        if not first(audio, "albumartist"):
             changes["albumartist"] = VARIOUS_ARTISTS
-    artist = _first(audio, "artist")
+    artist = first(audio, "artist")
     cleaned = clean_artist(artist)
     if artist and cleaned != artist:
         changes["artist"] = cleaned
-    changes = {k: v for k, v in changes.items() if _first(audio, k) != v}
+    changes = {k: v for k, v in changes.items() if first(audio, k) != v}
     if not changes:
         return False
     for key, value in changes.items():

@@ -346,6 +346,20 @@ export const TOURS = {
       ] },
     },
     {
+      target: 'vault-lyrics', title: 'Lyrics that follow the song',
+      missing: 'Shows up in a folder with songs that have no lyrics yet.',
+      text: '≡ LYRICS looks up synced lyrics for the songs here without any and saves each one next to its song as a '
+        + '.lrc file, which music players show line by line. A ≡ after a song\'s type or size means it has them.',
+      tip: 'They come from LRCLIB, a free lyrics site: it is sent the artist, the title and the length, nothing else. '
+        + 'For new downloads, tick Synced Lyrics in the Feed or in the folder\'s sync options.',
+    },
+    {
+      target: 'vault-playlist', title: 'Take it to another player',
+      text: 'SAVE AS PLAYLIST writes this folder as an .m3u8 file inside it: VLC, a phone or a car stereo then plays '
+        + 'it in the album\'s order. MellowDLP updates the file after each sync and re-tag.',
+      tip: 'The file names in it are relative: copy or move the whole folder and the playlist still works.',
+    },
+    {
       target: 'vault-open', title: 'The real folder',
       text: 'OPEN IN EXPLORER shows this folder on your disk. ↻ REFRESH rescans it after you add or remove files '
         + 'outside MellowDLP.',

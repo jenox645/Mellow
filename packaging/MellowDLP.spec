@@ -63,6 +63,10 @@ a = Analysis(
         "itsdangerous",
         "duckdb",
         "mutagen",
+        # Loaded by name on first use (mellow/lazy.py): PyInstaller sees no import of them
+        "mellow.downloader",
+        "mellow.lyrics",
+        "mellow.playlist_file",
     ] + (["tkinter", "tkinter.filedialog"] if _with_tk else []),
     hookspath=[],
     runtime_hooks=[],

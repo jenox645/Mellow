@@ -225,6 +225,50 @@ export function useVaultPage(props) {
       .finally(() => setRetagging(false));
   }, [selectedFolder, showNotif]);
 
+  // ≡ LYRICS: synced lyrics for the songs here without any. The server looks up a few seconds' worth
+  // a call; `lyricsRun` is what it is at, null when it isn't running. Pressed again, it stops
+  const [lyricsRun, setLyricsRun] = React.useState(null);
+  const lyricsStop = React.useRef(false);
+  const openFolderRef = React.useRef(selectedFolder);
+  openFolderRef.current = selectedFolder;
+  const songsWithoutLyrics = files.filter(f => !isVideoExt(f.ext) && !f.lyrics).length;
+  React.useEffect(() => () => { lyricsStop.current = true; }, []);
+  const handleLyrics = React.useCallback(async () => {
+    if (lyricsRun) { lyricsStop.current = true; return; }
+    if (!selectedFolder) return;
+    lyricsStop.current = false;
+    setLyricsRun({ folder: selectedFolder, done: 0, total: 0 });
+    let found = 0, missing = 0, after = '', failed = null;
+    while (after !== null && !lyricsStop.current && !failed) {
+      let r;
+      try {
+        r = await API.post('/api/vault/lyrics', { path: selectedFolder, after });
+      } catch (e) {
+        failed = e;
+        r = e.data || {};
+      }
+      found += r.found || 0;
+      missing += r.missing || 0;
+      after = r.next || null;
+      if (!failed) setLyricsRun({ folder: selectedFolder, done: r.done, total: r.total });
+    }
+    setLyricsRun(null);
+    showNotif(failed ? t('vault.toast.lyricsFailed') : t('vault.toast.lyricsDone'),
+      (failed ? failed.message + ' · ' : '') + t('vault.toast.lyricsFound', { count: found })
+        + (missing ? t('vault.toast.lyricsMissing', { count: missing }) : ''),
+      failed ? 'error' : found ? 'success' : 'info');
+    // The LRC marks, unless another folder is open by now
+    if (found && openFolderRef.current === selectedFolder) loadFolder(selectedFolder);
+  }, [lyricsRun, selectedFolder, showNotif, loadFolder]);
+
+  // The folder as an .m3u8 any player opens, saved inside it
+  const handleSavePlaylist = React.useCallback(() => {
+    API.post('/api/vault/playlist-file', { path: selectedFolder })
+      .then(r => showNotif(t('vault.toast.playlistSaved'),
+        t('vault.toast.playlistSavedText', { count: r.count, name: r.path.split(/[\\/]/).pop() }), 'success'))
+      .catch(e => showNotif(t('vault.toast.playlistFailed'), e.message, 'error'));
+  }, [selectedFolder, showNotif]);
+
   // What the folder's last sync did; refetched when a sync finishes (lastSynced moves)
   const [syncReport, setSyncReport] = React.useState(null);
   React.useEffect(() => {
@@ -531,6 +575,7 @@ export function useVaultPage(props) {
     // the open folder
     folderName, selectedFolderMeta, libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem,
     taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
     files, shownFiles, fileBlocks, renderedFolders, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch, vaultSort, setVaultSort,
     handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, setDeleteConfirm, confirmDelete,
     ctxMenu, setCtxMenu, ctxMenuRef, previewFile, setPreviewFile,

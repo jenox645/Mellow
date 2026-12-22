@@ -5,7 +5,8 @@
 'use strict';
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
-import { MediaMark } from '../../components/media-mark.jsx';
+import { LyricsMark, MediaMark } from '../../components/media-mark.jsx';
+import { t } from '../../lib/i18n.js';
 import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { Crops, DrawerPull, Hatch, LabelBlock, Reticle, Slant } from './ornaments.jsx';
@@ -23,6 +24,7 @@ export function ArchiveVaultView(props) {
     handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles, setRandomizedFiles,
     handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick, selectedFiles,
     setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected, setDeleteManyConfirm,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
   } = props;
 
   // In the folders view the SM/MD/LG choice is the drawers' size; in a folder, the files' (☰ = the list)
@@ -179,6 +181,12 @@ export function ArchiveVaultView(props) {
                 <Slant as="button" type="button" data-tour="vault-retag" title="Album, track numbers and artists for the songs in this folder"
                   onClick={() => setRetagOpen(true)}>♪ RE-TAG</Slant>
               )}
+              {(songsWithoutLyrics > 0 || lyricsRun) && (
+                <Slant as="button" type="button" data-tour="vault-lyrics" onClick={handleLyrics}
+                  title={lyricsRun ? t('vault.folder.lyricsStopHint') : t('vault.folder.lyricsHint', { count: songsWithoutLyrics })}>
+                  {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
+                </Slant>
+              )}
               <Slant as="button" type="button" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>OPEN IN EXPLORER</Slant>
               <Slant as="button" type="button" data-tour="vault-move" title="Move this folder somewhere else; its playlists, sync settings and history follow"
                 onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>⇄ MOVE</Slant>
@@ -218,6 +226,8 @@ export function ArchiveVaultView(props) {
                       disabled={!shownFiles.length} title="Play every file shown here, in this order">
                       <span className="ar-key-in">▶ PLAY ALL ({shownFiles.length})</span>
                     </button>
+                    <Slant as="button" type="button" data-tour="vault-playlist" onClick={handleSavePlaylist}
+                      title={t('vault.folder.savePlaylistHint')}>{t('vault.folder.savePlaylist')}</Slant>
                     <span className="ar-stepper" title="How many files to pick at random">
                       <button type="button" onClick={() => setRandomizerCount(c => Math.max(1, (Number(c) || 1) - 1))} aria-label="One fewer">−</button>
                       <input type="number" inputMode="numeric" min={1} max={Math.max(1, files.length)}
@@ -273,7 +283,7 @@ export function ArchiveVaultView(props) {
                       <span className="ar-file-no">{pad(i + 1, 3)}</span>
                       {thumb(file, true, fileThumbs, fileThumbUrl, showChecks, selectedFiles)}
                       <span className="ar-file-name" title={file.name}>{stem(file.name)}</span>
-                      <span className={'ar-file-fmt' + (isVideoExt(file.ext) ? ' video' : '')}>{file.ext.toUpperCase()}</span>
+                      <span className={'ar-file-fmt' + (isVideoExt(file.ext) ? ' video' : '')}>{file.ext.toUpperCase()}<LyricsMark file={file} /></span>
                       <span className="ar-file-size">{fmtBytes(file.size_bytes)}</span>
                       <span className="ar-file-date">{file.created ? fmtDate(file.created * 1000) : ''}</span>
                       {menu(file, setCtxMenu)}
@@ -287,7 +297,7 @@ export function ArchiveVaultView(props) {
                       tabIndex={0} onClick={e => onFileClick(e, file)} onKeyDown={e => { if (e.key === 'Enter') onFileClick(e, file); }}>
                       {thumb(file, false, fileThumbs, fileThumbUrl, showChecks, selectedFiles, i)}
                       <div className="ar-file-title" title={file.name}>{stem(file.name)}</div>
-                      <div className="ar-micro">{fmtBytes(file.size_bytes)}{file.created ? ' · ' + fmtDate(file.created * 1000) : ''}</div>
+                      <div className="ar-micro">{fmtBytes(file.size_bytes)}{file.created ? ' · ' + fmtDate(file.created * 1000) : ''}<LyricsMark file={file} /></div>
                       {menu(file, setCtxMenu)}
                     </div>
                   ))}

@@ -18,6 +18,7 @@ MEDIA_EXTS: frozenset[str] = frozenset({
 VIDEO_EXTS: frozenset[str] = frozenset({
     '.mp4', '.mkv', '.webm', '.avi', '.mov', '.ts', '.m2ts', '.3gp', '.flv', '.wmv',
 })
+AUDIO_EXTS: frozenset[str] = MEDIA_EXTS - VIDEO_EXTS
 IMAGE_EXTS: frozenset[str] = frozenset({'.jpg', '.jpeg', '.png', '.webp'})
 SUBTITLE_EXTS: frozenset[str] = frozenset({'.srt', '.vtt', '.ass', '.lrc'})  # "<stem>.<lang>.srt" sidecars
 # What /api/vault/open-file hands the system's default app (#130): the files MellowDLP shows.
@@ -173,9 +174,24 @@ ANALYSIS_CANCELLED_KEEP: int = 64
 # second extraction took seconds on YouTube (the player's JavaScript challenge)
 ANALYSIS_REUSE_SECS: int = 600
 ANALYSIS_REUSE_KEEP: int = 4         # analysed videos kept for that (a YouTube one: ~1 MB)
-# Segment types the "SponsorBlock" option cuts out of a download
-# (https://wiki.sponsor.ajay.app/w/Types)
+# Segment types the "SponsorBlock" option can cut out of a download, picked in Config
+# (sponsorblock_categories; https://wiki.sponsor.ajay.app/w/Types), and those it cuts
+# until somebody picks. SPONSORBLOCK_CATEGORIES in gui/lib/constants.js mirrors the list
+SPONSORBLOCK_CATEGORIES: tuple[str, ...] = (
+    "sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "hook", "filler", "music_offtopic")
 SPONSORBLOCK_REMOVE_CATEGORIES: tuple[str, ...] = ("sponsor", "intro", "outro", "selfpromo")
+
+# ── Lyrics (lyrics.py) ────────────────────────────────────────────────────────
+LYRICS_API: str = "https://lrclib.net/api/get"
+LYRICS_TIMEOUT_SECS: int = 10
+LYRICS_MAX_BYTES: int = 1024 * 1024
+LYRICS_LENGTH_TOLERANCE_SECS: float = 3.0   # how far a song's length may be from its lyrics'
+LYRICS_GAP_SECS: float = 4.0                # singing stops this long: an empty line clears the last one
+# LRCLIB failing this often in a row isn't asked again for a while (a big sync
+# would wait for the timeout at every song)
+LYRICS_PAUSE_AFTER_FAILURES: int = 3
+LYRICS_PAUSE_SECS: int = 600
+LYRICS_FOLDER_BUDGET_SECS: float = 4.0      # one /api/vault/lyrics call; the page asks again until done
 # "Normalize volume" (audio): EBU R128 to -14 LUFS, the level streaming services play at
 LOUDNORM_FILTER: str = "loudnorm=I=-14:TP=-1.5:LRA=11"
 

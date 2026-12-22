@@ -87,7 +87,7 @@ def test_an_open_folder_lists_its_own_media_files_in_name_order(tmp_path):
     st = (root / first["name"]).stat()
     assert first == {"name": first["name"], "path": str(root / first["name"]), "size_bytes": 4,
                      "modified": st.st_mtime, "created": st.st_ctime,
-                     "ext": Path(first["name"]).suffix.lower().lstrip(".")}
+                     "ext": Path(first["name"]).suffix.lower().lstrip("."), "lyrics": False}
 
 
 def test_a_card_shows_the_first_media_files_that_have_a_thumbnail(tmp_path):

@@ -16,7 +16,16 @@ from typing import Any, Callable, NamedTuple
 
 import yt_dlp
 
-from . import analytics, errors, ffmpeg_locate, ffmpeg_watch, js_runtime, music_tags, throttle
+from . import (
+    analytics,
+    errors,
+    ffmpeg_locate,
+    ffmpeg_watch,
+    js_runtime,
+    lyrics,
+    music_tags,
+    throttle,
+)
 from .constants import (
     ANALYSIS_CANCELLED_KEEP,
     ANALYSIS_ID_MAX_LEN,
@@ -43,6 +52,7 @@ from .constants import (
     SEARCH_QUERY_MAX_LEN,
     SEARCH_RESULTS,
     SOCKET_TIMEOUT_SECS,
+    SPONSORBLOCK_CATEGORIES,
     SPONSORBLOCK_REMOVE_CATEGORIES,
     THUMB_FETCH_TIMEOUT_SECS,
     WINDOWS_MAX_PATH,
@@ -485,6 +495,15 @@ def _sub_langs(opts: dict) -> list[str]:
     return langs or ["en"]
 
 
+def _sponsor_categories(opts: dict) -> list[str]:
+    """The segment types to cut (config sponsorblock_categories): known ones only,
+    the usual ones for a job queued before they could be picked."""
+    chosen = opts.get("sponsorblock_categories")
+    if not isinstance(chosen, list):
+        return list(SPONSORBLOCK_REMOVE_CATEGORIES)
+    return [c for c in SPONSORBLOCK_CATEGORIES if c in chosen]
+
+
 def _build_postprocessors(opts: dict, *, embed_subs: bool = False,
                           cut_sponsors: bool = False) -> list[dict]:
     """ffmpeg-backed postprocessors — only call this when ffmpeg is available.
@@ -499,7 +518,7 @@ def _build_postprocessors(opts: dict, *, embed_subs: bool = False,
         # before the download; ModifyChapters below is what cuts them out.
         pps.append({
             "key": "SponsorBlock",
-            "categories": list(SPONSORBLOCK_REMOVE_CATEGORIES),
+            "categories": _sponsor_categories(opts),
             "when": "after_filter",
         })
     if keep_subs and _opt_str(opts, "container", "mp4").lower() != "webm":
@@ -519,7 +538,7 @@ def _build_postprocessors(opts: dict, *, embed_subs: bool = False,
         # Before FFmpegMetadata: it moves the chapters that follow a cut
         pps.append({
             "key": "ModifyChapters",
-            "remove_sponsor_segments": list(SPONSORBLOCK_REMOVE_CATEGORIES),
+            "remove_sponsor_segments": _sponsor_categories(opts),
         })
     if opts.get("embed_chapters") or opts.get("embed_metadata"):
         pps.append({
@@ -1474,7 +1493,8 @@ def _ffmpeg_format(opts: dict, want_audio: bool, embed_subs: bool, trimmed: bool
                    warn: Callable[[str, str], None]) -> tuple[str, list[dict], str | None, str | None]:
     """(format, postprocessors, merge_output_format, warning) with ffmpeg available."""
     warning = None
-    cut_sponsors = bool(opts.get("sponsorblock"))
+    # Nothing picked in Config: nothing to cut (yt-dlp would look up every type)
+    cut_sponsors = bool(opts.get("sponsorblock")) and bool(_sponsor_categories(opts))
     if cut_sponsors and trimmed:
         # SponsorBlock times refer to the whole video; yt-dlp would apply
         # them unshifted to the trimmed file and cut the wrong parts.
@@ -1765,7 +1785,8 @@ class _ItemHistoryPP(yt_dlp.postprocessor.PostProcessor):
 def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bool,
              speed_tracker: dict, logger: _GeoBlockLogger | None,
              unique_name: Callable[..., _UniqueNamePP],
-             tag_music: bool = False, record_item: Callable[[dict], None] | None = None,
+             tag_music: bool = False, save_lyrics: bool = False,
+             record_item: Callable[[dict], None] | None = None,
              current_item: dict | None = None,
              own_since: float | None = None,
              analysed_info: tuple[dict, list] | None = None) -> dict | None:
@@ -1793,6 +1814,8 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
         if tag_music:
             # Album, track and artist for FFmpegMetadata, decided per item
             ydl.add_post_processor(music_tags.MusicTagsPP(ydl), when="pre_process")
+        if save_lyrics:
+            ydl.add_post_processor(lyrics.LyricsPP(ydl), when="after_video")
         ydl.add_post_processor(unique_name(ydl, renames=DUP_FIELD in str(ydl.params.get("outtmpl")),
                                            own_since=own_since), when="video")
         if ydl.params.get("download_ranges"):
@@ -1958,7 +1981,8 @@ def _download_video(
                           embed_thumb=embed_thumb, speed_tracker=speed_tracker, logger=logger,
                           unique_name=partial(_UniqueNamePP, names=names, cancelled=cancel_event.is_set,
                                               clip=_clip_mark(opts) if _opt_str(opts, "file_name") else ""),
-                          tag_music=tag_music, record_item=_record_item, current_item=current_item,
+                          tag_music=tag_music, save_lyrics=bool(want_audio and opts.get("lyrics")),
+                          record_item=_record_item, current_item=current_item,
                           own_since=own_files_since(opts))
             # ANALYZE already extracted this video: no second extraction (#179).
             # Not with ignoreerrors (a vault folder's archive run): the logger

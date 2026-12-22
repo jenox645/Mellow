@@ -5,7 +5,8 @@
 'use strict';
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
-import { MediaMark } from '../../components/media-mark.jsx';
+import { LyricsMark, MediaMark } from '../../components/media-mark.jsx';
+import { t } from '../../lib/i18n.js';
 import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
 import { BlankSheet, Dot, Readout, Rule, SectionHead } from './ornaments.jsx';
@@ -22,6 +23,7 @@ export function StudioVaultView(props) {
     randomizerCount, setRandomizerCount, randomizedFiles, setRandomizedFiles, handleRandomize, handlePlayAll,
     handlePlayRandom, filesBoxRef, marquee, onFileClick, selectedFiles, setSelectedFiles, selectionMode, setSelectionMode,
     showChecks, handlePlaySelected, setDeleteManyConfirm,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
   } = props;
   const totalFiles = vaultFolders.reduce((n, f) => n + (f.item_count || 0), 0);
   const totalBytes = vaultFolders.reduce((n, f) => n + (f.size_bytes || 0), 0);
@@ -148,6 +150,12 @@ export function StudioVaultView(props) {
         <div className="st-folder-tools">
           {canSync && selectedFolderMeta && <button type="button" className="st-text-btn" data-tour="vault-sync-options" onClick={() => setSyncModal(selectedFolderMeta)}>Sync options</button>}
           {taggableCount > 0 && <button type="button" className="st-text-btn" data-tour="vault-retag" title="Album, track numbers and artists for the songs in this folder" onClick={() => setRetagOpen(true)}>♪ Re-tag</button>}
+          {(songsWithoutLyrics > 0 || lyricsRun) && (
+            <button type="button" className="st-text-btn" data-tour="vault-lyrics" onClick={handleLyrics}
+              title={lyricsRun ? t('vault.folder.lyricsStopHint') : t('vault.folder.lyricsHint', { count: songsWithoutLyrics })}>
+              {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
+            </button>
+          )}
           <button type="button" className="st-text-btn" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>Open in Explorer</button>
           <button type="button" className="st-text-btn" data-tour="vault-move" title="Move this folder somewhere else; its playlists, sync settings and history follow"
             onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>Move…</button>
@@ -183,6 +191,8 @@ export function StudioVaultView(props) {
             </label>
             <span className="st-files-play" data-tour="vault-random">
               <button type="button" className="st-btn ink" data-tour="vault-play-all" onClick={handlePlayAll} disabled={!shownFiles.length} title="Play every file shown here, in this order">▶ Play all {shownFiles.length}</button>
+              <button type="button" className="st-text-btn" data-tour="vault-playlist" onClick={handleSavePlaylist}
+                title={t('vault.folder.savePlaylistHint')}>{t('vault.folder.savePlaylist')}</button>
               <span className="st-stepper">
                 <button type="button" aria-label="One fewer" onClick={() => setRandomizerCount(c => Math.max(1, (Number(c) || 1) - 1))}>−</button>
                 <input type="number" inputMode="numeric" min={1} max={Math.max(1, files.length)} aria-label="How many files to pick" value={randomizerCount}
@@ -226,7 +236,7 @@ export function StudioVaultView(props) {
                     {fileThumbs && <img src={fileThumbUrl(file)} loading="lazy" decoding="async" draggable={false} alt="" onError={e => { e.target.style.display = 'none'; }} />}
                   </span>
                   <span className="st-list-t" title={file.name}>{stem(file.name)}</span>
-                  <span className="st-list-m">{file.ext.toUpperCase()} · {fmtBytes(file.size_bytes)}{file.created ? ' · ' + fmtDate(file.created * 1000) : ''}</span>
+                  <span className="st-list-m">{file.ext.toUpperCase()} · {fmtBytes(file.size_bytes)}{file.created ? ' · ' + fmtDate(file.created * 1000) : ''}<LyricsMark file={file} /></span>
                   <button type="button" className="st-icon-btn lib-menu" title="More" aria-haspopup="menu" onClick={e => fileMenu(e, file)}>⋯</button>
                 </li>
               ))}
@@ -243,7 +253,7 @@ export function StudioVaultView(props) {
                     {fileThumbs && <img src={fileThumbUrl(file)} loading="lazy" decoding="async" draggable={false} alt="" onError={e => { e.target.style.display = 'none'; }} />}
                   </span>
                   <span className="st-grid-t" title={file.name}>{stem(file.name)}</span>
-                  <span className="st-grid-m">{file.ext.toUpperCase()} · {fmtBytes(file.size_bytes)}</span>
+                  <span className="st-grid-m">{file.ext.toUpperCase()} · {fmtBytes(file.size_bytes)}<LyricsMark file={file} /></span>
                   <button type="button" className="st-icon-btn lib-menu" title="More" aria-haspopup="menu" onClick={e => fileMenu(e, file)}>⋯</button>
                 </div>
               ))}

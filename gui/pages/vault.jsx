@@ -7,7 +7,7 @@ import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../lib/util.js';
 import { language, t, tp } from '../lib/i18n.js';
 import { Ico } from '../components/icons.jsx';
 import { ListBlock, Modal, Mascot } from '../components/common.jsx';
-import { MediaMark } from '../components/media-mark.jsx';
+import { LyricsMark, MediaMark } from '../components/media-mark.jsx';
 import { ThumbImg } from '../components/thumb-img.jsx';
 import {
   MASCOT_CHILLING, MASCOT_TIRED, MASCOT_FRUSTRATED, MASCOT_COMFY_SAFE,
@@ -99,6 +99,7 @@ export function ClassicVaultView(v) {
     setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, pickMoveTarget, handleWatchFolder, dragOver,
     handleDragOver, handleDragLeave, handleDrop, setSyncModal, setDupModal, folderName, selectedFolderMeta,
     libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
     setRetagOpen, files, shownFiles, fileBlocks, renderedFolders, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch,
     vaultSort, setVaultSort, handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles,
     setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
@@ -304,6 +305,12 @@ export function ClassicVaultView(v) {
             <button className="btn btn-secondary btn-sm" data-tour="vault-retag" onClick={() => setRetagOpen(true)}
               title={t('vault.folder.retagHint')}>{t('vault.folder.retag')}</button>
           )}
+          {(songsWithoutLyrics > 0 || lyricsRun) && (
+            <button className="btn btn-secondary btn-sm" data-tour="vault-lyrics" onClick={handleLyrics}
+              title={lyricsRun ? t('vault.folder.lyricsStopHint') : t('vault.folder.lyricsHint', { count: songsWithoutLyrics })}>
+              {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
+            </button>
+          )}
           <button className="btn btn-secondary btn-sm" onClick={() => loadFolder(selectedFolder)}>{t('vault.folder.refresh')}</button>
           <button className="btn btn-secondary btn-sm" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>
             {t('vault.folder.open')}
@@ -376,6 +383,8 @@ export function ClassicVaultView(v) {
               disabled={!shownFiles.length} title={t('vault.folder.playAllHint')}>
               {tp('vault.folder.playAll', { count: shownFiles.length })}
             </button>
+            <button className="btn btn-secondary btn-sm" data-tour="vault-playlist" onClick={handleSavePlaylist}
+              title={t('vault.folder.savePlaylistHint')}>{t('vault.folder.savePlaylist')}</button>
             {randomizedFiles && (
               <>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--accent)' }}>
@@ -428,7 +437,7 @@ export function ClassicVaultView(v) {
                   className={'lib-row' + fileMarks(file)} onClick={e => onFileClick(e, file)}>
                   {fileThumb(file, true)}
                   <div className="lib-row-name" title={file.name}>{file.name.replace(/\.[^.]+$/, '')}</div>
-                  <span className={'lib-row-fmt ' + (isVideoExt(file.ext) ? 'video' : 'audio')}>{file.ext.toUpperCase()}</span>
+                  <span className={'lib-row-fmt ' + (isVideoExt(file.ext) ? 'video' : 'audio')}>{file.ext.toUpperCase()}<LyricsMark file={file} /></span>
                   <span className="lib-row-size">{fmtBytes(file.size_bytes)}</span>
                   <span className="lib-row-date">{file.created ? fmtDate(file.created * 1000) : ''}</span>
                   {fileMenu(file)}
@@ -446,7 +455,7 @@ export function ClassicVaultView(v) {
                   {fileThumb(file)}
                   <div className="lib-body">
                     <div className="lib-title">{file.name.replace(/\.[^.]+$/, '')}</div>
-                    <div className="lib-meta">{fmtBytes(file.size_bytes)}</div>
+                    <div className="lib-meta">{fmtBytes(file.size_bytes)}<LyricsMark file={file} /></div>
                     {file.created && (
                       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--t4)', marginTop: 2 }}>{fmtDate(file.created * 1000)}</div>
                     )}

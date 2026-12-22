@@ -63,7 +63,15 @@ export const NORMALIZE_HINT = 'Even out loudness across tracks (EBU R128, -14 LU
 // Tooltip of the Album Tags option (audio downloads)
 export const MUSIC_TAGS_HINT = 'A playlist plays as one album in music apps: its name as the album, each song\'s position as the track number, artists without "- Topic". A real album (YouTube Music) is kept';
 
-export const SPONSORBLOCK_HINT = 'Cut sponsor, intro, outro and self-promo segments out of YouTube downloads';
+export const SPONSORBLOCK_HINT = 'Cut sponsors and more out of YouTube downloads: pick what goes in Config → Download Defaults';
+
+// What SponsorBlock can cut (Config) — mirrors mellow/constants.py SPONSORBLOCK_CATEGORIES (a test compares them)
+export const SPONSORBLOCK_CATEGORIES = [
+  'sponsor', 'selfpromo', 'interaction', 'intro', 'outro', 'preview', 'hook', 'filler', 'music_offtopic',
+];
+
+// Tooltip of the Synced Lyrics option (audio downloads)
+export const LYRICS_HINT = 'Save a .lrc file next to each song, for players that show lyrics line by line. From the video\'s own subtitles, else from LRCLIB, a free lyrics site that is sent the song\'s name';
 
 // The on/off download options — mirrors mellow/formats.py TOGGLES (a test
 // keeps the keys and defaults in step). `only`: shown for that media alone.
@@ -72,6 +80,7 @@ export const FORMAT_TOGGLES = [
   { key: 'embed_subs', label: 'Subtitles', def: false, only: 'video' },
   { key: 'normalize_audio', label: 'Normalize Volume', def: false, only: 'audio', hint: NORMALIZE_HINT },
   { key: 'music_tags', label: 'Album Tags', def: true, only: 'audio', hint: MUSIC_TAGS_HINT },
+  { key: 'lyrics', label: 'Synced Lyrics', def: false, only: 'audio', hint: LYRICS_HINT },
   { key: 'embed_chapters', label: 'Chapters', def: true },
   { key: 'embed_metadata', label: 'Metadata', def: true },
   { key: 'sponsorblock', label: 'SponsorBlock', def: false, hint: SPONSORBLOCK_HINT },

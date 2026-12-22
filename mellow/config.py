@@ -20,7 +20,7 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-from .constants import RECENT_OUTPUT_DIRS_KEEP, UI_THEME_RENAMED
+from .constants import RECENT_OUTPUT_DIRS_KEEP, SPONSORBLOCK_REMOVE_CATEGORIES, UI_THEME_RENAMED
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +52,8 @@ _DEFAULTS: dict = {
     "sub_langs": "en",                # yt-dlp language list: "en,de", "en.*", "all"
     "auto_subs": False,               # fall back to auto-generated captions
     "keep_sub_files": False,          # also keep them as files next to the video
+    # What the SponsorBlock option cuts out (constants.SPONSORBLOCK_CATEGORIES)
+    "sponsorblock_categories": list(SPONSORBLOCK_REMOVE_CATEGORIES),
     # Download defaults applied when the Feed has no session state yet
     "default_mode": "video",
     "default_quality": "1080p",
@@ -241,6 +243,7 @@ def download_settings(cfg: dict) -> dict:
         "sub_langs": cfg.get("sub_langs", "en"),
         "auto_subs": bool(cfg.get("auto_subs", False)),
         "keep_sub_files": bool(cfg.get("keep_sub_files", False)),
+        "sponsorblock_categories": cfg.get("sponsorblock_categories"),
     }
 
 

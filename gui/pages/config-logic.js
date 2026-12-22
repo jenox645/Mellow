@@ -45,6 +45,7 @@ export function useConfigPage(props) {
     'rate_limit', 'proxy', 'force_ipv4', 'external_downloader',
     'concurrent_fragments', 'sleep_interval', 'retries',
     'write_metadata', 'skip_shorts', 'skip_live', 'sub_langs', 'auto_subs', 'keep_sub_files',
+    'sponsorblock_categories',
     'ui_victory_animation', 'ui_victory_sync',
     'default_mode', 'default_quality', 'default_container', 'default_audio_format', 'default_audio_quality',
     'download_workers', 'schedule_start', 'on_queue_done', 'keep_awake', 'auto_sync_enabled', 'auto_sync_default_interval',

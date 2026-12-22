@@ -36,6 +36,7 @@ from .lazy import LazyModule
 
 # yt-dlp comes with it: loaded when a job first runs (mellow/lazy.py)
 downloader = LazyModule("mellow.downloader")
+playlist_file = LazyModule("mellow.playlist_file")
 
 log = logging.getLogger(__name__)
 
@@ -670,6 +671,8 @@ class JobManager:
             # One left unfinished by the last run and not resumed yet is done with this
             self.restorable = [j for j in self.restorable
                                if j.get("type") != "sync" or j.get("sync_path") != sync_path]
+        if folder:
+            playlist_file.refresh(folder)   # its saved .m3u8, if it has one
         if job.get("library_id"):
             analytics.update_library_last_synced(job["library_id"])
         counts = job.get("counts", {})
