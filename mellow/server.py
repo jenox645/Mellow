@@ -976,6 +976,9 @@ def _download_opts(data: dict, cfg: dict) -> dict:
         "playlist_start": data.get("playlist_start"),
         "playlist_end": data.get("playlist_end"),
         "playlist_items": data.get("playlist_items", ""),
+        # What ANALYZE found the link to be (absent: not analyzed): one dead item doesn't stop a
+        # list, and its items can be skipped (downloader._is_playlist_like)
+        **({"is_playlist": data["is_playlist"]} if isinstance(data.get("is_playlist"), bool) else {}),
         "date_before": data.get("date_before", ""),
         "date_after": data.get("date_after", ""),
         "filename_template": data.get("filename_template", "") or cfg.get("filename_template", ""),

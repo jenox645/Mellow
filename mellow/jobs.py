@@ -244,7 +244,9 @@ class JobManager:
         if url == job["url"] and url not in links:
             url = None  # a sync of several playlists is named by its folder
         if url and url not in links:
-            return self.enqueue(url, job["output_dir"], dict(job["opts"]), job.get("library_id"),
+            # One video, whatever the job was: no choice of items, and its error is the job's
+            opts = {**job["opts"], "is_playlist": False, "playlist_items": ""}
+            return self.enqueue(url, job["output_dir"], opts, job.get("library_id"),
                                 job_type="feed", label=f"Retry — {url}")
         if url and len(links) > 1:
             sync = job["type"] == "sync"
@@ -525,6 +527,9 @@ class JobManager:
         # The metadata toggle is read at run time so config changes apply to
         # already-queued jobs too.
         job["opts"]["write_metadata"] = load_config().get("write_metadata", True)
+        if job["type"] == "sync":
+            # Its links are lists whatever they look like (/sets/…, a channel)
+            job["opts"]["is_playlist"] = True
         # Items ✕'d in the Queue (ids or links); skip() adds to this very list
         removed = job["opts"].setdefault("skip_items", [])
         push = self._make_cb(job)

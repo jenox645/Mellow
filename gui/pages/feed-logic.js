@@ -395,6 +395,8 @@ export function useFeedPage(props) {
       custom_format: customFmt,
       ...(downloadPath ? { output_dir: downloadPath } : {}),
       ...(playlistItemsParam ? { playlist_items: playlistItemsParam } : {}),
+      // What the link turned out to be: its text alone doesn't tell (a SoundCloud set, a channel)
+      ...(info ? { is_playlist: !!info.is_playlist } : {}),
       ...(chosenChapters.length ? { chapters: chosenChapters } : {}),
       ...(customFileName ? { file_name: customFileName } : {}),
       scheduled: scheduleLater,
