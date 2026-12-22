@@ -44,7 +44,7 @@ from typing import Callable
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from . import analytics, fetch, shell
+from . import analytics, child_env, fetch, shell
 from .constants import (
     APP_ASSET_NAMES,
     APP_ASSET_SUMS,
@@ -245,10 +245,7 @@ def _relaunch_env() -> dict:
     """
     env = dict(os.environ)
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
-    if "LD_LIBRARY_PATH_ORIG" in env:
-        env["LD_LIBRARY_PATH"] = env.pop("LD_LIBRARY_PATH_ORIG")
-    elif getattr(sys, "frozen", False):
-        env.pop("LD_LIBRARY_PATH", None)
+    child_env.restore(env)
     env["MELLOW_PID"] = str(os.getpid())
     return env
 

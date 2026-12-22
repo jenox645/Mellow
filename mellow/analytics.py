@@ -88,15 +88,17 @@ def is_open() -> bool:
         return str(DB_PATH) in _conns
 
 
-def _open(path: str) -> duckdb.DuckDBPyConnection:
-    """One connection, in the storage format older MellowDLP versions read."""
+def _open(path: str, outside_files: bool = False) -> duckdb.DuckDBPyConnection:
+    """One connection, in the storage format older MellowDLP versions read. It reaches no file but
+    its own database, whatever a query asks for, unless `outside_files` (a restore's ATTACH)."""
     import duckdb
     # No extension is ever downloaded or loaded on demand: the ones MellowDLP uses (json, icu,
     # parquet) are built into the wheel, and a custom query naming another one's function or a
     # URL made DuckDB fetch it from the network and run it (#130)
     return duckdb.connect(path, config={"storage_compatibility_version": DUCKDB_STORAGE_VERSION,
                                         "autoinstall_known_extensions": False,
-                                        "autoload_known_extensions": False})
+                                        "autoload_known_extensions": False,
+                                        "enable_external_access": outside_files})
 
 
 def _connect(path: str) -> duckdb.DuckDBPyConnection:
@@ -645,14 +647,26 @@ _LEADING_SQL_COMMENTS = re.compile(r"\A(?:\s+|--[^\n]*(?:\n|\Z)|/\*.*?\*/)*", re
 QUERY_TABLES = ("downloads", "library", "sync_log", "sync_reports")
 _QUERY_TABLE_FUNCTIONS = frozenset({"range", "generate_series", "unnest"})
 _SHOW_LISTS = frozenset({'"tables"', "__show_tables_expanded"})   # SHOW TABLES, SHOW ALL TABLES
+# Plain functions that see past the tables: one plans SQL handed to it as text (and its errors quoted
+# the file that SQL named, line by line), the others read settings or write the log
+_REFUSED_FUNCTIONS = frozenset({"json_serialize_plan", "current_setting", "getvariable", "write_log"})
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def _fold(name) -> str:
+    """A name as DuckDB compares it. str.lower() makes a "k" of the Kelvin sign too: a CTE
+    named with one passed for the file DuckDB then opened."""
+    return str(name or "").translate(_ASCII_LOWER)
 
 
 def _outside_reference(con, sql: str) -> str | None:
     """What the query reads besides QUERY_TABLES and its CTEs, as a message; None when nothing.
 
     Walks DuckDB's own parse tree (json_serialize_sql): every table, table function and
-    DESCRIBE/SUMMARIZE in it, subqueries included. A CTE counts only where it is in scope (its
-    own WITH, from its own entry on), so a CTE named like a file can't let the file through.
+    DESCRIBE/SUMMARIZE in it, subqueries included. A CTE counts only where it is in scope: the
+    entries after it, its WITH's own query and, when it is recursive, the part after UNION.
+    Not its own body: DuckDB reads `WITH "<file>" AS (SELECT * FROM "<file>")` from the file.
+    And only by its bare name: `main.<name>` and SHOW <name> are never the CTE.
     """
     tree = json.loads(con.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()[0])
     if tree.get("error"):
@@ -666,12 +680,15 @@ def _outside_reference(con, sql: str) -> str | None:
             qualified = node.get("catalog_name") or node.get("schema_name") not in ("", "main", None)
             if kind == "SHOW_REF" and (not name or name in _SHOW_LISTS):
                 return       # DESCRIBE <query> (its query is walked) or SHOW TABLES
-            if qualified or (name.lower() not in QUERY_TABLES and name.lower() not in scope):
+            ctes = scope if kind == "BASE_TABLE" and not node.get("schema_name") else frozenset()
+            if qualified or (_fold(name) not in QUERY_TABLES and _fold(name) not in ctes):
                 found.append(name)
         elif kind == "TABLE_FUNCTION":
             fn = (node.get("function") or {}).get("function_name") or ""
-            if fn.lower() not in _QUERY_TABLE_FUNCTIONS:
+            if _fold(fn) not in _QUERY_TABLE_FUNCTIONS:
                 found.append(fn + "()")
+        elif node.get("class") == "FUNCTION" and _fold(node.get("function_name")) in _REFUSED_FUNCTIONS:
+            found.append(node["function_name"] + "()")
 
     def walk(node, scope: frozenset) -> None:
         if isinstance(node, list):
@@ -684,13 +701,15 @@ def _outside_reference(con, sql: str) -> str | None:
         if isinstance(ctes, dict) and ctes.get("map"):
             inner = set(scope)
             for entry in ctes["map"]:
-                inner.add(str(entry.get("key", "")).lower())
                 walk(entry.get("value"), frozenset(inner))
+                inner.add(_fold(entry.get("key")))
             scope = frozenset(inner)
         check(node, scope)
+        recursive = node.get("type") == "RECURSIVE_CTE_NODE"
         for key, value in node.items():
             if key != "cte_map":
-                walk(value, scope)
+                own = {_fold(node.get("cte_name"))} if recursive and key == "right" else set()
+                walk(value, scope | own)
 
     walk(tree.get("statements"), frozenset())
     if not found:

@@ -132,7 +132,7 @@ def _rebuild_database(db: bytes) -> tuple[bytes | None, str | None]:
     try:
         _remove_with_wal(new)
         src.write_bytes(db)
-        con = analytics._open(str(new))
+        con = analytics._open(str(new), outside_files=True)   # to ATTACH the copy
         try:
             con.execute(f"ATTACH '{_sql_text(src)}' AS backup_src (READ_ONLY)")
             tables = {r[0] for r in con.execute(

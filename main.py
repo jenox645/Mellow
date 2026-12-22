@@ -14,7 +14,7 @@ import webbrowser
 from pathlib import Path
 from urllib.request import ProxyHandler, build_opener
 
-from mellow import applog, session, shell, ytdlp_update
+from mellow import applog, child_env, session, shell, ytdlp_update
 from mellow.config import load_config
 from mellow.constants import API_PORT_MIN, LAUNCH_TOKEN_TTL_NO_WINDOW_SECS
 from mellow.lazy import LazyModule
@@ -116,6 +116,8 @@ def _stop_instance() -> None:
 
 
 def main() -> None:
+    # Before any other program is started: they get the system's libraries, not the app's
+    child_env.restore()
     applog.setup()
     # Anything that escapes (like a database that won't open) lands in the
     # log file too, not only in the crash dialog
