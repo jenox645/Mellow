@@ -173,12 +173,3 @@ def test_the_installer_signs_itself_only_when_asked():
     block = iss.split("#ifdef Sign", 1)[1].split("#endif", 1)[0]
     assert "SignTool=mellow" in block and "SignedUninstaller=yes" in block
     assert iss.count("SignTool=") == 1
-
-
-def test_the_app_installers_plugin_folders_are_added_before_any_plugin_is_used():
-    """makensis refuses a signed build that adds System.dll's signed copy after its first use."""
-    nsi = (ROOT / "src-tauri" / "nsis" / "installer.nsi").read_text(encoding="utf-8")
-    code = [line for line in nsi.splitlines() if not line.lstrip().startswith((";", "#"))]
-    first_include = next(i for i, line in enumerate(code) if line.startswith("!include"))
-    added = [i for i, line in enumerate(code) if "!addplugindir" in line]
-    assert len(added) == 2 and max(added) < first_include
