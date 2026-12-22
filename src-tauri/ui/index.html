@@ -10,7 +10,7 @@
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
     font-family: system-ui, sans-serif; color: #D8ECF5; }
   html.light body { color: #1A2230; }
-  /* The window has no frame on Windows: the whole page drags it */
+  /* No system title bar: the whole page drags the window on Windows, its top 32 px on Linux (frame.rs) */
   body { -webkit-app-region: drag; app-region: drag; }
   .failed { display: none; }
   body.error .failed { display: flex; }

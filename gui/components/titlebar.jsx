@@ -1,6 +1,8 @@
-// The desktop app's title bar (src-tauri/: a frameless window on Windows).
-// The band is the window's drag region (CSS app-region: native drag, snap,
-// double-click to maximize, no IPC); its buttons go to the shell through the
+// The desktop app's title bar (src-tauri/: no system title bar on Windows and Linux).
+// The band moves the window: on Windows it is a CSS app-region (native drag, snap,
+// double-click to maximize, no IPC), on Linux the shell reads the mouse over it
+// (src-tauri/src/frame.rs, which knows its height and the width of its three
+// buttons). Its buttons go to the shell through the
 // backend (/api/window). Its bottom rule draws on when the window opens and
 // fills with the first download's progress; its mark is the mascot badge.
 // A theme restyles it with the
