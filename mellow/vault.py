@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote
 
-from . import analytics, covers, formats, thumb_cache
+from . import analytics, covers, desktop, formats, thumb_cache
 from .config import download_root, download_settings
 from .constants import (
     AUDIO_FORMATS,
@@ -1126,7 +1126,7 @@ class PlayerStartError(Exception):
 def _start_player(player: str, args: list[str]) -> None:
     # Popen returns once the process has started: it doesn't wait for the player
     try:
-        subprocess.Popen(args)
+        desktop.start(args)
     except OSError as e:
         raise PlayerStartError(player, e) from e
 

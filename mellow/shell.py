@@ -13,6 +13,8 @@ Tauri IPC:
     notify  a system notification ("title", "body"), sent when no visible
             window shows the app (a page on screen shows its own)
     launch  a fresh one-time sign-in link ("url"), for a new window
+    open    a file or web page to open with the user's own program ("target";
+            Windows only, see desktop.open_file)
     dialog, clipboard   questions (ask()): a native dialog, the clipboard's
             text; the shell answers {"cmd": "answer", "id", "path" | "text"}
 - shell → backend: one JSON object per line on stdin, {"cmd": ...}. The
@@ -94,6 +96,9 @@ def active() -> bool:
 def send(message_type: str, **data) -> bool:
     """One message to the shell; False when there is none (or its pipe broke)."""
     global _out
+    # A name that isn't valid UTF-8 (Linux allows it) reached the shell as half a character: it
+    # refused the whole message, and a question waited for its answer
+    data = json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
     line = EVENT_PREFIX + json.dumps({"type": message_type, **data}, ensure_ascii=True, separators=(",", ":"))
     with _out_lock:
         if _out is None:

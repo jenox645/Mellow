@@ -90,7 +90,7 @@ def install_kind() -> tuple[str | None, str | None]:
         if sys.platform == "win32":
             return "tauri", None
         if sys.platform.startswith("linux") and os.environ.get("APPIMAGE"):
-            return "tauri", None
+            return _replaceable(_target(), "tauri")
         if sys.platform.startswith("linux"):
             return None, "Installed from a .deb or .rpm: your package manager updates it, or download the new version."
         return None, "Updating itself isn't available on this system: download the new version."
@@ -104,10 +104,14 @@ def install_kind() -> tuple[str | None, str | None]:
     if sys.platform.startswith("linux"):
         appimage = os.environ.get("APPIMAGE")
         target = Path(appimage) if appimage else exe
-        if not (os.access(target, os.W_OK) and os.access(target.parent, os.W_OK)):
-            return None, f"{target} can't be replaced by this user: update it the way it was installed."
-        return ("appimage" if appimage else "linux-binary"), None
+        return _replaceable(target, "appimage" if appimage else "linux-binary")
     return None, "Updating itself isn't available on this system: download the new version."
+
+
+def _replaceable(target: Path, kind: str) -> tuple[str | None, str | None]:
+    if os.access(target, os.W_OK) and os.access(target.parent, os.W_OK):
+        return kind, None
+    return None, f"{target} can't be replaced by this user: update it the way it was installed."
 
 
 def _target() -> Path:
@@ -160,7 +164,8 @@ def _latest_release_from_page() -> dict:
     if not m:
         raise HTTPError(final_url, 404, "No release", {}, None)
     tag = m.group(1)
-    names = [n.format(version=tag.lstrip("vV")) for n in APP_ASSET_NAMES.values()] + [APP_ASSET_SUMS]
+    names = [n.format(version=tag.lstrip("vV")) for n in [*APP_ASSET_NAMES.values(), *TAURI_ASSET_NAMES.values()]]
+    names += [APP_ASSET_SUMS, TAURI_UPDATE_MANIFEST]
     return {"tag_name": tag, "html_url": final_url, "body": "",
             "assets": [{"name": n, "size": 0, "browser_download_url": f"{APP_DOWNLOADS_PREFIX}{tag}/{n}"}
                        for n in names]}

@@ -27,7 +27,7 @@ pub fn is_local(url: &Url) -> bool {
 pub fn start_page_op(url: &Url) -> Option<&str> {
     let bundled = url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost");
     match url.path().strip_prefix("/__window/") {
-        Some(op @ ("minimize" | "close")) if bundled => Some(op),
+        Some(op @ ("minimize" | "close" | "restart")) if bundled => Some(op),
         _ => None,
     }
 }
@@ -44,6 +44,16 @@ pub fn deep_link_target(link: &Url) -> Option<String> {
     let parsed = Url::parse(&target).ok()?;
     (matches!(parsed.scheme(), "http" | "https") && parsed.host_str().is_some() && target.len() <= 2048)
         .then_some(target)
+}
+
+/// Open what the backend asks for (its /api/vault/open-file and the like decide what may be
+/// opened) with the user's default program, started by this process.
+pub fn open(app: &AppHandle, target: &str) {
+    let web = Url::parse(target).is_ok_and(|url| matches!(url.scheme(), "http" | "https"));
+    let opened = if web { app.opener().open_url(target, None::<&str>) } else { app.opener().open_path(target, None::<&str>) };
+    if let Err(e) = opened {
+        eprintln!("MellowDLP shell: couldn't open {target}: {e}");
+    }
 }
 
 /// What to do with a link the page follows or opens in a new window.

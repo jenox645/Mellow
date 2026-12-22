@@ -24,6 +24,7 @@ from .constants import (
     EXPLORER_POLL_SECS,
     PORTAL_REPLY_SECS,
     SHELL_CLIPBOARD_TIMEOUT_SECS,
+    SHELL_DIALOG_TIMEOUT_SECS,
     WINDOW_PROBE_SECS,
 )
 
@@ -62,6 +63,20 @@ def explorer_command(target: str, select: bool) -> str:
     return f'explorer /select,"{target}"' if select else f'explorer "{target}"'
 
 
+def start(args: list[str] | str) -> None:
+    """Start a program of the user's own (a player, the file manager): it goes on when
+    MellowDLP quits. The desktop shell ends the backend with everything it started
+    (its process group; Windows: a job object), which closed the player too."""
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if os.name != "nt":
+        subprocess.Popen(args, start_new_session=True, **quiet)
+        return
+    try:
+        subprocess.Popen(args, creationflags=getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0), **quiet)
+    except PermissionError:   # a job of somebody else's that doesn't let it out
+        subprocess.Popen(args, **quiet)
+
+
 def show_in_folder(path: str, bring_forward: bool = True) -> None:
     """Open the file manager at `path` (a file is selected where supported).
 
@@ -74,7 +89,7 @@ def show_in_folder(path: str, bring_forward: bool = True) -> None:
     system = platform.system()
     if system == "Windows":
         before = _explorer_windows() if bring_forward else []
-        subprocess.Popen(explorer_command(os.path.normpath(os.path.abspath(str(p))), p.is_file()))
+        start(explorer_command(os.path.normpath(os.path.abspath(str(p))), p.is_file()))
         if bring_forward:
             # Opened by a background process (this server), the window would
             # stay behind MellowDLP's: find it and bring it to the front
@@ -83,11 +98,11 @@ def show_in_folder(path: str, bring_forward: bool = True) -> None:
         # `open` launches a bundle (Foo.app is a folder): a folder with an extension is shown
         # in its parent instead (#130)
         if p.is_file() or p.suffix:
-            subprocess.Popen(["open", "-R", str(p)])
+            start(["open", "-R", str(p)])
         else:
-            subprocess.Popen(["open", str(p)])
+            start(["open", str(p)])
     else:
-        subprocess.Popen(["xdg-open", str(p if p.is_dir() else p.parent)])
+        start(["xdg-open", str(p if p.is_dir() else p.parent)])
 
 
 # ── Windows: bring the Explorer window to the front ─────────────────────────
@@ -174,16 +189,19 @@ def open_file(path: str) -> None:
     """Open a file with its default application."""
     system = platform.system()
     if system == "Windows":
-        getattr(os, "startfile")(path)
+        # What Windows starts for this process is in the shell's job object: the shell opens it
+        if not shell.send("open", target=path):
+            getattr(os, "startfile")(path)
     elif system == "Darwin":
-        subprocess.Popen(["open", path])
+        start(["open", path])
     else:
-        subprocess.Popen(["xdg-open", path])
+        start(["xdg-open", path])
 
 
 def open_url(url: str) -> None:
     """Open a web page in the default browser."""
-    webbrowser.open(url)
+    if platform.system() != "Windows" or not shell.send("open", target=url):
+        webbrowser.open(url)
 
 
 def clipboard_text() -> str:
@@ -278,7 +296,12 @@ def ask_folder(initial: str) -> str:
 
 
 def _shell_dialog(**question: Any) -> str:
-    answer = shell.ask("dialog", DIALOG_TIMEOUT_SECS, **question)
+    if not _dialog_lock.acquire(blocking=False):
+        return ""   # BROWSE clicked again: the first one is still open, and one is enough
+    try:
+        answer = shell.ask("dialog", SHELL_DIALOG_TIMEOUT_SECS, **question)
+    finally:
+        _dialog_lock.release()
     return str((answer or {}).get("path") or "")
 
 

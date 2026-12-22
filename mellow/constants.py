@@ -243,6 +243,8 @@ DOWNLOAD_READ_TIMEOUT_SECS: int = 60    # per read while downloading an update o
 DOWNLOAD_CHUNK_BYTES: int = 256 * 1024
 APP_UPDATE_EXIT_DELAY_SECS: float = 1.0  # lets the "restarting" event reach the page
 DIALOG_TIMEOUT_SECS: int = 120       # how long a native file/folder dialog may stay open
+# ... and the desktop shell's, which stays open whatever we do: a folder picked after two minutes was dropped
+SHELL_DIALOG_TIMEOUT_SECS: int = 3600
 PORTAL_REPLY_SECS: float = 10.0     # Linux: how long the desktop portal may take to answer a call (not the dialog itself)
 WINDOW_PROBE_SECS: float = 2.0      # Linux/X11: xdotool / xprop finding MellowDLP's window to put a dialog on
 SHELL_CLIPBOARD_TIMEOUT_SECS: float = 2.0   # the desktop shell reading the clipboard for the page
