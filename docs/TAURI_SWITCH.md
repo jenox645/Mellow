@@ -133,8 +133,8 @@ Next to today's jobs, until the switch, then instead of them:
 
 ## 5. Signing
 
-- **Decide / Owner:** Windows code signing (e.g. Azure Trusted Signing through
-  `bundle.windows.signCommand`). It must sign every exe: the shell, `mellowdlp-backend.exe` and the
+- **Prepared, off:** Windows code signing with Certum ([WINDOWS_SIGNING.md](WINDOWS_SIGNING.md); the owner
+  buys the certificate and turns it on). It signs every exe: the shell, `mellowdlp-backend.exe` and the
   installer; antivirus heuristics dislike an unsigned exe started by a signed one.
 - macOS (when built): Developer ID + notarization, every Mach-O in `backend/` signed with the
   hardened runtime.
