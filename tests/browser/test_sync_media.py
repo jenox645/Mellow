@@ -171,3 +171,38 @@ def test_retag_gives_old_downloads_album_tags_in_playlist_order(app_url, linked_
     for p in files.values():
         assert _streams(p) == ["audio"]          # the file still plays: only its tags changed
     assert _api(app_url, "/api/vault/retag", {"path": str(linked_folder)})["unchanged"] == 2
+
+
+def test_a_sync_into_subfolders_is_counted_as_there(app_url, media_site, downloads):
+    """#233: a template with a folder in it. The real sync records where each file is, so a rebuild of the
+    archive keeps the entries (it pruned them all), the format is guessed from the files, and the next
+    sync downloads nothing."""
+    from mellow import analytics, config, vault
+    folder = downloads / "By Kind"
+    folder.mkdir()
+    config.update_config(lambda c: c.update(vault_playlists={str(folder): [f"{media_site}/playlist"]},
+                                            filename_template="%(extractor)s/%(title)s.%(ext)s"))
+    _api(app_url, "/api/vault/sync", {"path": str(folder), "sync_audio": True, "audio_format": "mp3"})
+    from mellow import jobs
+    assert jobs.manager.wait_idle(SYNC_TIMEOUT_SECS)
+    songs = sorted(folder.rglob("*.mp3"))
+    assert len(songs) == 3 and all(s.parent != folder for s in songs), songs
+
+    # The local site isn't YouTube, whose entries are the ones a rebuild checks: give these files its ids
+    ids = [f"local-{n:05d}" for n in range(3)]
+    with analytics.get_conn() as con:
+        for song, video_id in zip(songs, ids):
+            con.execute("UPDATE downloads SET url = ? WHERE file_path = ?", [f"https://youtu.be/{video_id}", str(song)])
+    archive = folder / "mellow_archive.txt"
+    archive.write_text(archive.read_text(encoding="utf-8") + "".join(f"youtube {i}\n" for i in ids), encoding="utf-8")
+    before = sorted(archive.read_text(encoding="utf-8").split())
+    assert _api(app_url, "/api/vault/archive-generate", {"path": str(folder)})["pruned"] == 0
+    assert sorted(archive.read_text(encoding="utf-8").split()) == before
+    config.update_config(lambda c: c.pop("vault_sync_formats", None))
+    assert vault.infer_folder_format(str(folder)) == {"sync_audio": True, "audio_format": "mp3"}
+
+    times = [s.stat().st_mtime_ns for s in songs]
+    _api(app_url, "/api/vault/sync", {"path": str(folder)})
+    assert jobs.manager.wait_idle(SYNC_TIMEOUT_SECS)
+    assert [s.stat().st_mtime_ns for s in sorted(folder.rglob("*.mp3"))] == times
+    assert not list(folder.rglob("*.mp4"))
