@@ -281,7 +281,12 @@
       "keyTitle": "API KEY — {name}",
       "done": "DONE",
       "copyNow": "Copy it now: MellowDLP keeps only a fingerprint of it and can't show it again.",
-      "example": "For example:"
+      "example": "For example:",
+      "scopes": {
+        "downloads:create": "Add downloads",
+        "queue:read": "See the queue",
+        "events:read": "Follow download progress"
+      }
     },
     "toast": {
       "saved": "Saved",
@@ -1120,7 +1125,8 @@
       "archiveMigrated": "Migrated old archive → mellow_archive.txt",
       "archiveIn": "mellow_archive.txt ready in {folder}",
       "requeued": "Re-queued"
-    }
+    },
+    "rootTitle": "VAULT"
   },
   "vaultDialogs": {
     "urlExample": "https://youtube.com/playlist?list=...",
@@ -1245,6 +1251,17 @@
       "added": "Added to VAULT",
       "addedText": "{name} saved to library"
     }
+  },
+  "units": {
+    "b": "B",
+    "kb": "KB",
+    "mb": "MB",
+    "gb": "GB",
+    "tb": "TB",
+    "percent": "{value}%",
+    "thousand": "{value}K",
+    "million": "{value}M",
+    "billion": "{value}B"
   },
   "chrome": {
     "nav": {
@@ -1377,6 +1394,11 @@
       "restarting": "RESTARTING",
       "closes": "MellowDLP closes now and opens again on the new version. Unfinished downloads are offered again.",
       "checked": "The download is checked against its published checksum before anything is replaced."
+    },
+    "jobName": {
+      "sync": "Sync — {name} ({count} playlist(s))",
+      "librarySync": "Library sync — {name}",
+      "retry": "Retry — {name}"
     }
   },
   "notify": {

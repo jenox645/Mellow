@@ -118,7 +118,7 @@ export function ClassicVaultView(v) {
         <div className="vhead">
           <div>
             <div className="vlabel">{'メディアボールト / ' + t('vault.label')}</div>
-            <div className="vtitle">{t('vault.title') + ' '}<span className="c">{t('vault.browser')}</span></div>
+            <div className="vtitle">{t('vault.rootTitle') + ' '}<span className="c">{t('vault.browser')}</span></div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div className="pills" style={{ marginBottom: 0 }}>

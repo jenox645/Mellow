@@ -3,7 +3,7 @@
 // register its own view of the Feed (gui/themes/slots.jsx, `pages: { feed: … }`).
 'use strict';
 
-import { fmtAmount, fmtBytes, fmtCount, fmtTotal, fmtDuration, fmtEta, fmtSpeed, isLinkLike, qualityName, timeAgo } from '../lib/util.js';
+import { fmtAmount, fmtBytes, fmtCount, fmtTotal, fmtDuration, fmtEta, fmtPct, fmtSpeed, isLinkLike, qualityName, timeAgo } from '../lib/util.js';
 import { t, tp, dateLocale } from '../lib/i18n.js';
 import { SVG } from '../components/icons.jsx';
 import { FileActions, FolderInput, FormatToggles, Mascot, Pipeline, SyncBanner } from '../components/common.jsx';
@@ -419,7 +419,7 @@ export function ClassicFeedView({
                       <div className="prog-bar-fill" style={{ width: (dlState.pct || 0) + '%', background: isPaused ? 'var(--warn)' : undefined }} />
                     </div>
                     <span className="prog-pct" style={{ color: isPaused ? 'var(--warn)' : undefined }}>
-                      {isPaused ? t('feed.progress.paused') : (dlState.pct || 0).toFixed(1) + '%'}
+                      {isPaused ? t('feed.progress.paused') : fmtPct(dlState.pct || 0, 1)}
                     </span>
                   </div>
                   <div className="dl-meta">

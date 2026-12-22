@@ -1,7 +1,7 @@
 // App chrome: sidebar navigation, top bar, bottom status bar.
 'use strict';
 
-import { fitCanvas, fmtBytes, fmtEta, fmtSpeed, logScale, shortFolder, themeRgba } from '../lib/util.js';
+import { fitCanvas, fmtBytes, fmtEta, fmtNumber, fmtSpeed, logScale, shortFolder, themeRgba } from '../lib/util.js';
 import { everyWhileVisible, useCanvasWidth } from '../lib/hooks.js';
 import { DISK_RULER_MAX_BYTES, DISK_RULER_MIN_BYTES, STATUS_SPARK_SAMPLES } from '../lib/constants.js';
 import { dateLocale, t, tp } from '../lib/i18n.js';
@@ -322,7 +322,7 @@ export function StatusBar({
           <span className="sb-num">{String(Math.min(done + 1, total)).padStart(String(total).length, '0')}</span>
           <span className="sb-cap">/ {total}</span>
         </>, { title: t('chrome.status.itemHint', { done, total }) })}
-        {live && cell('sb-pct', <span className="sb-num">{pct.toFixed(1)}%</span>)}
+        {live && cell('sb-pct', <span className="sb-num">{tp('units.percent', { value: fmtNumber(pct, 1) })}</span>)}
         {live && cell('sb-speed-cell', <>
           <SpeedTrace samples={speedHistory} seq={seq.current} />
           <span className="sb-speed"><span className="sb-num">{paused || processing ? '—' : fmtSpeed(speed).split(' ')[0]}</span>

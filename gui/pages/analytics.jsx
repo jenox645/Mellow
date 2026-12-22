@@ -4,12 +4,12 @@
 'use strict';
 
 import {
-  cssVar, fmtBytes, fmtSpeed, fmtEta, fmtDate, fmtTimestamp, timeAgo, platformTagClass, themeRgba,
+  cssVar, fmtBytes, fmtSpeed, fmtEta, fmtDate, fmtPct, fmtTimestamp, timeAgo, platformTagClass, themeRgba,
 } from '../lib/util.js';
 import { Ico } from '../components/icons.jsx';
 import { EditableStat, LineChart, Modal } from '../components/common.jsx';
 import { useAnalyticsPage } from './analytics-logic.js';
-import { t, tp } from '../lib/i18n.js';
+import { t, tp, dateLocale } from '../lib/i18n.js';
 
 const MONTH_LABELS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];      // the same in French
 
@@ -17,7 +17,7 @@ const MONTH_LABELS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'
 const typeName = format => (format === 'video' || format === 'audio' ? t('analytics.types.' + format) : (format || '—').toUpperCase());
 const statusName = status => (['success', 'error', 'cancelled'].includes(status) ? t('analytics.status.' + status) : (status || '').toUpperCase());
 // Hours of media: 512h
-const hoursOf = secs => tp('analytics.hours', { hours: Math.round((secs || 0) / 3600).toLocaleString() });
+const hoursOf = secs => tp('analytics.hours', { hours: Math.round((secs || 0) / 3600).toLocaleString(dateLocale()) });
 
 // Year-in-review card — one DuckDB query of pure novelty
 export function WrappedModal({ year, data, setYear, onClose }) {
@@ -49,7 +49,7 @@ export function WrappedModal({ year, data, setYear, onClose }) {
           <div className="g2" style={{ marginBottom: 10 }}>
             <div className="stat">
               <div className="stat-label">{t('analytics.wrapped.downloads')}</div>
-              <div className="stat-value cyan">{data.total_downloads.toLocaleString()}</div>
+              <div className="stat-value cyan">{data.total_downloads.toLocaleString(dateLocale())}</div>
             </div>
             <div className="stat">
               <div className="stat-label">{t('analytics.wrapped.hours')}</div>
@@ -63,7 +63,7 @@ export function WrappedModal({ year, data, setYear, onClose }) {
             </div>
             <div className="stat">
               <div className="stat-label">{t('analytics.successRate')}</div>
-              <div className="stat-value cyan">{data.success_rate !== null ? data.success_rate + '%' : '—'}</div>
+              <div className="stat-value cyan">{data.success_rate !== null ? fmtPct(data.success_rate) : '—'}</div>
             </div>
           </div>
           {(data.top_uploaders || []).length > 0 && (
@@ -272,7 +272,7 @@ export function ClassicAnalyticsView(props) {
           <EditableStat
             value={statVal('total_downloads', localStats.total_downloads || 0)}
             colorClass="cyan"
-            format={v => Number(v).toLocaleString()}
+            format={v => Number(v).toLocaleString(dateLocale())}
             onSave={v => saveOverride('total_downloads', v)}
           />
           <div className="stat-sub">{t('analytics.kpi.downloadsSub')}</div>
@@ -314,7 +314,7 @@ export function ClassicAnalyticsView(props) {
         <div className="stat">
           <div className="stat-label">{t('analytics.successRate')}</div>
           <div className="stat-value green">
-            {localStats.success_rate !== null && localStats.success_rate !== undefined ? localStats.success_rate + '%' : '—'}
+            {localStats.success_rate !== null && localStats.success_rate !== undefined ? fmtPct(localStats.success_rate) : '—'}
           </div>
           <div className="stat-sub">{t('analytics.kpi.successSub')}</div>
         </div>

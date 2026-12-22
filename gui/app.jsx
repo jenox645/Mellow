@@ -7,7 +7,7 @@
 'use strict';
 
 import { API } from './lib/api.js';
-import { applyTheme, jobTypeName } from './lib/util.js';
+import { applyTheme, fmtPct, jobName, jobTypeName } from './lib/util.js';
 import { everyWhileVisible, useLanguage } from './lib/hooks.js';
 // Registers the languages and applies the one last used, before the first render
 import { applyLanguage } from './i18n/index.js';
@@ -420,7 +420,7 @@ function App() {
   // Live progress in the window title
   React.useEffect(() => {
     if (appState === 'downloading' && dlState && dlState.pct !== undefined) {
-      document.title = `▼ ${(dlState.pct || 0).toFixed(0)}% — MellowDLP`;
+      document.title = `▼ ${fmtPct(dlState.pct || 0, 0)} — MellowDLP`;
     } else if (appState === 'processing') {
       document.title = t('app.titleProcessing');
     } else {
@@ -706,7 +706,7 @@ function App() {
             {restorableJobs.slice(0, 8).map(j => (
               <div key={j.id} style={{ padding: '3px 0', borderBottom: '1px solid var(--border)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 <span style={{ color: 'var(--accent-2)', marginRight: 8 }}>{jobTypeName(j.type || 'feed')}</span>
-                <span style={{ color: 'var(--accent)' }}>{j.label || j.url}</span>
+                <span style={{ color: 'var(--accent)' }}>{jobName(j.label) || j.url}</span>
               </div>
             ))}
             {restorableJobs.length > 8 && (

@@ -155,6 +155,28 @@ test('the French is written with ’, never the typewriter\'s \'', () => {
   assert.deepEqual(keysOf(dictionaries.fr).filter(key => JSON.stringify(valueAt(dictionaries.fr, key)).includes("'")), []);
 });
 
+// "Config → Réseau → Forcer IPv4": every step must be a name Config really shows in that language
+const textsUnder = node => (typeof node === 'string' ? [node] : Object.values(node).flatMap(textsUnder));
+test("directions to a part of Config use Config's own names", () => {
+  for (const [id, dictionary] of Object.entries(dictionaries)) {
+    const names = new Set(textsUnder(dictionary.config).map(text => text.toLowerCase()));
+    let seen = 0;
+    for (const key of keysOf(dictionary)) {
+      for (const text of textsUnder(valueAt(dictionary, key))) {
+        for (const [, path] of text.matchAll(/config → ([^).:;!?—"»]+)/gi)) {
+          for (const step of path.split(' → ').map(s => s.trim().toLowerCase())) {
+            // The name may be followed by the rest of the sentence ("CONFIG → BEHAVIOR for the schedules to run")
+            const words = step.split(' ');
+            assert.ok(words.some((_, i) => names.has(words.slice(0, i + 1).join(' '))), `${id} ${key}: "${step}" isn't in Config`);
+            seen++;
+          }
+        }
+      }
+    }
+    assert.ok(seen >= 8, id + ': ' + seen);
+  }
+});
+
 test('the scan finds English where it is', () => {
   assert.deepEqual(englishIn('<div className="x">QUEUE EMPTY</div><span title="Run later">▶</span>'),
     ['QUEUE EMPTY', 'title="Run later"']);

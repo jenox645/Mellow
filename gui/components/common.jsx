@@ -3,7 +3,7 @@
 
 import { API } from '../lib/api.js';
 import { togglesFor } from '../lib/formats.js';
-import { cssVar, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
+import { cssVar, fmtPct, jobName, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
 import { Ico } from './icons.jsx';
 import { MENU_EDGE_PX } from '../lib/constants.js';
 import { t, tp } from '../lib/i18n.js';
@@ -130,7 +130,7 @@ export function SyncBanner({ plan, label }) {
     <div className="sync-plan-bar" data-tour="sync-plan">
       <span className="sync-plan-spin">⟳</span>
       {!plan ? (
-        <span>{tp('sync.banner.queued', { label })}<span className="sync-plan-note">{t('sync.banner.queuedNote')}</span></span>
+        <span>{tp('sync.banner.queued', { label: jobName(label) })}<span className="sync-plan-note">{t('sync.banner.queuedNote')}</span></span>
       ) : (
         <>
           <span className="sync-plan-name">{tp('sync.banner.name', { name: plan.name })}</span>
@@ -284,7 +284,7 @@ export function AppUpdateOverlay({ update }) {
             <div className="prog-bar">
               <div className="prog-bar-fill" style={{ width: (update.stage === 'downloading' ? update.pct : 100) + '%' }} />
             </div>
-            <div className="prog-pct">{update.stage === 'downloading' ? update.pct + '%' : '✓'}</div>
+            <div className="prog-pct">{update.stage === 'downloading' ? fmtPct(update.pct) : '✓'}</div>
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', letterSpacing: '0.08em' }}>
             {APP_UPDATE_STAGES.includes(update.stage) ? t('app.update.' + update.stage) : update.stage.toUpperCase()}

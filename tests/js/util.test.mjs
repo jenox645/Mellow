@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  applyTheme, themeCards, estimateDownloadBytes, fitCanvas, fmtAmount, fmtBytes, fmtTotal, savedQuality, fmtCount, fmtDuration, fmtWait, idxRanges, isLinkLike, matchFolders,
+  applyTheme, themeCards, estimateDownloadBytes, fitCanvas, fmtAmount, fmtBytes, fmtTotal, savedQuality, fmtCount, fmtDate, fmtDuration,
+  fmtPct, fmtSpeed, fmtTimestamp, fmtWait, idxRanges, isLinkLike, jobName, jobTypeName, matchFolders,
   logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, thumbRetryDelay, thumbRetryUrl, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
@@ -258,4 +259,32 @@ test('fitCanvas resizes a canvas only when its size or the pixel ratio changed (
   fitCanvas(canvas, 181, 28, 1.25);                               // a wider window
   fitCanvas(canvas, 181, 28, 2);                                  // another screen
   assert.deepEqual([width, height, resizes], [362, 56, 6]);
+});
+
+test('sizes, speeds, percentages, counts and dates in French (#232); English as it always was', () => {
+  const all = () => [fmtBytes(0), fmtBytes(512), fmtBytes(6 * 1024 ** 3), fmtBytes(1.5 * 1024 ** 2), fmtSpeed(0), fmtSpeed(3e6),
+    fmtPct(42), fmtPct(98.5), fmtPct(42, 1), fmtCount(1500), fmtCount(2e6)];
+  assert.deepEqual(all(), ['0 B', '512 B', '6.0 GB', '1.5 MB', '0 B/s', '2.9 MB/s', '42%', '98.5%', '42.0%', '1.5K', '2M']);
+  const noon = new Date(2026, 11, 22, 12).getTime(), english = fmtDate(noon);
+  setLanguage('fr');
+  try {
+    assert.deepEqual(all().map(x => x.replace(/\u00a0/g, '~')),
+      ['0 o', '512 o', '6,0 Go', '1,5 Mo', '0 o/s', '2,9 Mo/s', '42~%', '98,5~%', '42,0~%', '1,5~k', '2~M']);
+    assert.deepEqual(fmtBytes(6 * 1024 ** 3).split(' '), ['6,0', 'Go']);        // some views split the number from its unit
+    assert.equal(fmtDate(noon), '22/12/2026');                                    // the formatter follows the language
+    assert.match(fmtTimestamp(noon), /^22\/12\/2026/);
+  } finally { setLanguage('en'); }
+  assert.equal(fmtDate(noon), english);
+});
+
+test("the names the server gives its jobs, in the app's language (#232)", () => {
+  const labels = ['Sync — Lofi (Live) (2 playlist(s))', 'Sync — Lofi (1 playlist(s))', 'Library sync — Chill', 'Retry — https://x.y/z', 'Sync — a song', 'A song'];
+  assert.deepEqual(labels.map(jobName), labels);
+  assert.deepEqual([jobTypeName('feed'), jobTypeName('sync'), jobTypeName('other')], ['FEED', 'SYNC', 'OTHER']);
+  setLanguage('fr');
+  try {
+    assert.deepEqual(labels.map(jobName), ['Synchro — Lofi (Live) (2 playlists)', 'Synchro — Lofi (1 playlist)', 'Synchro — Chill',
+      'Nouvel essai — https://x.y/z', 'Sync — a song', 'A song']);
+    assert.equal(jobTypeName('sync'), 'SYNCHRO');
+  } finally { setLanguage('en'); }
 });

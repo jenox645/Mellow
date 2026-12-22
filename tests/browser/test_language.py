@@ -55,6 +55,7 @@ def test_picking_french_changes_every_word_at_once_and_is_saved(page, app_url, d
     expect(page.locator(".ph", has_text="FILE DU SERVEUR")).to_contain_text("1 EN ATTENTE · 0 EN COURS")
     expect(page.get_by_role("button", name="▶ LANCER")).to_be_visible()
     assert page.evaluate("window.__noReload") == 1                            # the same page: no reload
+    assert page.evaluate("document.documentElement.lang") == "fr"             # what a screen reader goes by (#232)
     _shoot(page, "queue-fr")
     deadline = time.monotonic() + 5
     while load_config().get("ui_language") != "fr" and time.monotonic() < deadline:
@@ -63,6 +64,7 @@ def test_picking_french_changes_every_word_at_once_and_is_saved(page, app_url, d
 
     # The next start: French from the first paint
     page.reload()
+    assert page.evaluate("document.documentElement.lang") == "fr"
     page.locator(".nav-item", has_text=re.compile("QUEUE|FILE")).first.click()
     expect(page.locator(".vtitle")).to_have_text("FILE D’ATTENTE")
     jobs.manager.cancel_active()
