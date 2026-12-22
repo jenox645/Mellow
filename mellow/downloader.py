@@ -10,7 +10,7 @@ import threading
 import time
 from collections import OrderedDict, deque
 from contextlib import contextmanager
-from functools import partial
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
@@ -1613,9 +1613,32 @@ def _exact_cuts(ffmpeg: str, want_audio: bool, container: str,
     return False
 
 
+@lru_cache(maxsize=256)
+def _names_a_list(url: str) -> bool:
+    """Whether a link is a list's, going by its text and by what yt-dlp says its extractor
+    returns (a SoundCloud set, a Bandcamp album, a showcase), without asking the site."""
+    if "list=" in url or "/playlist" in url.lower():
+        return True
+    try:
+        for ie in yt_dlp.extractor.gen_extractor_classes():
+            if ie.suitable(url):
+                # youtube:tab returns either: a channel, or the one video a list link names (list= above)
+                return getattr(ie, "_RETURN_TYPE", None) == "playlist" or ie.ie_key() == "YoutubeTab"
+    except Exception as exc:
+        log.warning(f"couldn't tell what kind of link {url} is: {exc}")
+    return False
+
+
 def _is_playlist_like(opts: dict, url: str) -> bool:
-    """A run that takes several items: a playlist, a channel, a sync."""
-    return bool(_opt_str(opts, "playlist_items")) or "list=" in url or "/playlist" in url.lower()
+    """A run that takes several items: a playlist, a channel, a sync.
+
+    `is_playlist` is what is known about the link: the Feed analyzed it, a sync's links are
+    lists, a retried item is one video. Without it (a job from before 2.18, /api/v1, a link
+    downloaded unseen), the link itself has to tell."""
+    if _opt_str(opts, "playlist_items"):
+        return True
+    known = opts.get("is_playlist")
+    return known if isinstance(known, bool) else _names_a_list(url)
 
 
 def _apply_playlist_opts(ydl_opts: dict, opts: dict, url: str) -> None:

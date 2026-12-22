@@ -104,6 +104,7 @@ def _make_dash(folder: Path) -> None:
 @pytest.fixture(scope="session")
 def media_site(tmp_path_factory):
     """A tiny video site: /<name>.mp4, /slow/<name>.mp4, /playlist (three clips),
+    /sets/<name> (three items, one gone: a list whose link doesn't say so),
     /playlist-slow (three clips served slowly), /playlist-long-first (a slow
     long clip, then two quick ones) and
     /playlist-dash (two videos with separate audio, see DASH_AUDIO_REFUSED),
@@ -189,6 +190,14 @@ def media_site(tmp_path_factory):
         return ("<html><head><title>Test Mix</title></head><body>"
                 '<video src="/clip.mp4"></video><video src="/second.mp4"></video>'
                 '<video src="/third.mp4"></video></body></html>')
+
+    @site.route("/sets/<name>")
+    def a_set(name):
+        """A list whose link doesn't say so (a SoundCloud set, a channel): the second item is gone,
+        or ("slow") the first comes slowly."""
+        items = ("/slow/long.mp4", "/second.mp4", "/third.mp4") if name == "slow" else ("/clip.mp4", "/gone.mp4", "/third.mp4")
+        return (f"<html><head><title>Set {name}</title></head><body>"
+                + "".join(f'<video src="{src}"></video>' for src in items) + "</body></html>")
 
     @site.route("/playlist-slow")
     def playlist_slow():
