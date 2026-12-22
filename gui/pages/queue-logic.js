@@ -8,6 +8,8 @@ import { QUEUE_POLL_MS } from '../lib/constants.js';
 import { everyWhileVisible } from '../lib/hooks.js';
 import { retryBody } from '../lib/downloads.js';
 import { t } from '../lib/i18n.js';
+import { eachInOurWords } from '../lib/server-text.js';
+import { jobName } from '../lib/util.js';
 
 export function useQueuePage(props) {
   const { dlState, showNotif, activeJobs, playlistItems, failedItems, syncPlan } = props;
@@ -21,7 +23,7 @@ export function useQueuePage(props) {
   const [jobs, setJobs] = React.useState([]);
 
   const loadJobs = React.useCallback(() => {
-    API.get('/api/queue/status').then(d => setJobs(d.jobs || [])).catch(() => {});
+    API.get('/api/queue/status').then(d => setJobs(eachInOurWords(d.jobs))).catch(() => {});
   }, []);
 
   // The backend job queue (queued vault syncs, second URLs) — distinct from
@@ -38,7 +40,7 @@ export function useQueuePage(props) {
   const handleCancelJob = (job) => {
     API.del('/api/queue/' + job.id)
       .then(() => {
-        showNotif(job.status === 'active' ? t('queue.toast.cancelling') : t('queue.toast.removed'), job.label || job.url);
+        showNotif(job.status === 'active' ? t('queue.toast.cancelling') : t('queue.toast.removed'), jobName(job.label) || job.url);
         setJobs(js => js.map(j => j.id === job.id ? { ...j, status: 'cancelled' } : j));
       })
       .catch(e => showNotif(t('common.error'), e.message, 'error'));
@@ -53,7 +55,7 @@ export function useQueuePage(props) {
   // A failed or cancelled job: ↻ RETRY runs it again, with the same options
   const retryJob = (job) => {
     API.post('/api/queue/' + encodeURIComponent(job.id) + '/retry', {})
-      .then(() => { showNotif(t('queue.toast.requeued'), job.label || job.url); loadJobs(); })
+      .then(() => { showNotif(t('queue.toast.requeued'), jobName(job.label) || job.url); loadJobs(); })
       .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 

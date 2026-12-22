@@ -3,7 +3,7 @@
 
 import { API } from '../lib/api.js';
 import { togglesFor } from '../lib/formats.js';
-import { cssVar, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
+import { cssVar, fmtPct, jobName, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
 import { Ico } from './icons.jsx';
 import { MENU_EDGE_PX } from '../lib/constants.js';
 import { t, tp } from '../lib/i18n.js';
@@ -130,7 +130,7 @@ export function SyncBanner({ plan, label }) {
     <div className="sync-plan-bar" data-tour="sync-plan">
       <span className="sync-plan-spin">⟳</span>
       {!plan ? (
-        <span>{tp('sync.banner.queued', { label })}<span className="sync-plan-note">{t('sync.banner.queuedNote')}</span></span>
+        <span>{tp('sync.banner.queued', { label: jobName(label) })}<span className="sync-plan-note">{t('sync.banner.queuedNote')}</span></span>
       ) : (
         <>
           <span className="sync-plan-name">{tp('sync.banner.name', { name: plan.name })}</span>
@@ -268,11 +268,7 @@ export function LineChart({ data, color = '--accent-rgb', height = 120, yFormat 
 
 // MellowDLP updating itself (app_update events): blocks the page until the
 // app closes; the new version opens its own window
-const APP_UPDATE_STAGES = {
-  downloading: 'DOWNLOADING',
-  installing: 'INSTALLING',
-  restarting: 'RESTARTING',
-};
+const APP_UPDATE_STAGES = ['downloading', 'installing', 'restarting'];
 
 export function AppUpdateOverlay({ update }) {
   const restarting = update.stage === 'restarting';
@@ -281,22 +277,20 @@ export function AppUpdateOverlay({ update }) {
       <div className="modal-box" style={{ minWidth: 380, maxWidth: 440 }}>
         <div className="modal-hud" /><div className="modal-hud-br" />
         <div className="modal-header">
-          <div className="modal-title">UPDATING TO v{update.version}</div>
+          <div className="modal-title">{tp('app.update.title', { version: update.version })}</div>
         </div>
         <div className="modal-body">
           <div className="prog-row">
             <div className="prog-bar">
               <div className="prog-bar-fill" style={{ width: (update.stage === 'downloading' ? update.pct : 100) + '%' }} />
             </div>
-            <div className="prog-pct">{update.stage === 'downloading' ? update.pct + '%' : '✓'}</div>
+            <div className="prog-pct">{update.stage === 'downloading' ? fmtPct(update.pct) : '✓'}</div>
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', letterSpacing: '0.08em' }}>
-            {APP_UPDATE_STAGES[update.stage] || update.stage.toUpperCase()}
+            {APP_UPDATE_STAGES.includes(update.stage) ? t('app.update.' + update.stage) : update.stage.toUpperCase()}
           </div>
           <div style={{ fontSize: 12, color: 'var(--t3)', marginTop: 10 }}>
-            {restarting
-              ? 'MellowDLP closes now and opens again on the new version. Unfinished downloads are offered again.'
-              : 'The download is checked against its published checksum before anything is replaced.'}
+            {t(restarting ? 'app.update.closes' : 'app.update.checked')}
           </div>
         </div>
       </div>
@@ -403,13 +397,13 @@ export function FolderInput({ value, onChange, recent, placeholder, onBrowse }) 
 // of them from Config). `entries`: [{version, items: [{title, text}]}]
 export function WhatsNewModal({ entries, current, onClose }) {
   return (
-    <Modal title="WHAT'S NEW" onClose={onClose}
-      footer={<button className="btn btn-primary btn-sm" onClick={onClose}>NICE</button>}>
+    <Modal title={t('app.whatsNew.title')} onClose={onClose}
+      footer={<button className="btn btn-primary btn-sm" onClick={onClose}>{t('app.whatsNew.close')}</button>}>
       <div className="whats-new">
         {entries.map(entry => (
           <div key={entry.version} className="wn-release">
             <div className="wn-version">
-              v{entry.version}{entry.version === current && <span className="wn-current">THIS VERSION</span>}
+              v{entry.version}{entry.version === current && <span className="wn-current">{t('app.whatsNew.current')}</span>}
             </div>
             <ul>
               {entry.items.map((item, i) => (

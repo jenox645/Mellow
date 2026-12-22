@@ -1,6 +1,8 @@
 // Thin JSON fetch wrapper used by every page.
 'use strict';
 
+import { inOurWords } from './server-text.js';
+
 // The token /launch gave this tab (mellow/session.py). Every API call sends it:
 // pages other programs serve on this machine share the session cookie, never
 // this tab's sessionStorage.
@@ -11,8 +13,9 @@ export const authHeaders = () => {
   return token ? { 'X-Mellow-Token': token } : {};
 };
 
+// (the server speaks English; its texts are put in the app's language here, once for every page)
 const failure = async (r) => {
-  const data = await r.json().catch(() => null);
+  const data = inOurWords(await r.json().catch(() => null));
   const err = new Error((data && data.error) || r.statusText || ('HTTP ' + r.status));
   err.data = data;
   err.status = r.status;
@@ -29,7 +32,7 @@ const request = (method, url, body) => fetch(url, body === undefined ? { method,
   body: JSON.stringify(body),
 }).then(async r => {
   if (!r.ok) throw await failure(r);
-  return r.json().catch(() => null);
+  return inOurWords(await r.json().catch(() => null));
 });
 
 // A file the server sends (backup, CSV export): fetched with the token, then

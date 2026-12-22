@@ -4,14 +4,34 @@
 import {
   DEFAULT_THEME, THEME_PAIRS, THEME_STORAGE_KEY, THEMES, THUMB_RETRY_FIRST_MS, THUMB_RETRY_GROWTH, THUMB_RETRY_MAX_MS,
 } from './constants.js';
-import { t } from './i18n.js';
+import { dateLocale, t } from './i18n.js';
 
+// The decimal separator of the app's language ("." in English), looked up once per language
+const separators = {};
+function decimalSeparator() {
+  const locale = dateLocale();
+  if (!locale) return '.';
+  if (!separators[locale]) separators[locale] = new Intl.NumberFormat(locale).format(1.5)[1];
+  return separators[locale];
+}
+
+// A number with `digits` decimals (without: as many as it has): 6.0 in English, 6,0 in French
+export function fmtNumber(value, digits) {
+  return (digits === undefined ? String(value) : Number(value).toFixed(digits)).replace('.', decimalSeparator());
+}
+
+// "42%", "42,0 %" in French. Markup that writes the sign as its own text uses tp('units.percent')
+export function fmtPct(value, digits) {
+  return t('units.percent', { value: fmtNumber(value, digits) });
+}
+
+// One ordinary space between the number and the unit, in every language: some views split there
 export function fmtBytes(b) {
   if (!b && b !== 0) return '—';
-  if (b === 0) return '0 B';
-  const k = 1024, sizes = ['B','KB','MB','GB','TB'];
+  if (b === 0) return '0 ' + t('units.b');
+  const k = 1024, sizes = ['b', 'kb', 'mb', 'gb', 'tb'];
   const i = Math.min(Math.floor(Math.log(Math.max(b,1)) / Math.log(k)), 4);
-  return (b / Math.pow(k, i)).toFixed(i > 1 ? 1 : 0) + ' ' + sizes[i];
+  return fmtNumber(b / Math.pow(k, i), i > 1 ? 1 : 0) + ' ' + t('units.' + sizes[i]);
 }
 
 // How far a download is: bytes of bytes, or for a clip (start/end, chapters),
@@ -29,8 +49,7 @@ export function fmtTotal(dl) {
 }
 
 export function fmtSpeed(bps) {
-  if (!bps) return '0 B/s';
-  return fmtBytes(bps) + '/s';
+  return fmtBytes(bps || 0) + '/s';
 }
 
 export function fmtEta(s) {
@@ -52,21 +71,25 @@ export function fmtDuration(s) {
 }
 
 // One formatter for every date: toLocaleDateString() sets its locale up again at
-// each call (an open folder of 2,000 files spent 33 ms on it). Same text
-let dateFormat = null;
+// each call (an open folder of 2,000 files spent 33 ms on it). Same text. Another one once the
+// language changes the locale
+let dateFormat = null, dateFormatLocale;
 export function fmtDate(ts) {
   if (!ts) return '—';
   try {
     const d = new Date(ts);
     if (Number.isNaN(d.getTime())) return d.toLocaleDateString();      // "Invalid Date", as before
-    dateFormat = dateFormat || new Intl.DateTimeFormat();
+    if (!dateFormat || dateFormatLocale !== dateLocale()) {
+      dateFormatLocale = dateLocale();
+      dateFormat = new Intl.DateTimeFormat(dateFormatLocale);
+    }
     return dateFormat.format(d);
   } catch { return ts; }
 }
 
 export function fmtTimestamp(ts) {
   if (!ts) return '—';
-  try { return new Date(ts).toLocaleString(); } catch { return ts; }
+  try { return new Date(ts).toLocaleString(dateLocale()); } catch { return ts; }
 }
 
 // A wait, in the unit it is best read in: "45 MIN", "3 H", "2 D" (rounded up)
@@ -88,6 +111,23 @@ export function timeAgo(ts) {
     if (h < 24) return t('time.hours', { count: h });
     return t('time.days', { count: Math.floor(h / 24) });
   } catch { return ''; }
+}
+
+// A job's kind on its tag: FEED, SYNC (a kind without a name of its own as it is)
+export function jobTypeName(type) {
+  const key = 'app.jobType.' + type, name = t(key);
+  return name === key ? String(type).toUpperCase() : name;
+}
+
+// A job's name in the app's language: the server names the ones it makes itself ("Sync — Lofi
+// (1 playlist(s))", "Library sync — Chill", "Retry — <link>"); any other is a title or a link
+export function jobName(label) {
+  const [, kind, rest] = /^(Library sync|Sync|Retry) — ([^]*)$/.exec(label || '') || [];
+  if (!kind) return label;
+  if (kind === 'Library sync') return t('app.jobName.librarySync', { name: rest });
+  if (kind === 'Retry') return t('app.jobName.retry', { name: rest });
+  const [, name, count] = /^([^]*) \((\d+) playlist\(s\)\)$/.exec(rest) || [];
+  return count ? t('app.jobName.sync', { name, count }) : label;
 }
 
 export function platformTagClass(platform) {
@@ -196,12 +236,12 @@ export function videoInPlaylist(link) {
   return { video: u.toString(), playlist: text, mix: /^RD/.test(list) };
 }
 
-// 1234567 → "1.2M"
+// 1234567 → "1.2M" ("1,2 M" in French)
 export function fmtCount(n) {
   if (n == null) return '';
-  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
-  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+  for (const [size, unit] of [[1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']]) {
+    if (n >= size) return t('units.' + unit, { value: fmtNumber(Number((n / size).toFixed(1))) });
+  }
   return String(n);
 }
 

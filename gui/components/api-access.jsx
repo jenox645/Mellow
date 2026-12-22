@@ -9,6 +9,9 @@ import { t, tp } from '../lib/i18n.js';
 
 const when = (secs) => (secs ? timeAgo(secs * 1000) : t('config.api.never'));
 
+// What a key may do, by the scope's id (the server's English for one this page doesn't know)
+const scopeName = (id, label) => { const key = 'config.api.scopes.' + id, name = t(key); return name === key ? label || id : name; };
+
 export function ApiAccessPanel({ local, set, showNotif }) {
   const [keys, setKeys] = React.useState([]);
   const [scopes, setScopes] = React.useState({});
@@ -74,7 +77,7 @@ export function ApiAccessPanel({ local, set, showNotif }) {
             <div className="settings-label">
               <div className="sl-name">{k.name}</div>
               <div className="sl-sub">
-                {tp('config.api.lastUsed', { scopes: (k.scopes || []).map(s => scopes[s] || s).join(' · '), when: when(k.last_used) })}
+                {tp('config.api.lastUsed', { scopes: (k.scopes || []).map(s => scopeName(s, scopes[s])).join(' · '), when: when(k.last_used) })}
               </div>
             </div>
             <div className="settings-ctrl">
@@ -91,7 +94,7 @@ export function ApiAccessPanel({ local, set, showNotif }) {
                 <label key={scope} style={{ display: 'flex', gap: 4, alignItems: 'center', cursor: 'pointer' }}>
                   <input type="checkbox" checked={!!chosen[scope]}
                     onChange={e => setChosen(c => ({ ...c, [scope]: e.target.checked }))} />
-                  {label}
+                  {scopeName(scope, label)}
                 </label>
               ))}
             </div>

@@ -129,7 +129,7 @@ def _walk(page, lang, words):
 ENGLISH = {"title": "FEED COMMAND", "options": "OPTIONS", "clipStart": "CLIP START (HH:MM:SS)",
            "normalize": "Normalize Volume", "already": "✓ ALREADY DOWNLOADED 3D AGO", "chapters": "CHAPTERS · 3", "chosen": "1 CHOSEN",
            "selected": "3 OF 3 SELECTED", "ticked": "1 TICKED"}
-FRENCH = {"title": "FEED DE COMMANDE", "options": "OPTIONS", "clipStart": "DÉBUT DU CLIP (HH:MM:SS)",
+FRENCH = {"title": "CENTRE DE COMMANDE", "options": "OPTIONS", "clipStart": "DÉBUT DU CLIP (HH:MM:SS)",
           "normalize": "Volume égalisé", "already": "✓ DÉJÀ TÉLÉCHARGÉ IL Y A 3 J", "chapters": "CHAPITRES · 3", "chosen": "1 CHOISI",
           "selected": "3 SUR 3 CHOISIS", "ticked": "1 COCHÉ"}
 
@@ -179,6 +179,6 @@ def test_a_running_download_reads_in_french(page, app_url, downloads):
         panel = page.locator("[data-tour=feed-progress]")
         for word in words:
             expect(panel).to_contain_text(word)
-        expect(panel.locator(".prog-pct")).to_have_text("42.5%")
+        expect(panel.locator(".prog-pct")).to_have_text("42.5%" if lang == "en" else "42,5 %")
         page.wait_for_timeout(600)          # the panel's opening transition
         _shoot(page, "downloading", lang)

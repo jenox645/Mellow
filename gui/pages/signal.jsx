@@ -10,6 +10,7 @@ import {
 } from '../lib/mascots.js';
 import { useSignalPage } from './signal-logic.js';
 import { t, tp, dateLocale } from '../lib/i18n.js';
+import { fmtPct } from '../lib/util.js';
 
 // Words that are code in every language: SQL's NULL, an example address
 const SQL_NULL = 'NULL';
@@ -227,7 +228,7 @@ export function ClassicSignalView({
                     <span style={{ color: 'var(--t4)', flexShrink: 0 }}>{ev.ts}</span>
                     <span style={{ color: 'var(--accent-2)', flexShrink: 0, minWidth: 80 }}>{ev.status}</span>
                     <span style={{ color: 'var(--t2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {ev.title || ev.message || ev.current_item_title || (ev.pct !== undefined ? ev.pct + '%' : '')}
+                      {ev.title || ev.message || ev.current_item_title || (ev.pct !== undefined ? fmtPct(ev.pct) : '')}
                     </span>
                   </div>
                 ))}

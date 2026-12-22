@@ -2,6 +2,7 @@
 'use strict';
 
 import { authHeaders } from '../lib/api.js';
+import { t, tp } from '../lib/i18n.js';
 import { LOADING_MIN_MS } from '../lib/constants.js';
 import {
   MASCOT_DJ, MASCOT_VIBING, MASCOT_CHILLING, MASCOT_TIRED,
@@ -89,7 +90,7 @@ export function useSplash(onReady, minMs = LOADING_MIN_MS) {
 export function LoadingScreen({ onReady }) {
   const [text, setText] = React.useState('');
   const { attempts, appVersion, signedOut, skip } = useSplash(onReady);
-  const TARGET = 'WELCOME, ADMINISTRATOR';
+  const target = t('app.splash.welcome');
   const splashMascot = React.useRef(_SPLASH_POOL[Math.floor(Math.random() * _SPLASH_POOL.length)]).current;
   const splashIsSvg = typeof splashMascot === 'string' && (splashMascot.trimStart().startsWith('<svg') || splashMascot.trimStart().startsWith('<?xml'));
   const splashSvgHtml = splashIsSvg ? splashMascot.replace(/^<\?xml[^?]*\?>\s*/i, '') : null;
@@ -98,23 +99,22 @@ export function LoadingScreen({ onReady }) {
     let i = 0;
     const timer = setInterval(() => {
       i++;
-      setText(TARGET.slice(0, i));
-      if (i >= TARGET.length) clearInterval(timer);
+      setText(target.slice(0, i));
+      if (i >= target.length) clearInterval(timer);
     }, 60);
     return () => clearInterval(timer);
-  }, []);
+  }, [target]);
 
   if (signedOut) {
     return (
       <div className="loading-screen">
-        <div className="loading-title">NOT SIGNED IN</div>
+        <div className="loading-title">{t('app.splash.notSignedIn')}</div>
         <div className="loading-sub" style={{ maxWidth: 520, textAlign: 'center', lineHeight: 1.8 }}>
-          This page wasn't opened by MellowDLP, or MellowDLP has restarted since.
-          Open MellowDLP from its icon: it opens a signed-in window.
+          {t('app.splash.notOpened')}
         </div>
         {signedOut.download && (
           <div className="loading-sub" style={{ maxWidth: 520, textAlign: 'center', lineHeight: 1.8 }}>
-            Still not working? Get the latest MellowDLP:{' '}
+            {t('app.splash.stillNot')}{' '}
             <a href={signedOut.download} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>
               {signedOut.download.replace(/^https:\/\//, '')}
             </a>
@@ -125,18 +125,18 @@ export function LoadingScreen({ onReady }) {
   }
 
   return (
-    <div className="loading-screen" onClick={skip} style={{ cursor: 'pointer' }} title="Click to skip">
+    <div className="loading-screen" onClick={skip} style={{ cursor: 'pointer' }} title={t('app.splash.skip')}>
       {splashIsSvg ? (
         <div className="loading-mascot" style={{ filter: 'var(--mascot-splash-filter)' }} dangerouslySetInnerHTML={{ __html: splashSvgHtml }} />
       ) : splashMascot ? (
         <img src={splashMascot} className="loading-mascot" style={{ filter: 'var(--mascot-splash-img-filter)', mixBlendMode: 'var(--mascot-blend)' }} alt="" />
       ) : null}
       <div className="loading-title">{text}<span style={{ opacity: 0.5, animation: 'pulse 1s infinite' }}>_</span></div>
-      <div className="loading-sub">MELLOW // DATA LAKE COMMANDER{appVersion ? ' v' + appVersion : ''}</div>
+      <div className="loading-sub">{tp('app.splash.sub', { version: appVersion ? ' v' + appVersion : '' })}</div>
       <div className="loading-bar"><div className="loading-bar-fill" /></div>
       {attempts > 0 && (
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: 'var(--t4)' }}>
-          CONNECTING... ATTEMPT {attempts}/5
+          {tp('app.splash.connecting', { count: attempts })}
         </div>
       )}
     </div>

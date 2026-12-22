@@ -281,7 +281,12 @@
       "keyTitle": "API KEY — {name}",
       "done": "DONE",
       "copyNow": "Copy it now: MellowDLP keeps only a fingerprint of it and can't show it again.",
-      "example": "For example:"
+      "example": "For example:",
+      "scopes": {
+        "downloads:create": "Add downloads",
+        "queue:read": "See the queue",
+        "events:read": "Follow download progress"
+      }
     },
     "toast": {
       "saved": "Saved",
@@ -1120,7 +1125,8 @@
       "archiveMigrated": "Migrated old archive → mellow_archive.txt",
       "archiveIn": "mellow_archive.txt ready in {folder}",
       "requeued": "Re-queued"
-    }
+    },
+    "rootTitle": "VAULT"
   },
   "vaultDialogs": {
     "urlExample": "https://youtube.com/playlist?list=...",
@@ -1245,6 +1251,1147 @@
       "added": "Added to VAULT",
       "addedText": "{name} saved to library"
     }
+  },
+  "units": {
+    "b": "B",
+    "kb": "KB",
+    "mb": "MB",
+    "gb": "GB",
+    "tb": "TB",
+    "percent": "{value}%",
+    "thousand": "{value}K",
+    "million": "{value}M",
+    "billion": "{value}B"
+  },
+  "chrome": {
+    "nav": {
+      "core": "CORE",
+      "lake": "DATA LAKE",
+      "feed": "FEED",
+      "queue": "QUEUE",
+      "vault": "VAULT",
+      "analytics": "ANALYTICS",
+      "signal": "SIGNAL API",
+      "config": "CONFIG"
+    },
+    "path": {
+      "feed": "COMMAND"
+    },
+    "system": "SYSTEM // {version}",
+    "stats": {
+      "title": "SYS STATUS",
+      "speed": "DL SPEED",
+      "records": "RECORDS",
+      "total": "TOTAL DB",
+      "library": "LIBRARY",
+      "ffmpegMissing": "FFMPEG MISSING",
+      "lastFailed": "LAST DL FAILED",
+      "nominal": "ALL SYSTEMS NOMINAL"
+    },
+    "top": {
+      "guide": "? GUIDE",
+      "guideHint": "What each part of this page does (G)"
+    },
+    "window": {
+      "minimize": "Minimize",
+      "maximize": "Maximize",
+      "restore": "Restore",
+      "close": "Close"
+    },
+    "status": {
+      "idle": "IDLE",
+      "paused": "PAUSED",
+      "processing": "PROCESSING",
+      "receiving": "RECEIVING",
+      "item": "ITEM",
+      "itemHint": "{done} of {total} done",
+      "speedHint": "Download speed",
+      "eta": "ETA",
+      "starting": "Starting…",
+      "moreJobs": {
+        "one": "+{count} JOB",
+        "other": "+{count} JOBS"
+      },
+      "moreJobsHint": "{count} downloads running: the Queue lists them",
+      "ffmpegGetting": "Downloading and checking FFmpeg",
+      "ffmpegInstalling": "FFMPEG INSTALLING…",
+      "ffmpegGet": "FFMPEG MISSING — GET IT",
+      "ffmpegGetHint": "FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)",
+      "ffmpegMissing": "FFMPEG MISSING",
+      "ffmpegNeeded": "FFmpeg is needed to merge, convert and trim.",
+      "clickConfig": "{why} Click for Config.",
+      "diskLowAction": "DISK LOW — {size}",
+      "diskLowHint": "Little free space left on the download drive. Click to open the download folder",
+      "appUpdate": "⬆ MELLOWDLP {version} — UPDATE",
+      "appGet": "⬆ MELLOWDLP {version} — GET IT",
+      "appUpdateHint": "Download, check and install MellowDLP {version}, then restart",
+      "releasePage": "Open the release page",
+      "ytdlpUpdate": "YT-DLP {version} — UPDATE",
+      "ytdlpHint": "yt-dlp {installed} → {latest}: sites change, a newer yt-dlp keeps up",
+      "noJs": "NO JS RUNTIME",
+      "noJsHint": "YouTube needs a JavaScript runtime (Node.js, Deno…) to read some videos. Click for Config → JavaScript Runtime",
+      "found": "found",
+      "missing": "missing",
+      "jsRuntime": "JS runtime {state}",
+      "sys": "SYS",
+      "systems": "System: {list}",
+      "disk": "DISK",
+      "diskLow": "DISK LOW",
+      "diskHint": "Free space on the download drive (the ruler: 0.1 GB · 1 GB · 10 GB · 100 GB · 1 TB)",
+      "out": "OUT",
+      "outHint": "Open the download folder: {folder}",
+      "ffmpegPct": "FFMPEG {pct}%"
+    }
+  },
+  "app": {
+    "splash": {
+      "welcome": "WELCOME, ADMINISTRATOR",
+      "skip": "Click to skip",
+      "sub": "MELLOW // DATA LAKE COMMANDER{version}",
+      "connecting": "CONNECTING... ATTEMPT {count}/5",
+      "notSignedIn": "NOT SIGNED IN",
+      "notOpened": "This page wasn't opened by MellowDLP, or MellowDLP has restarted since. Open MellowDLP from its icon: it opens a signed-in window.",
+      "stillNot": "Still not working? Get the latest MellowDLP:"
+    },
+    "victory": {
+      "title": "✦ PLAYLIST COMPLETE ✦",
+      "items": "{count} ITEMS DOWNLOADED",
+      "dismiss": "click anywhere or wait 5s to dismiss"
+    },
+    "titleProcessing": "⚙ processing — MellowDLP",
+    "shortcuts": {
+      "title": "KEYBOARD SHORTCUTS",
+      "pages": "Jump to Feed / Queue / Vault / Analytics / Signal / Config",
+      "guide": "Guide: what each part of this page does",
+      "help": "Toggle this help",
+      "escKey": "Esc",
+      "esc": "Close dialogs",
+      "enterKey": "Enter (Feed)",
+      "enter": "Paste → Analyze → Download",
+      "pasteKey": "Ctrl+V / drop a link",
+      "paste": "Anywhere outside a text field: analyze it on the Feed"
+    },
+    "resume": {
+      "title": "RESUME PENDING DOWNLOADS?",
+      "discard": "DISCARD",
+      "resume": "RESUME ALL",
+      "intro": "{count} download(s) hadn't finished when the app last closed:",
+      "more": "+{count} more"
+    },
+    "jobType": {
+      "feed": "FEED",
+      "sync": "SYNC"
+    },
+    "whatsNew": {
+      "title": "WHAT'S NEW",
+      "current": "THIS VERSION",
+      "close": "NICE"
+    },
+    "update": {
+      "title": "UPDATING TO v{version}",
+      "downloading": "DOWNLOADING",
+      "installing": "INSTALLING",
+      "restarting": "RESTARTING",
+      "closes": "MellowDLP closes now and opens again on the new version. Unfinished downloads are offered again.",
+      "checked": "The download is checked against its published checksum before anything is replaced."
+    },
+    "jobName": {
+      "sync": "Sync — {name} ({count} playlist(s))",
+      "librarySync": "Library sync — {name}",
+      "retry": "Retry — {name}"
+    }
+  },
+  "notify": {
+    "openFile": "OPEN FILE",
+    "folder": "FOLDER",
+    "later": "LATER",
+    "getFfmpeg": "GET FFMPEG",
+    "updateYtdlp": "UPDATE YT-DLP",
+    "openConfig": "OPEN CONFIG",
+    "releasePage": "RELEASE PAGE",
+    "updateNow": "UPDATE NOW",
+    "updateRestart": "UPDATE & RESTART",
+    "getIt": "GET IT",
+    "analyze": "ANALYZE",
+    "ffmpegFailed": "FFmpeg Install Failed",
+    "ffmpegInstalled": "FFmpeg Installed",
+    "ffmpegMissing": "FFmpeg Missing",
+    "ffmpegOffer": "Needed to save YouTube videos and convert audio. MellowDLP can download it for you (about 150–200 MB, checked against its published checksum).",
+    "ytdlpFailed": "Update failed",
+    "updateFailed": "Update Failed",
+    "running": "Downloads Running",
+    "runningBody": "{count} download(s) will stop for the update and be offered again after the restart.",
+    "appAvailable": "MellowDLP {version} Available",
+    "appCurrent": "You have {version}.",
+    "ytdlpAvailable": "yt-dlp Update Available",
+    "clipboard": "URL Detected in Clipboard",
+    "addedVault": "Added to VAULT",
+    "playlistSaved": "Playlist saved",
+    "restored": "Queue Restored",
+    "restoredBody": "{count} job(s) re-queued",
+    "syncDone": "Sync Complete",
+    "syncDoneDesktop": "Sync complete",
+    "syncUpToDate": "Sync: Up To Date",
+    "sync": {
+      "named": "{name}: {text}",
+      "new": "{count} new",
+      "already": "{count} already in the folder",
+      "upToDate": "up to date, nothing new",
+      "upToDateWith": "up to date, nothing new ({count} already in the folder)",
+      "failed": "{count} failed",
+      "mirrorNotApplied": "only added new items, nothing deleted: mirror runs from SYNC OPTIONS (it asks before deleting)"
+    },
+    "withLimits": "Downloaded With Limits",
+    "done": "Download Complete",
+    "doneDesktop": "Download complete",
+    "saved": "File saved successfully",
+    "failed": "Download failed",
+    "failedNamed": "Failed: {name}",
+    "unknownItem": "Unknown item",
+    "outdated": "{message} — this often means yt-dlp is outdated.",
+    "cancelled": "Cancelled",
+    "stopped": "Download stopped",
+    "queueDone": "Queue Finished",
+    "queueDoneBody": "{count} downloads done",
+    "allDone": "All downloads finished",
+    "allDoneBody": "{count} download(s) done",
+    "headsUp": "Heads Up",
+    "restartToFinish": "Restart To Finish",
+    "updated": "Updated",
+    "ytdlpUpdated": "yt-dlp updated successfully"
+  },
+  "guide": {
+    "tag": "GUIDE · {name}",
+    "label": "Guide: {title}",
+    "closeHint": "Close the guide",
+    "closeEsc": "Close (Esc)",
+    "concept": "HOW IT WORKS",
+    "tip": "TIP",
+    "example": "EXAMPLE",
+    "next": "NEXT →",
+    "done": "DONE ✓",
+    "names": {
+      "feed": "FEED",
+      "queue": "QUEUE",
+      "vault": "VAULT",
+      "vault_folder": "VAULT FOLDER",
+      "analytics": "ANALYTICS",
+      "signal": "SIGNAL",
+      "config": "CONFIG"
+    },
+    "steps": {
+      "feed": {
+        "feed-url": {
+          "title": "Paste a link",
+          "text": "A video, a whole playlist or a channel, from YouTube, SoundCloud, Bandcamp, Twitch, Vimeo or any of the 1000+ sites yt-dlp knows. ANALYZE reads it first and shows what you'll get. Type words instead of a link and it searches YouTube: click a result and it is analyzed, or tick several and LIST them to download together.",
+          "tip": "Ctrl+V or dropping a link anywhere in the window does the same. Enter goes paste → analyze → download.",
+          "pairs": [
+            [
+              "youtube.com/watch?v=…",
+              "one video"
+            ],
+            [
+              "youtube.com/playlist?list=…",
+              "every video of the playlist"
+            ],
+            [
+              "youtube.com/@channel",
+              "the whole channel"
+            ],
+            [
+              "lofi hip hop",
+              "YouTube search results"
+            ]
+          ]
+        },
+        "feed-paste": {
+          "title": "PASTE",
+          "text": "Puts whatever link you copied into the box. Copied a link before switching to MellowDLP? It offers to analyze it as soon as the window comes back to the front.",
+          "tip": "That suggestion can be turned off: Config → Clipboard Watcher."
+        },
+        "feed-import": {
+          "title": "Many links at once",
+          "text": "IMPORT FILE reads a .txt with one link per line and queues them all as one download. It also reads a mellow_archive.txt from another computer, which turns back into the links of everything in that folder.",
+          "tip": "Moving to a new PC? Import each folder's mellow_archive.txt and the same library downloads again.",
+          "name": "links.txt"
+        },
+        "feed-save-to": {
+          "title": "SAVE TO",
+          "text": "Where this download goes. Leave it empty for your default folder (Config → Download Path), type a path, or BROWSE for one. A folder that doesn't exist yet is created.",
+          "tip": "↑ / ↓ step through the folders you used before, like a terminal. Typing narrows the list to the matching ones.",
+          "rows": [
+            {
+              "text": "D:/Music/Lofi",
+              "badge": "↑ 1"
+            },
+            {
+              "text": "D:/Videos/Courses",
+              "badge": "↑ 2"
+            },
+            {
+              "text": "C:/Users/you/Downloads/MellowDLP",
+              "badge": "↑ 3"
+            }
+          ]
+        },
+        "feed-options": {
+          "title": "Format and quality",
+          "text": "VIDEO or AUDIO ONLY. For video: the quality (BEST takes the highest the site has) and the container — MP4 plays everywhere, MKV holds anything, WebM is smaller. For audio: MP3 for any player, M4A/AAC/Opus are smaller at the same quality, FLAC/WAV are lossless.",
+          "tip": "These choices stay when you paste the next link, and survive switching pages."
+        },
+        "feed-presets": {
+          "title": "Presets",
+          "text": "+ SAVE CURRENT keeps every option you set (format, quality, extras) under a name. One click on it sets them all again. ✕ deletes one.",
+          "tip": "Make one per habit: \"Music\" (MP3 320, cover art, normalized) and \"Lectures\" (720p, subtitles, SponsorBlock).",
+          "rows": [
+            {
+              "text": "MUSIC",
+              "sub": "MP3 · 320k · cover art · normalize volume"
+            },
+            {
+              "text": "LECTURES",
+              "sub": "MP4 · 720p · subtitles · SponsorBlock"
+            }
+          ]
+        },
+        "feed-toggles": {
+          "title": "Extras",
+          "text": "Embed Thumbnail puts the cover art into the file. Chapters and Metadata (title, artist, date) are written in too. Subtitles (video) embeds them. SponsorBlock cuts sponsor segments, intros and \"like and subscribe\" reminders out of YouTube videos. Normalize Volume (audio) evens out loudness from one track to the next.",
+          "tip": "Hover a checkbox to see exactly what it does. Subtitle languages: Config → Subtitle Languages."
+        },
+        "feed-advanced": {
+          "title": "Only part of a video",
+          "text": "CLIP START / END keeps just that stretch. A video with chapters also shows a CHAPTERS list above: tick the ones you want and each becomes its own file. CUSTOM FORMAT STRING is a yt-dlp format for experts.",
+          "pairs": [
+            [
+              "CLIP 00:01:30 → 00:03:00",
+              "just those 90 seconds"
+            ],
+            [
+              "CHAPTERS: 2, 5",
+              "Mix - 02 Intro.mp3, Mix - 05 Outro.mp3"
+            ]
+          ]
+        },
+        "feed-info": {
+          "title": "Before you download",
+          "text": "Title, length, the site and an estimated size, in red when it won't fit the drive. If you already downloaded this video, it says when, with OPEN and SHOW IN FOLDER.",
+          "missing": "Shows up after ANALYZE.",
+          "tip": "DOWNLOAD starts now. ⏾ LATER queues it for a set time, like the night (Config → \"Later\" Downloads Start At). ↺ RESCAN reads the link again.",
+          "rows": [
+            {
+              "text": "Lofi Girl — beats to relax/study to",
+              "sub": "Lofi Girl · YouTube · 1:02:13"
+            },
+            {
+              "text": "≈ 84 MB",
+              "badge": "1080P"
+            },
+            {
+              "text": "✓ ALREADY DOWNLOADED 3 DAYS AGO",
+              "badge": "OPEN"
+            }
+          ]
+        },
+        "feed-file-name": {
+          "title": "Rename the file",
+          "text": "The title is the file's name: click it and type to save the video under another name. The extension follows the format you pick; Esc or ↺ goes back to the name from Config's file name template.",
+          "missing": "Shows up once a single video is analyzed.",
+          "rows": [
+            {
+              "text": "Never Gonna Give You Up (Live) ✎",
+              "sub": ".mp3 — the title, typed over",
+              "badge": "CLICK TO RENAME"
+            }
+          ]
+        },
+        "feed-from-list": {
+          "title": "A video from a playlist or Mix",
+          "text": "A link copied while a playlist or Mix plays (\"watch?v=…&list=…\") names both the video and the list. MellowDLP takes just the video; THE WHOLE PLAYLIST (or MIX) reads the list instead.",
+          "missing": "Shows up when a link was copied while a playlist or YouTube Mix played.",
+          "rows": [
+            {
+              "text": "youtube.com/watch?v=dQw4…&list=RDdQw4…",
+              "sub": "just this video",
+              "badge": "FROM A YOUTUBE MIX"
+            }
+          ]
+        },
+        "feed-progress": {
+          "title": "Live progress",
+          "text": "Speed, time left, and every playlist item as it finishes, fails or waits. ⏸ PAUSE stops every download where it is; CANCEL stops this one.",
+          "missing": "Shows up while something downloads.",
+          "tip": "You can keep browsing other pages: the window title shows the progress, and a chime plays at the end.",
+          "rows": [
+            {
+              "text": "3 / 12 — Track three",
+              "sub": "4.2 MB/s · 0:12 left",
+              "badge": "62%"
+            },
+            {
+              "text": "Track two",
+              "badge": "DONE"
+            },
+            {
+              "text": "Track one",
+              "badge": "DONE"
+            }
+          ]
+        }
+      },
+      "queue": {
+        "queue-stats": {
+          "title": "At a glance",
+          "text": "What is downloading, waiting, paused and failed right now.",
+          "tip": "Keys 1 to 6 jump between pages: 2 brings you here from anywhere."
+        },
+        "queue-jobs": {
+          "title": "Jobs",
+          "text": "Every download and vault sync waits its turn here. ▲ ▼ change the order, ✕ cancels or removes, ↻ RETRY runs a failed job again with the same options, ▶ START NOW skips a ⏾ LATER wait.",
+          "missing": "Shows up when downloads or syncs are waiting.",
+          "tip": "Unfinished jobs survive closing the app: you're asked to resume them at the next start. Run up to 3 at once with Config → Concurrent Downloads.",
+          "rows": [
+            {
+              "text": "FEED  Lofi Girl — beats to relax",
+              "sub": "62% · 4.2 MB/s",
+              "badge": "ACTIVE"
+            },
+            {
+              "text": "SYNC  Music/Chill",
+              "badge": "QUEUED"
+            },
+            {
+              "text": "FEED  Conference talk",
+              "badge": "⏾ 02:00"
+            },
+            {
+              "text": "FEED  Old upload",
+              "sub": "Private video",
+              "badge": "↻ RETRY"
+            }
+          ]
+        },
+        "queue-active": {
+          "title": "Now downloading",
+          "text": "⏸ pauses every running download where it is, ▶ carries on, ✕ cancels this one. A paused download keeps what it already has.",
+          "missing": "Shows up while something downloads.",
+          "tip": "Pause before a video call or a game: nothing is lost."
+        },
+        "queue-playlist": {
+          "title": "Playlist items",
+          "text": "The items of the playlist being downloaded, in three tabs: PENDING, COMPLETED and FAILED. A failed item says why; ↻ RETRY downloads it again with the same options, RETRY ALL does every one.",
+          "tip": "Before you download, untick what you don't want (ALL / NONE / INVERT). Once it runs, ✕ skips an item for real. CLEAR ✕ empties a tab.",
+          "rows": [
+            {
+              "text": "Track four",
+              "badge": "PENDING"
+            },
+            {
+              "text": "Track two",
+              "sub": "Not available in your country",
+              "badge": "↻ RETRY"
+            }
+          ]
+        },
+        "sync-plan": {
+          "title": "What a sync found",
+          "text": "A vault sync (SYNC NOW, SYNC ALL or the periodic auto-sync) first reads its playlist and checks the folder: PENDING lists only what it will download, IN FOLDER what the folder already has. When it ends, a toast says how it went: \"2 new\", or \"up to date\".",
+          "missing": "Shows up while a vault sync runs.",
+          "tip": "Open the folder in the VAULT to see its last sync item by item: what was added, skipped or failed.",
+          "rows": [
+            {
+              "text": "✓ PLAYLIST READ · 65",
+              "sub": "63 already in the folder",
+              "badge": "↓ 2 TO DOWNLOAD"
+            }
+          ]
+        }
+      },
+      "vault": {
+        "vault-folders": {
+          "title": "Your library",
+          "text": "Every folder MellowDLP downloads into, with a mosaic of what's inside, the number of files and their size. Click one to open it. ↻ on a linked card opens its sync; a red OVER BUDGET badge means it grew past its limit.",
+          "tip": "SM / MD / LG at the top change the card size; ↻ REFRESH rescans the disk.",
+          "rows": [
+            {
+              "text": "Chill",
+              "sub": "214 MEDIA · 1.8 GB",
+              "badge": "↻ SYNCED"
+            },
+            {
+              "text": "Courses",
+              "sub": "36 MEDIA · 9.2 GB",
+              "badge": "OVER BUDGET"
+            }
+          ]
+        },
+        "vault-add": {
+          "title": "Keep a playlist in sync",
+          "text": "ADD PLAYLIST links a folder to a playlist or channel. The first sync downloads everything; each sync after that only brings in what was added since. Pick the format once, it's remembered for that folder.",
+          "tip": "A private playlist (like your Liked videos) needs Config → Browser Cookies from a signed-in browser.",
+          "pairs": [
+            [
+              "Playlist \"Chill\" (214 videos)",
+              "folder Chill/"
+            ],
+            [
+              "+ 3 new videos tomorrow",
+              "next sync downloads just those 3"
+            ]
+          ]
+        },
+        "sync-modes": {
+          "title": "Add-only or mirror",
+          "text": "Each linked folder syncs one of two ways. ADD ONLY never deletes anything: videos removed from the playlist stay on your disk. MIRROR makes the folder match the playlist exactly, so a video removed from the playlist is deleted here too — after it shows you the list and you confirm.",
+          "tip": "Choose it in SYNC OPTIONS (the ⋮ menu → Sync); a playlist added as MIRROR opens there on MIRROR. SYNC NOW and auto-sync only ever add. Not sure? ADD ONLY.",
+          "rows": [
+            {
+              "text": "video removed from the playlist",
+              "badge": "ADD ONLY: kept"
+            },
+            {
+              "text": "video removed from the playlist",
+              "badge": "MIRROR: deleted"
+            }
+          ]
+        },
+        "archive-file": {
+          "title": "The archive file",
+          "text": "Each folder holds a mellow_archive.txt: one line per video already in it (site + video id). Before downloading, yt-dlp checks it, so nothing ever downloads twice, even when you rename or move the files. MellowDLP keeps it up to date when you download, sync and delete.",
+          "tip": "It doubles as a backup of your library: import it in the Feed (IMPORT FILE) on another computer and everything in it downloads again. ⋮ → Generate Archive File creates one for a folder that has none.",
+          "name": "Chill/mellow_archive.txt"
+        },
+        "vault-watch": {
+          "title": "Folders you already have",
+          "text": "WATCH FOLDER shows any folder on your computer here, even ones MellowDLP didn't fill, so you can browse, play and clean it up like the others. It gets a WATCHED badge.",
+          "tip": "A watched folder can be linked to a playlist later (⋮ → Link Playlist)."
+        },
+        "vault-sync-all": {
+          "title": "Sync everything",
+          "text": "SYNC ALL queues a sync of every linked folder, each in its own format.",
+          "missing": "Shows up once a folder is linked to a playlist.",
+          "tip": "Or let it happen by itself: Config → Auto-Sync Vault Folders, then each folder's schedule (every 6 h, daily, weekly) in its sync options."
+        },
+        "vault-dupes": {
+          "title": "Duplicates",
+          "text": "FIND DUPES looks for the same video saved in more than one folder and can delete the smaller copies.",
+          "tip": "Handy after importing old downloads with WATCH FOLDER."
+        },
+        "vault-card-menu": {
+          "title": "Folder menu",
+          "text": "⋮ on a card: Stats & Budget, Link Playlist, Sync, Open in Explorer, Rename, Generate Archive File, Remove from Vault (which only forgets the folder: your files stay).",
+          "missing": "Each folder card has a ⋮ menu in its corner.",
+          "tip": "Stats & Budget sets a size limit. Past it, the card says OVER BUDGET and suggests which files to remove, oldest first.",
+          "pairs": [
+            [
+              "Budget 5 GB, folder 6.3 GB",
+              "OVER BUDGET"
+            ],
+            [
+              "Suggested",
+              "4 oldest files · frees 1.4 GB"
+            ]
+          ]
+        }
+      },
+      "vault_folder": {
+        "vault-sync": {
+          "title": "Sync this folder",
+          "text": "SYNC NOW downloads what the playlist gained since the last sync, in the folder's format.",
+          "missing": "Shows up when the folder is linked to a playlist.",
+          "tip": "A private playlist needs Config → Browser Cookies from the account that owns it, or the sync fails with \"playlist does not exist\"."
+        },
+        "vault-sync-options": {
+          "title": "Sync options",
+          "text": "The format and extras for this folder, ADD ONLY or MIRROR, and its auto-sync schedule: off, every 6 h, daily or weekly. MIRROR previews what it would delete before you confirm.",
+          "missing": "Shows up when the folder is linked to a playlist.",
+          "rows": [
+            {
+              "text": "SYNC MODE",
+              "badge": "ADD ONLY"
+            },
+            {
+              "text": "AUTO-SYNC",
+              "badge": "DAILY"
+            },
+            {
+              "text": "FORMAT",
+              "badge": "MP3 · 320K"
+            }
+          ]
+        },
+        "vault-report": {
+          "title": "Sync report",
+          "text": "What the last syncs did: what came in, what was skipped and why (already there, a Short, a live stream), and what failed, with ↻ RETRY for each failed item.",
+          "missing": "Shows up after this folder's first sync.",
+          "rows": [
+            {
+              "text": "Today 09:14 — 3 new · 211 already there",
+              "badge": "OK"
+            },
+            {
+              "text": "Old upload",
+              "sub": "Private video",
+              "badge": "↻ RETRY"
+            }
+          ]
+        },
+        "vault-tools": {
+          "title": "Search and sort",
+          "text": "Find a file by name, and sort by name, size or date.",
+          "tip": "TOTAL shows how many files match the search."
+        },
+        "vault-random": {
+          "title": "Randomize",
+          "text": "Pick a number (type it, or − / +), PICK, and MellowDLP chooses that many files at random; ▶ PLAY opens them in your player as a playlist.",
+          "tip": "Can't decide what to watch tonight? Pick 3."
+        },
+        "vault-play-all": {
+          "title": "Play everything",
+          "text": "▶ PLAY ALL opens every file shown here in your player as one playlist, in the order you see: search first to play only some, sort by date to play the newest first."
+        },
+        "vault-select": {
+          "title": "Several at once",
+          "text": "As in a file explorer: drag a rectangle over files, Ctrl+click to add one, Shift+click for a range, Ctrl+A for all and Esc to let go. ▶ PLAY plays them together, DELETE (or the Delete key) removes them after asking. SELECT makes a plain click tick files too."
+        },
+        "vault-view": {
+          "title": "List or cards",
+          "text": "☰ LIST shows one line per file (name, type, size, date): many files at a glance. SM, MD and LG are cards with their thumbnail, small to large.",
+          "tip": "Your choice stays for every folder, and the next time you open MellowDLP."
+        },
+        "vault-files": {
+          "title": "Your files",
+          "text": "Click a file to play it in your usual player. ⋮ on a file: Preview in App, Open in Explorer, or Delete (its thumbnail, subtitles and history line go with it).",
+          "tip": "A deleted file stays listed in the archive file, so the next sync won't download it again."
+        },
+        "vault-retag": {
+          "title": "Album tags (RE-TAG)",
+          "text": "Music apps sort songs by their tags. Audio downloads get the playlist as their album and their place in it as the track number (Album Tags option). ♪ RE-TAG gives the same tags to the songs already here, numbered in the playlist's current order, so a reordered playlist is renumbered too.",
+          "missing": "Shows up in a folder with songs (MP3, M4A, Opus, FLAC).",
+          "tip": "A song with a real album of its own (YouTube Music) keeps it. Only the tags change, never the sound or the file names.",
+          "pairs": [
+            [
+              "Album: (none)",
+              "Album: Chill Mix"
+            ],
+            [
+              "Track: (none)",
+              "Track: 7"
+            ],
+            [
+              "Artist: RickAstleyVEVO",
+              "Artist: Rick Astley"
+            ]
+          ]
+        },
+        "vault-lyrics": {
+          "title": "Lyrics that follow the song",
+          "text": "≡ LYRICS looks up synced lyrics for the songs here without any and saves each one next to its song as a .lrc file, which music players show line by line. A ≡ after a song's type or size means it has them.",
+          "missing": "Shows up in a folder with songs that have no lyrics yet.",
+          "tip": "They come from LRCLIB, a free lyrics site: it is sent the artist, the title and the length, nothing else. For new downloads, tick Synced Lyrics in the Feed or in the folder's sync options."
+        },
+        "vault-playlist": {
+          "title": "Take it to another player",
+          "text": "SAVE AS PLAYLIST writes this folder as an .m3u8 file inside it: VLC, a phone or a car stereo then plays it in the album's order. MellowDLP updates the file after each sync and re-tag.",
+          "tip": "The file names in it are relative: copy or move the whole folder and the playlist still works."
+        },
+        "vault-open": {
+          "title": "The real folder",
+          "text": "OPEN IN EXPLORER shows this folder on your disk. ↻ REFRESH rescans it after you add or remove files outside MellowDLP."
+        },
+        "vault-move": {
+          "title": "Wrong folder?",
+          "text": "⇄ MOVE puts this folder somewhere else. Its linked playlists, sync format and schedule, name, budget and download history follow it, and so does its archive file: the next sync downloads nothing again.",
+          "tip": "Every folder card's ⋯ menu has it too (Move to…)."
+        },
+        "vault-back": {
+          "title": "Back",
+          "text": "VAULT ROOT returns to all folders.",
+          "tip": "Press G again there for the folder list's own guide."
+        }
+      },
+      "analytics": {
+        "analytics-range": {
+          "title": "Time range",
+          "text": "Every number and chart below covers this period: the last 7 days, 30 days, or all time."
+        },
+        "analytics-stats": {
+          "title": "Your numbers",
+          "text": "Downloads, disk space, sites and average speed, read from your download history.",
+          "tip": "Click a number to set it yourself, for example to count downloads from before MellowDLP. Empty it to go back to the real count."
+        },
+        "analytics-wrapped": {
+          "title": "Wrapped",
+          "text": "Your year in review: top uploaders, month by month, your busiest day, hours of content and how you split video and audio."
+        },
+        "analytics-export": {
+          "title": "Export",
+          "text": "EXPORT CSV saves the whole download history as a spreadsheet: titles, links, sizes, dates, formats."
+        },
+        "analytics-charts": {
+          "title": "Charts",
+          "text": "Which sites you download from, the hours you download at, storage growing over time, speed per day, failures per day, and a day × hour heatmap.",
+          "tip": "Many failures on one day usually means yt-dlp needed an update that day."
+        },
+        "analytics-sync-health": {
+          "title": "Sync health",
+          "text": "The last 10 vault syncs: how many new files each brought, what it skipped, its errors and how long it took."
+        },
+        "analytics-recent": {
+          "title": "Recent downloads",
+          "text": "The last 10 downloads, newest first."
+        }
+      },
+      "signal": {
+        "signal-presets": {
+          "title": "Quick queries",
+          "text": "Ready-made questions about your history: most downloaded channels, storage by format, largest files, failed downloads, sync history… Click one to load it, then EXECUTE."
+        },
+        "signal-query": {
+          "title": "Ask anything",
+          "text": "Write your own SQL and EXECUTE. Only SELECT works, so nothing can be changed or deleted. Results can be exported as CSV.",
+          "name": "example query"
+        },
+        "signal-schema": {
+          "title": "Tables and columns",
+          "text": "SCHEMA REFERENCE lists what you can query: your downloads, your library and the sync log.",
+          "tip": "Every download is one row of downloads, with its title, url, uploader, platform, format, size and status."
+        },
+        "signal-api": {
+          "title": "Local API",
+          "text": "API REFERENCE: the HTTP endpoints scripts and other apps can call to start downloads, read the queue or your history.",
+          "tip": "Everything stays on this computer: the server only answers 127.0.0.1.",
+          "name": "from a script"
+        },
+        "signal-webhooks": {
+          "title": "Webhooks",
+          "text": "MellowDLP sends a JSON message to each URL you add here when a download finishes or fails: a phone notification service, a home server, a Discord channel…",
+          "name": "what your URL receives"
+        },
+        "signal-events": {
+          "title": "Live events",
+          "text": "LIVE EVENT STREAM shows every progress event as it happens, the same ones the app and the API see.",
+          "tip": "Useful to see exactly what goes wrong in a download."
+        }
+      },
+      "config": {
+        "config-save": {
+          "title": "Save your changes",
+          "text": "Changes on this page apply when you click SAVE CONFIG. RESET DEFAULTS goes back to the original settings; your presets, recent folders, budgets and history stay."
+        },
+        "config-storage": {
+          "title": "Where files go",
+          "text": "Download Path is the default folder (the Feed's SAVE TO can pick another each time)."
+        },
+        "config-template": {
+          "title": "File names",
+          "text": "How downloaded files are named, with yt-dlp fields. A \"/\" makes subfolders. The line under it names a sample video with your template.",
+          "tip": "A title too long for a file name (a TikTok caption, a deep folder on Windows) is cut short to fit.",
+          "pairs": [
+            [
+              "%(title)s.%(ext)s",
+              "Never Gonna Give You Up.mp4"
+            ],
+            [
+              "%(uploader)s/%(title)s.%(ext)s",
+              "Rick Astley/Never Gonna Give You Up.mp4"
+            ],
+            [
+              "%(playlist_index)03d - %(title)s.%(ext)s",
+              "003 - Never Gonna Give You Up.mp4"
+            ]
+          ]
+        },
+        "config-archive": {
+          "title": "Archive file",
+          "text": "Every download folder keeps a mellow_archive.txt of what it holds, so nothing downloads twice, and the file can rebuild the library on another computer. OPEN FOLDER shows where it is.",
+          "tip": "The Vault's GUIDE explains it in detail.",
+          "name": "mellow_archive.txt"
+        },
+        "config-defaults": {
+          "title": "Download defaults",
+          "text": "What the Feed starts with: video or audio, quality, container, audio format and bitrate. Subtitle languages, automatic captions and keeping .srt files. Skipping Shorts and live streams in playlists.",
+          "tip": "Subtitle languages: \"en\", \"en,fr\", \"en.*\" (every English variant) or \"all\"."
+        },
+        "config-auth": {
+          "title": "Private playlists, age-restricted and members-only videos",
+          "text": "MellowDLP can borrow the sign-in of a browser where you're logged in to YouTube. Pick it under Browser Cookies, then TEST: it says how many cookies it read and whether you're signed in.",
+          "tip": "On Windows, Chrome, Edge and Brave lock their cookies away (\"cookies are encrypted\"). Use Firefox, or export a cookies.txt with the \"Get cookies.txt LOCALLY\" extension, set Browser Cookies to Disabled and choose the file under Cookies File.",
+          "rows": [
+            {
+              "text": "Private playlist, \"does not exist\"",
+              "badge": "needs cookies"
+            },
+            {
+              "text": "\"Sign in to confirm you're not a bot\"",
+              "badge": "needs cookies"
+            },
+            {
+              "text": "Firefox → TEST",
+              "badge": "Cookies OK"
+            }
+          ]
+        },
+        "config-network": {
+          "title": "Network",
+          "text": "Proxy (to reach videos blocked in your country), a speed limit so downloads don't take all your bandwidth, retries, a pause between playlist items, and more parallel pieces for faster downloads.",
+          "tip": "Analyze or downloads hang for minutes? Turn on Force IPv4.",
+          "pairs": [
+            [
+              "Rate Limit 5M",
+              "at most 5 MB/s, all downloads together"
+            ],
+            [
+              "Proxy socks5://host:1080",
+              "through that server"
+            ]
+          ]
+        },
+        "config-behavior": {
+          "title": "Behavior",
+          "text": "How many downloads run at once, the ⏾ LATER start time, what happens when the queue finishes (open the folder), keeping the computer awake while downloads run or wait, auto-sync of vault folders, the copied-link suggestion, notifications, update checks and the completion sound.",
+          "tip": "A laptop that goes to sleep stops its downloads, and a ⏾ LATER download can't start in a sleeping computer: Keep the Computer Awake (on by default) prevents that. Auto-Sync Vault Folders must be on for the folders' sync schedules to run."
+        },
+        "config-background": {
+          "title": "In the background",
+          "text": "Daily Sync Time: folders set to Daily sync then, or as soon as MellowDLP runs after it. In the desktop app, Run in the Background keeps it in the tray when you close the window while downloads run or wait or folders sync by themselves, and Start with Windows starts it there when you log in."
+        },
+        "config-backup": {
+          "title": "Backup",
+          "text": "⬇ BACKUP saves your settings and download history as one zip; ⬆ RESTORE brings them back, here or on another computer. The current ones are kept as .pre-restore copies.",
+          "tip": "Your media files aren't in the zip; the archive files in each folder are their backup."
+        },
+        "config-api": {
+          "title": "API access",
+          "text": "Other programs on this computer (a script, a launcher, home automation) can add downloads and follow them through /api/v1 with a key you make here. Each key does only what you tick, and REVOKE stops it.",
+          "tip": "The key is shown once. Set a Fixed Port so the program always finds MellowDLP at the same address."
+        },
+        "config-ffmpeg": {
+          "title": "FFmpeg",
+          "text": "The tool that merges video and audio, converts to MP3 and others, trims clips and embeds cover art. Missing? GET FFMPEG downloads it, checks it and uses it right away."
+        },
+        "config-versions": {
+          "title": "Updates",
+          "text": "CHECK looks for a new MellowDLP; UPDATE installs it and restarts, no browser needed. It also checks at every start and every 6 hours. WHAT'S NEW lists every release."
+        },
+        "config-ytdlp": {
+          "title": "yt-dlp",
+          "text": "The engine that talks to the sites. Sites change often, so when downloads start failing (HTTP 403, \"Sign in to confirm\", \"Unable to extract\"), CHECK, UPDATE and restart MellowDLP."
+        },
+        "config-js": {
+          "title": "JavaScript runtime",
+          "text": "YouTube hides its video links behind a small JavaScript puzzle; yt-dlp solves it with a JavaScript runtime installed on this computer (Node.js, Deno, QuickJS or Bun). Without one, YouTube may offer fewer formats or none. GET NODE.JS opens its download page; after installing it, restart MellowDLP and it is used by itself."
+        },
+        "config-log": {
+          "title": "Log file",
+          "text": "What MellowDLP did, step by step. OPEN LOG shows it: useful when something fails without a clear reason, or to attach to a bug report."
+        },
+        "config-appearance": {
+          "title": "Appearance",
+          "text": "How MellowDLP looks. Click a theme and the whole app changes at once; it is saved right away, without SAVE CONFIG. Classic is the look it has always had; its DARK / LIGHT switch picks Classic Light, the same app in light colours.",
+          "tip": "RESET DEFAULTS goes back to Classic."
+        },
+        "config-danger": {
+          "title": "Danger zone",
+          "text": "PURGE HISTORY deletes the whole download history (the analytics and the \"already downloaded\" notes). Your files, vault folders and linked playlists stay.",
+          "tip": "Make a BACKUP first if you might want it back."
+        }
+      }
+    },
+    "themes": {
+      "tactical": {
+        "feed": {
+          "feed-import": {
+            "text": "IMPORT .TXT reads a .txt with one link per line and queues them all as one download. It also reads a mellow_archive.txt from another computer, which turns back into the links of everything in that folder."
+          },
+          "feed-options": {
+            "title": "The loadout",
+            "text": "VID or AUD. For video: slide the marker along the QUALITY ruler (BEST takes the highest the site has) and pick a CONTAINER — MP4 plays everywhere, MKV holds anything, WEBM is smaller. For audio: MP3 for any player, M4A/AAC/Opus are smaller at the same quality, FLAC/WAV are lossless.",
+            "tip": "The loadout stays open, and keeps its settings when you paste the next link or switch pages."
+          },
+          "feed-toggles": {
+            "text": "Each is a switch: ■ on, □ off. EMBED THUMBNAIL puts the cover art into the file; CHAPTERS and METADATA (title, artist, date) are written in too. SUBTITLES (video) embeds them. SPONSORBLOCK cuts sponsor segments, intros and \"like and subscribe\" reminders out of YouTube videos. NORMALIZE VOLUME (audio) evens out loudness from one track to the next.",
+            "tip": "Hover a switch to see exactly what it does. Subtitle languages: Config → Subtitle Languages."
+          },
+          "feed-advanced": {
+            "text": "EXTENDED ▸ opens it. CLIP START / END keeps just that stretch. A video with chapters also shows CHAPTERS ▸ beside it: tick the ones you want and each becomes its own file. CUSTOM FORMAT STRING is a yt-dlp format for experts."
+          },
+          "feed-info": {
+            "text": "The target's dossier: title, length, channel, the site and an estimated size, flagged when it won't fit the drive. If you already downloaded this video, it says when, with OPEN and SHOW IN FOLDER."
+          },
+          "feed-progress": {
+            "title": "Transfer",
+            "text": "The ring fills with the download, the SPEED TRACE draws the speed, and the stages light up as it goes (FETCH → META → DL → MERGE → INDEX → DB). Idle, it stands by. ❚❚ PAUSE stops every download where it is; CANCEL stops this one."
+          }
+        },
+        "vault": {
+          "vault-folders": {
+            "title": "The index",
+            "text": "Every folder MellowDLP downloads into is a numbered bay: its files, their size, a bar for how big it is next to the biggest, and a lamp (SYNCED, LINKED, WATCHED, LOCAL, FAILED, OVER BUDGET). Click a bay to open its record on the right; ↻ on a linked bay opens its sync.",
+            "tip": "Until a bay is open, the right side is the ALLOCATION: where the space goes, biggest first. REFRESH rescans the disk.",
+            "rows": [
+              {
+                "text": "01  Chill",
+                "sub": "214 MEDIA · 1.8 GB",
+                "badge": "SYNCED 2H"
+              },
+              {
+                "text": "02  Courses",
+                "sub": "36 MEDIA · 9.2 GB",
+                "badge": "OVER BUDGET"
+              }
+            ]
+          },
+          "vault-watch": {
+            "text": "+ WATCH shows any folder on your computer here as a bay, even ones MellowDLP didn't fill, so you can browse, play and clean it up like the others. Its lamp says WATCHED."
+          },
+          "vault-dupes": {
+            "text": "DUPES looks for the same video saved in more than one folder and can delete the smaller copies.",
+            "tip": "Handy after importing old downloads with + WATCH."
+          },
+          "vault-card-menu": {
+            "text": "⋮ on a bay: Stats & Budget, Link Playlist, Sync, Open in Explorer, Rename, Generate Archive File, Remove from Vault (which only forgets the folder: your files stay).",
+            "missing": "Each bay has a ⋮ menu at its right end.",
+            "tip": "Stats & Budget sets a size limit. Past it, the bay's lamp says OVER BUDGET and Stats suggests which files to remove, oldest first."
+          }
+        },
+        "vault_folder": {
+          "vault-tools": {
+            "tip": "\"13 OF 40 SHOWN\" under the tools says how many files match the search."
+          },
+          "vault-view": {
+            "text": "☰ LIST shows one ruled line per file (name, type, size, date): many files at a glance. SM, MD and LG are framed covers with their thumbnail, small to large."
+          },
+          "vault-move": {
+            "tip": "Each bay's ⋮ menu in the index has it too (Move to…)."
+          },
+          "vault-back": {
+            "text": "◂ INDEX closes this record and the right side shows the ALLOCATION again. Another bay in the index opens that one instead."
+          }
+        }
+      }
+    }
+  },
+  "errors": {
+    "cookies_locked": {
+      "title": "The browser is holding on to its cookies",
+      "hint": "Close the browser completely (also from the system tray), then try again — or use Firefox."
+    },
+    "cookies_encrypted": {
+      "title": "The browser's cookies are encrypted",
+      "hint": "On Windows, Chrome, Edge, Brave, Opera and Vivaldi encrypt their cookies so that only the browser itself can read them. Pick Firefox under Browser Cookies, or export a cookies.txt with the \"Get cookies.txt LOCALLY\" extension, set Browser Cookies to Disabled and choose the file under Cookies File (Config → Authentication)."
+    },
+    "cookies_not_found": {
+      "title": "No cookies found for that browser",
+      "hint": "Check the browser and profile in Config → Authentication, or point it at a cookies.txt file."
+    },
+    "cookies": {
+      "title": "Couldn't load the cookies",
+      "hint": "Check the browser and profile in Config → Authentication, or use a cookies.txt file instead."
+    },
+    "bot_check": {
+      "title": "YouTube wants a sign-in to confirm you're not a bot",
+      "hint": "Set Cookies from browser in Config (a browser where you're logged in to YouTube), or try again later."
+    },
+    "age_restricted": {
+      "title": "Age-restricted video",
+      "hint": "It needs cookies from a logged-in browser: Config → Authentication."
+    },
+    "members_only": {
+      "title": "Members-only video",
+      "hint": "It needs cookies from an account that is a member of the channel: Config → Authentication."
+    },
+    "private_playlist": {
+      "title": "Private playlist, or it doesn't exist",
+      "hint": "Most of the time the playlist is private: YouTube says it doesn't exist to anyone who isn't signed in to the account that owns it. In Config → Authentication, set Browser Cookies to a browser signed in to that account (on Windows, Firefox or a cookies.txt), TEST, then analyze again. If it still fails, check the link."
+    },
+    "private": {
+      "title": "Private video",
+      "hint": "Only the uploader, or accounts they shared it with, can see it."
+    },
+    "geo_blocked": {
+      "title": "Not available in your country",
+      "hint": "A proxy in another country can get around it: Config → Network → Proxy."
+    },
+    "upcoming": {
+      "title": "Not published yet",
+      "hint": "It is a scheduled premiere or live stream. Try again once it has started."
+    },
+    "not_available": {
+      "title": "YouTube won't play this video to MellowDLP",
+      "hint": "Open the link in your browser. If it plays there while you're signed in, MellowDLP needs that sign-in: Config → Authentication → Browser Cookies (on Windows, Firefox or a cookies.txt), then try again. If it doesn't play there either, it was removed or isn't available in your country."
+    },
+    "unavailable": {
+      "title": "Video unavailable",
+      "hint": "It was removed, or the link is wrong."
+    },
+    "rate_limited": {
+      "title": "Too many requests",
+      "hint": "The site is rate-limiting you. Wait a while; a Sleep Interval (Config → Network) helps with big playlists."
+    },
+    "proxy": {
+      "title": "Couldn't connect through the proxy",
+      "hint": "Check or clear the proxy in Config → Network, or your system's proxy settings."
+    },
+    "forbidden": {
+      "title": "The site refused the download (HTTP 403)",
+      "hint": "This almost always means yt-dlp is out of date. Update it and try again."
+    },
+    "not_found": {
+      "title": "Nothing at that link (HTTP 404)",
+      "hint": "The link is broken, or the video or file was taken down."
+    },
+    "unsupported": {
+      "title": "This link isn't supported",
+      "hint": "Check the link. Support for new sites is added to yt-dlp often, so updating can help."
+    },
+    "extractor": {
+      "title": "The site changed and yt-dlp can't read it anymore",
+      "hint": "Update yt-dlp and try again."
+    },
+    "format": {
+      "title": "That quality or format isn't offered for this video",
+      "hint": "Pick another quality (BEST always works), or clear the custom format string."
+    },
+    "disk_full": {
+      "title": "The download drive is full",
+      "hint": "Free up some space, or choose another folder in Config → Storage."
+    },
+    "name_too_long": {
+      "title": "The file name is too long for this folder",
+      "hint": "MellowDLP shortens long titles by itself, but your file name template or this folder's path leaves no room. Pick a folder closer to the drive's root, or shorten the template in Config → Storage."
+    },
+    "read_only_drive": {
+      "title": "The download drive is read-only",
+      "hint": "Nothing can be written there: a locked SD card, a disc, or on Linux a Windows drive left hibernated by Fast Startup (mounted read-only). Pick another folder, or make the drive writable."
+    },
+    "folder_gone": {
+      "title": "The download folder disappeared",
+      "hint": "It was moved or deleted, or its drive was unplugged, while the file was being written. Plug the drive back in or pick the folder again, then retry."
+    },
+    "no_permission": {
+      "title": "Can't write to the download folder",
+      "hint": "Pick a folder you can write to (Config → Storage), or close the file if another program has it open."
+    },
+    "clip_short": {
+      "title": "The clip came out short",
+      "hint": "The connection dropped while it was being cut and didn't come back. RETRY downloads it again."
+    },
+    "network": {
+      "title": "Network problem",
+      "hint": "Check your connection. If downloads often hang, turn on Force IPv4 in Config → Network."
+    }
+  },
+  "server": {
+    "sqlTables": "Only MellowDLP's own tables can be read here ({tables}), not {found}.",
+    "sqlSelect": "Only SELECT statements (including WITH ... SELECT) are permitted.",
+    "sqlOne": "One SELECT statement at a time (no ';' followed by another statement).",
+    "dbBusy": "The history database is busy. Try again in a moment.",
+    "keyName": "Give the key a name (what will use it).",
+    "keyScopes": "Choose what the key may do: {scopes}.",
+    "keyMax": "At most {max} keys: revoke one you no longer use.",
+    "updateNotHere": "Updating itself isn't available on this system: download the new version.",
+    "updateAsInstalled": "{path} can't be replaced by this user: update it the way it was installed.",
+    "updateNotYours": "{path} can't be replaced by this user: download the new version.",
+    "updateSource": "Running from source: pull the new version and rebuild.",
+    "updatePackage": "Installed from a .deb or .rpm: your package manager updates it, or download the new version.",
+    "updateNoSum": "{sums} lists no checksum for {name}",
+    "updateNoShell": "The desktop app isn't listening: restart MellowDLP and try again.",
+    "updateNoAsset": "This release has no download for this system.",
+    "updateLatest": "MellowDLP {version} is already the latest version.",
+    "updateBadSum": "The download doesn't match its published checksum.",
+    "githubHttp": "GitHub answered HTTP {code}",
+    "updateRunning": "An update is already running.",
+    "noReleases": "No releases published yet.",
+    "backupBig": "Backup file too large",
+    "backupBigUnpacked": "Backup file too large once unpacked. Nothing was replaced.",
+    "backupNone": "Zip contains none of {names}",
+    "backupNotDb": "{file} in the backup isn't a DuckDB database",
+    "backupDamaged": "The history database in this backup is damaged or cut short. Nothing was replaced.",
+    "backupUnread": "Couldn't read {file} from the backup: {reason}",
+    "backupNotZip": "Not a valid backup zip",
+    "backupNotZipWhy": "Not a valid backup zip ({reason})",
+    "backupUnwritten": "Could not write restored files: {reason}",
+    "backupNotConfig": "{file} in the backup isn't a MellowDLP config (not a JSON object)",
+    "backupNoHistory": "{file} in this backup isn't a MellowDLP database (no download history in it). Nothing was replaced.",
+    "backupFailed": "The backup couldn't be made: {reason}",
+    "ffmpegNote": "Note: ffmpeg isn't installed. Sites that serve video and audio separately (YouTube) can't be saved as video without it. Click GET FFMPEG (or install it: Windows winget install Gyan.FFmpeg) and try again.",
+    "clipShort": "The clip came out short: {got} s of {asked} s (its connection dropped)",
+    "clipEndsFirst": "The clip ends ({end}) before it starts ({start}).",
+    "clipTime": "Can't read the clip time {text} (use seconds, mm:ss or hh:mm:ss).",
+    "clipLate": "The clip starts at {start}, after the video ends ({end}).",
+    "clipEmpty": "The clip came out empty: does it start after the end of the video?",
+    "sponsorSkipped": "SponsorBlock was skipped: it can't be combined with a clip start/end time or chosen chapters.",
+    "clipKeyframes": "The clip is cut at the video's keyframes, so it can start a few seconds before the time you set: {why}. Its picture is the original's.",
+    "keyframesWebm": "re-encoding to WebM would take many times the clip's length",
+    "keyframesNoX264": "this ffmpeg has no H.264 encoder (libx264) to re-encode it with",
+    "trimNeedsFfmpeg": "Trimming (start/end time or chapters) needs ffmpeg, which isn't installed.",
+    "audioAsIs": "ffmpeg isn't installed, so the audio is saved in its original format instead of {format}, without embedded artwork or tags.",
+    "singleFile": "ffmpeg isn't installed, so only a ready-made single file can be downloaded. Sites that serve video and audio separately (YouTube) will fail until ffmpeg is installed.",
+    "nothingCame": "Nothing could be downloaded from this URL",
+    "linksFailed": "{failed} of {total} links could not be downloaded.",
+    "cookieNoSource": "No cookie source set: pick a browser or a cookies.txt file.",
+    "cookieNoFile": "Cookie file not found: {path}",
+    "templateBad": "Invalid template: {reason}",
+    "templateExt": "The template must end with .%(ext)s, or files get no extension.",
+    "templatePath": "Use a path relative to the download folder.",
+    "diskFree": "Only {size} GB free on the download drive.",
+    "fetchShort": "The download stopped early ({done} of {size} bytes)",
+    "ffmpegPackage": "No ready-made ffmpeg for this system: install it with your package manager.",
+    "ffmpegBrew": "Install it with Homebrew: brew install ffmpeg",
+    "ffmpegMove": "Windows wouldn't let MellowDLP move ffmpeg into place (an antivirus scan?). Try GET FFMPEG again in a minute.",
+    "ffmpegParts": "The ffmpeg build has no {names}",
+    "ffmpegWontRun": "The downloaded ffmpeg won't run (exit code {code})",
+    "ffmpegNoBuild": "No ffmpeg build for this system was found.",
+    "ffmpegBadSum": "The ffmpeg download doesn't match its published checksum.",
+    "ffmpegRunning": "ffmpeg is already being installed.",
+    "ffmpegFailed": "ffmpeg install failed: {reason}",
+    "moveGone": "That folder no longer exists.",
+    "moveNoTarget": "The destination folder doesn't exist.",
+    "moveInside": "A folder can't be moved inside itself.",
+    "moveTaken": "There is already a \"{name}\" there.",
+    "moveCopy": "Couldn't copy it to the other drive ({reason}). Nothing was moved.",
+    "moveFailed": "Couldn't move it ({reason}). Is a file in it open in another program?",
+    "folderMoving": "This folder is being moved. Queue it again once the move is done.",
+    "folderBusy": "A download into this folder is queued or running. Move it once that is done.",
+    "retagBusy": "A download into this folder is queued or running. Re-tag it once that is done.",
+    "lyricsQuiet": "LRCLIB didn't answer; it is asked again later",
+    "lyricsHttp": "LRCLIB answered {code}",
+    "lyricsUnsaved": "The lyrics couldn't be saved: {reason}",
+    "playlistEmpty": "There is nothing to play in this folder yet",
+    "playlistUnwritten": "The playlist couldn't be written: {reason}",
+    "retagUnread": "The linked playlist couldn't be read: nothing was changed. Check the connection (and cookies for a private playlist), then try again.",
+    "cannotRead": "Cannot read {path}: {reason}",
+    "ytdlpNoSum": "The yt-dlp release lists no checksum for its zipapp",
+    "ytdlpBadSum": "The downloaded yt-dlp doesn't match its published checksum",
+    "ytdlpNotApp": "The downloaded file isn't a yt-dlp zipapp",
+    "ytdlpReady": "yt-dlp {version} downloaded. Restart MellowDLP to start using it.",
+    "ytdlpLatest": "yt-dlp is already up to date ({version}).",
+    "ytdlpRunning": "yt-dlp is already being updated.",
+    "crashed": "Unexpected error ({kind}): {reason}",
+    "badPath": "Not a usable path",
+    "invalidPath": "Invalid path",
+    "fileGone": "File not found",
+    "onlyTxt": "Only .txt files are supported",
+    "noLog": "No log file yet",
+    "stopped": "Analysis stopped",
+    "noUrl": "No URL",
+    "nothingToSearch": "Nothing to search for",
+    "jobGone": "Job not found",
+    "jobForgotten": "That job is no longer in the queue history",
+    "jobFinished": "That download has already finished",
+    "jobStarted": "Job not queued (already running or unknown)",
+    "openOnly": "Only media files, pictures and subtitles can be opened from MellowDLP",
+    "playOnly": "Only media files can be played",
+    "playGone": "None of these files exist any more",
+    "playerFailed": "Couldn't start {player}: {reason}",
+    "notMedia": "Not a streamable media file",
+    "noneLinked": "No matching playlists linked to this folder",
+    "noFolders": "No linked folders to sync",
+    "noPlaylist": "No playlist linked",
+    "noBudget": "No budget set for this folder",
+    "noLink": "No playlist link",
+    "noKey": "No such key"
   },
   "tactical": {
     "feed": {

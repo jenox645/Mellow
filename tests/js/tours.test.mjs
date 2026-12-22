@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-import { THEME_STEPS, TOURS, placeCard, tourIdFor, tourSteps } from '../../gui/lib/tours.js';
+import { dictionaries } from './words.mjs';
+import { setLanguage } from '../../gui/lib/i18n.js';
+import { TOURS as STEPS, placeCard, tourIdFor, tourSteps } from '../../gui/lib/tours.js';
+
+// The steps with their words, as the card shows them
+const TOURS = Object.fromEntries(Object.keys(STEPS).map(id => [id, tourSteps(id, 'classic')]));
+const THEME_STEPS = dictionaries.en.guide.themes;
 
 const GUI = new URL('../../gui/', import.meta.url);
 const source = ['pages', 'components']
@@ -93,7 +99,7 @@ test('the card always stays inside the window', () => {
 });
 
 test("a theme's own words replace a step's, only for steps that exist", () => {
-  const FIELDS = new Set(['title', 'text', 'tip', 'missing', 'example']);
+  const FIELDS = new Set(['title', 'text', 'tip', 'missing', 'rows', 'pairs']);
   for (const [theme, tours] of Object.entries(THEME_STEPS)) {
     for (const [id, own] of Object.entries(tours)) {
       assert.ok(TOURS[id], theme + ': no tour ' + id);
@@ -108,7 +114,7 @@ test("a theme's own words replace a step's, only for steps that exist", () => {
       assert.equal(tourSteps(id, theme), steps, 'the same array each time (the GUIDE re-runs a changed step)');
     }
   }
-  assert.equal(tourSteps('vault', 'classic'), TOURS.vault);
+  assert.deepEqual(tourSteps('vault', 'studio'), TOURS.vault);
   assert.equal(tourSteps('vault', 'tactical')[0].title, 'The index');
   assert.equal(tourSteps('vault', 'tactical')[0].target, 'vault-folders');
 });
@@ -125,4 +131,25 @@ test("a theme's own page views mark every part their tours point at", () => {
       }
     }
   }
+});
+
+test('the words belong to a step, and each language has its own (#129)', () => {
+  for (const [id, words] of Object.entries(dictionaries.en.guide.steps)) {
+    assert.deepEqual(Object.keys(words).sort(), STEPS[id].map(s => s.target || s.id).sort(), id);
+  }
+  setLanguage('fr');
+  try {
+    for (const theme of ['classic', 'tactical']) {
+      for (const [id, english] of Object.entries(TOURS)) {
+        const steps = tourSteps(id, theme);
+        assert.deepEqual(steps.map(s => s.target), english.map(s => s.target));
+        steps.forEach((s, i) => assert.notEqual(s.text, english[i].text, id + ': ' + s.title));
+        assert.equal(tourSteps(id, theme), steps);
+      }
+    }
+    assert.equal(tourSteps('vault', 'tactical')[0].title, 'L’index');
+    assert.deepEqual(tourSteps('feed', 'classic').at(-1).example.rows[0],
+      { text: '3 / 12 — Track three', sub: '4,2 Mo/s · reste 0:12', badge: '62 %', tone: 'cyan' });
+  } finally { setLanguage('en'); }
+  assert.equal(tourSteps('feed', 'classic')[0].title, 'Paste a link');
 });

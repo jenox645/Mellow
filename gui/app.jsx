@@ -7,10 +7,11 @@
 'use strict';
 
 import { API } from './lib/api.js';
-import { applyTheme } from './lib/util.js';
+import { applyTheme, fmtPct, jobName, jobTypeName } from './lib/util.js';
 import { everyWhileVisible, useLanguage } from './lib/hooks.js';
 // Registers the languages and applies the one last used, before the first render
 import { applyLanguage } from './i18n/index.js';
+import { t, tp } from './lib/i18n.js';
 import {
   CLIPBOARD_URL_RE,
   NOTIF_ACTION_TIMEOUT_MS,
@@ -29,6 +30,7 @@ import {
   VICTORY_FADE_MS,
 } from './lib/constants.js';
 import { playCompletionChime } from './lib/sound.js';
+import { inOurWords } from './lib/server-text.js';
 import { downloadsReducer, initialDownloads } from './lib/downloads.js';
 import { MASCOT_VICTORY_SAFE } from './lib/mascots.js';
 import { Modal, Notif, AppUpdateOverlay, WhatsNewModal } from './components/common.jsx';
@@ -43,25 +45,22 @@ import { AddVaultModal } from './components/vault-modals.jsx';
 import { Tour } from './components/tour.jsx';
 import { tourIdFor, tourSteps } from './lib/tours.js';
 
+// [the key, or its name's key in gui/i18n; what it does], under app.shortcuts
 const KEYBOARD_SHORTCUTS = [
-  ['1 – 6', 'Jump to Feed / Queue / Vault / Analytics / Signal / Config'],
-  ['G', 'Guide: what each part of this page does'],
-  ['?', 'Toggle this help'],
-  ['Esc', 'Close dialogs'],
-  ['Enter (Feed)', 'Paste → Analyze → Download'],
-  ['Ctrl+V / drop a link', 'Anywhere outside a text field: analyze it on the Feed'],
+  ['1 – 6', 'pages'], ['G', 'guide'], ['?', 'help'], ['escKey', 'esc'], ['enterKey', 'enter'], ['pasteKey', 'paste'],
 ];
+const shortcutKey = key => (key.endsWith('Key') ? t('app.shortcuts.' + key) : key);
 
 function ShortcutHelpOverlay({ onClose }) {
   return (
-    <Modal title="KEYBOARD SHORTCUTS" onClose={onClose} footer={
-      <button className="btn btn-secondary btn-sm" onClick={onClose}>CLOSE</button>
+    <Modal title={t('app.shortcuts.title')} onClose={onClose} footer={
+      <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.close')}</button>
     }>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>
         {KEYBOARD_SHORTCUTS.map(([key, desc]) => (
           <div key={key} style={{ display: 'flex', gap: 14, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
-            <span style={{ color: 'var(--accent)', minWidth: 90 }}>{key}</span>
-            <span style={{ color: 'var(--t2)' }}>{desc}</span>
+            <span style={{ color: 'var(--accent)', minWidth: 90 }}>{shortcutKey(key)}</span>
+            <span style={{ color: 'var(--t2)' }}>{t('app.shortcuts.' + desc)}</span>
           </div>
         ))}
       </div>
@@ -72,8 +71,8 @@ function ShortcutHelpOverlay({ onClose }) {
 // OPEN FILE / FOLDER buttons for a "Download Complete" toast
 function fileActions(path) {
   return [
-    { label: 'OPEN FILE', primary: true, onClick: () => API.post('/api/vault/open-file', { path }).catch(() => {}) },
-    { label: 'FOLDER', onClick: () => API.post('/api/open-folder', { path }).catch(() => {}) },
+    { label: t('notify.openFile'), primary: true, onClick: () => API.post('/api/vault/open-file', { path }).catch(() => {}) },
+    { label: t('notify.folder'), onClick: () => API.post('/api/open-folder', { path }).catch(() => {}) },
   ];
 }
 
@@ -164,13 +163,13 @@ function App() {
 
   // GET FFMPEG: download, check and install it (progress: ffmpeg_install events)
   const installFfmpeg = React.useCallback(() => {
-    API.post('/api/ffmpeg/install', {}).catch(err => showNotif('FFmpeg Install Failed', err.message, 'error'));
+    API.post('/api/ffmpeg/install', {}).catch(err => showNotif(t('notify.ffmpegFailed'), err.message, 'error'));
   }, [showNotif]);
 
   // UPDATE YT-DLP (the toast, the status bar): its outcome comes as a ytdlp_updated event
   const updateYtdlp = React.useCallback(() => {
     setYtdlpOffer(null);
-    API.post('/api/update-ytdlp', {}).catch(err => showNotif('Update failed', err.message, 'error'));
+    API.post('/api/update-ytdlp', {}).catch(err => showNotif(t('notify.ytdlpFailed'), err.message, 'error'));
   }, [showNotif]);
 
   const openFolder = React.useCallback(path => {
@@ -179,14 +178,14 @@ function App() {
 
   // Buttons for the fixes the backend can name (errors.py actions)
   const errorActions = React.useCallback((action) => {
-    if (action === 'get_ffmpeg') return [{ label: 'GET FFMPEG', primary: true, onClick: installFfmpeg }];
+    if (action === 'get_ffmpeg') return [{ label: t('notify.getFfmpeg'), primary: true, onClick: installFfmpeg }];
     if (action === 'update_ytdlp') return [{
-      label: 'UPDATE YT-DLP', primary: true,
+      label: t('notify.updateYtdlp'), primary: true,
       onClick: updateYtdlp,
     }];
-    if (action === 'open_config') return [{ label: 'OPEN CONFIG', primary: true, onClick: () => setPage('config') }];
+    if (action === 'open_config') return [{ label: t('notify.openConfig'), primary: true, onClick: () => setPage('config') }];
     if (action === 'open_release') return [{
-      label: 'RELEASE PAGE', primary: true,
+      label: t('notify.releasePage'), primary: true,
       onClick: () => API.post('/api/open-release', {}).catch(() => {}),
     }];
     return null;
@@ -197,10 +196,9 @@ function App() {
   React.useEffect(() => {
     if (sysInfo.ffmpeg !== false || !sysInfo.ffmpeg_installable || ffmpegOffered.current) return;
     ffmpegOffered.current = true;
-    showNotif('FFmpeg Missing', 'Needed to save YouTube videos and convert audio. MellowDLP can download it for you '
-      + '(about 150–200 MB, checked against its published checksum).', 'warn', [
-      { label: 'GET FFMPEG', primary: true, onClick: installFfmpeg },
-      { label: 'LATER', onClick: () => {} },
+    showNotif(t('notify.ffmpegMissing'), t('notify.ffmpegOffer'), 'warn', [
+      { label: t('notify.getFfmpeg'), primary: true, onClick: installFfmpeg },
+      { label: t('notify.later'), onClick: () => {} },
     ]);
   }, [sysInfo, showNotif, installFfmpeg]);
 
@@ -209,12 +207,12 @@ function App() {
   const installAppUpdate = React.useCallback((force = false) => {
     API.post('/api/app-update/install', { force }).catch(err => {
       if (err.data && err.data.running) {
-        showNotif('Downloads Running', err.data.running + ' download(s) will stop for the update and be offered again after the restart.', 'warn', [
-          { label: 'UPDATE NOW', primary: true, onClick: () => installAppUpdate(true) },
-          { label: 'LATER', onClick: () => {} },
+        showNotif(t('notify.running'), t('notify.runningBody', { count: err.data.running }), 'warn', [
+          { label: t('notify.updateNow'), primary: true, onClick: () => installAppUpdate(true) },
+          { label: t('notify.later'), onClick: () => {} },
         ]);
       } else {
-        showNotif('Update Failed', err.message, 'error');
+        showNotif(t('notify.updateFailed'), err.message, 'error');
       }
     });
   }, [showNotif]);
@@ -236,8 +234,8 @@ function App() {
         toastedVersion.current = u.latest;
         // When this copy can't replace itself, say why (GET IT opens the release page)
         const why = !u.can_install && u.install_note ? ' ' + u.install_note : '';
-        showNotif('MellowDLP ' + u.latest + ' Available', 'You have ' + u.current + '.' + why, 'info', [
-          { label: u.can_install ? 'UPDATE & RESTART' : 'GET IT', primary: true, onClick: () => takeAppUpdate(u) },
+        showNotif(t('notify.appAvailable', { version: u.latest }), t('notify.appCurrent', { version: u.current }) + why, 'info', [
+          { label: t(u.can_install ? 'notify.updateRestart' : 'notify.getIt'), primary: true, onClick: () => takeAppUpdate(u) },
         ]);
       }
     }).catch(() => {});
@@ -350,8 +348,8 @@ function App() {
           API.get('/api/check-ytdlp-update').then(u => {
             if (u && u.update_available) {
               setYtdlpOffer(u);   // the status bar keeps the offer
-              showNotif('yt-dlp Update Available', `${u.installed} → ${u.latest}`, 'info', [{
-                label: 'UPDATE NOW', primary: true,
+              showNotif(t('notify.ytdlpAvailable'), `${u.installed} → ${u.latest}`, 'info', [{
+                label: t('notify.updateNow'), primary: true,
                 onClick: updateYtdlp,
               }]);
             }
@@ -386,8 +384,8 @@ function App() {
         lastClipboardRef.current = text;
         if (!CLIPBOARD_URL_RE.test(text)) return;
         try { if (sessionStorage.getItem('feed_url') === text) return; } catch {}
-        showNotif('URL Detected in Clipboard', text, 'info', [{
-          label: 'ANALYZE', primary: true,
+        showNotif(t('notify.clipboard'), text, 'info', [{
+          label: t('notify.analyze'), primary: true,
           onClick: () => {
             setClipboardSuggestion({ url: text, ts: Date.now() });
             setPage('feed');
@@ -423,9 +421,9 @@ function App() {
   // Live progress in the window title
   React.useEffect(() => {
     if (appState === 'downloading' && dlState && dlState.pct !== undefined) {
-      document.title = `▼ ${(dlState.pct || 0).toFixed(0)}% — MellowDLP`;
+      document.title = `▼ ${fmtPct(dlState.pct || 0, 0)} — MellowDLP`;
     } else if (appState === 'processing') {
-      document.title = '⚙ processing — MellowDLP';
+      document.title = t('app.titleProcessing');
     } else {
       document.title = 'MellowDLP';
     }
@@ -463,7 +461,7 @@ function App() {
       let data;
       try { data = JSON.parse(e.data); } catch { return; }
       if (data.status === 'ping') return;
-      batch.list.push(data);
+      batch.list.push(inOurWords(data));
       // A timer, not an animation frame: a minimised window draws no frames,
       // and a sync's end must still notify there
       if (batch.timer === null) batch.timer = setTimeout(flushEvents, EVENT_BATCH_MS);
@@ -671,7 +669,7 @@ function App() {
       {addVaultModal && (
         <AddVaultModal
           onClose={() => setAddVaultModal(false)}
-          onSaved={() => { setAddVaultModal(false); refreshVault(); showNotif('Added to VAULT', 'Playlist saved', 'success'); }}
+          onSaved={() => { setAddVaultModal(false); refreshVault(); showNotif(t('notify.addedVault'), t('notify.playlistSaved'), 'success'); }}
           showNotif={showNotif}
         />
       )}
@@ -679,41 +677,41 @@ function App() {
       {shortcutHelp && <ShortcutHelpOverlay onClose={() => setShortcutHelp(false)} />}
 
       {tourId && (
-        <Tour key={tourId} name={tourId === 'vault_folder' ? 'VAULT FOLDER' : tourId.toUpperCase()}
+        <Tour key={tourId} name={t('guide.names.' + tourId)}
           steps={tourSteps(tourId, theme)} onClose={closeGuide} />
       )}
 
       {restorableJobs && (
         <Modal
-          title="RESUME PENDING DOWNLOADS?"
+          title={t('app.resume.title')}
           onClose={() => setRestorableJobs(null)}
           footer={
             <>
               <button className="btn btn-secondary btn-sm" onClick={() => {
                 API.del('/api/queue/restorable').catch(() => {});
                 setRestorableJobs(null);
-              }}>DISCARD</button>
+              }}>{t('app.resume.discard')}</button>
               <button className="btn btn-primary btn-sm" onClick={() => {
                 API.post('/api/queue/restore', {})
-                  .then(d => showNotif('Queue Restored', (d.restored || 0) + ' job(s) re-queued', 'success'))
-                  .catch(e => showNotif('Error', e.message, 'error'));
+                  .then(d => showNotif(t('notify.restored'), t('notify.restoredBody', { count: d.restored || 0 }), 'success'))
+                  .catch(e => showNotif(t('common.error'), e.message, 'error'));
                 setRestorableJobs(null);
-              }}>RESUME ALL</button>
+              }}>{t('app.resume.resume')}</button>
             </>
           }
         >
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)' }}>
             <div style={{ marginBottom: 8, color: 'var(--t3)' }}>
-              {restorableJobs.length} download(s) hadn't finished when the app last closed:
+              {tp('app.resume.intro', { count: restorableJobs.length })}
             </div>
             {restorableJobs.slice(0, 8).map(j => (
               <div key={j.id} style={{ padding: '3px 0', borderBottom: '1px solid var(--border)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                <span style={{ color: 'var(--accent-2)', marginRight: 8 }}>{(j.type || 'feed').toUpperCase()}</span>
-                <span style={{ color: 'var(--accent)' }}>{j.label || j.url}</span>
+                <span style={{ color: 'var(--accent-2)', marginRight: 8 }}>{jobTypeName(j.type || 'feed')}</span>
+                <span style={{ color: 'var(--accent)' }}>{jobName(j.label) || j.url}</span>
               </div>
             ))}
             {restorableJobs.length > 8 && (
-              <div style={{ padding: '4px 0', color: 'var(--t4)' }}>+{restorableJobs.length - 8} more</div>
+              <div style={{ padding: '4px 0', color: 'var(--t4)' }}>{tp('app.resume.more', { count: restorableJobs.length - 8 })}</div>
             )}
           </div>
         </Modal>

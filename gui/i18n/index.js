@@ -14,13 +14,20 @@ export function systemLanguages() {
   try { return navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]; } catch { return []; }
 }
 
+// The page says which language it is in: hyphenation, a screen reader's voice, the browser's translator
+function apply(setting) {
+  const applied = setLanguage(resolveLanguage(setting || LANGUAGE_AUTO, systemLanguages()));
+  document.documentElement.lang = applied;
+  return applied;
+}
+
 // Applies config ui_language ("auto" or an id) and remembers it for the next start's first paint
 export function applyLanguage(setting) {
-  const applied = setLanguage(resolveLanguage(setting || LANGUAGE_AUTO, systemLanguages()));
+  const applied = apply(setting);
   try { localStorage.setItem(LANGUAGE_STORAGE_KEY, setting || LANGUAGE_AUTO); } catch { /* storage blocked: this session only */ }
   return applied;
 }
 
 let remembered = null;
 try { remembered = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* storage blocked */ }
-setLanguage(resolveLanguage(remembered || LANGUAGE_AUTO, systemLanguages()));
+apply(remembered);

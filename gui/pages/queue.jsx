@@ -3,7 +3,9 @@
 // register its own view of the Queue (gui/themes/slots.jsx, `pages: { queue: … }`).
 'use strict';
 
-import { fmtAmount, fmtBytes, fmtSpeed, fmtTotal, fmtEta, fmtDuration, timeAgo } from '../lib/util.js';
+import {
+  fmtAmount, fmtBytes, fmtSpeed, fmtTotal, fmtEta, fmtDuration, fmtNumber, fmtPct, jobName, jobTypeName, timeAgo,
+} from '../lib/util.js';
 import { Ico } from '../components/icons.jsx';
 import { FileActions, Mascot, SyncBanner } from '../components/common.jsx';
 import { PendingList } from '../components/pending-list.jsx';
@@ -65,10 +67,10 @@ export function ClassicQueueView({
             const live = activeJobs && activeJobs[job.id];
             return (
               <div key={job.id} className="q-item" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px', borderBottom: '1px solid var(--border)' }}>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--t4)', minWidth: 36 }}>{(job.type || 'feed').toUpperCase()}</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--t4)', minWidth: 36 }}>{jobTypeName(job.type || 'feed')}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {job.label || job.url}
+                    {jobName(job.label) || job.url}
                   </div>
                   {/* Live per-job progress — visible when downloads run concurrently */}
                   {job.status === 'active' && live && (
@@ -77,7 +79,7 @@ export function ClassicQueueView({
                         <div className="prog-bar-fill" style={{ width: (live.pct || 0) + '%' }} />
                       </div>
                       <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--accent)', flexShrink: 0 }}>
-                        {(live.pct || 0).toFixed(0)}% · {fmtSpeed(live.speed)}
+                        {tp('units.percent', { value: fmtNumber(live.pct || 0, 0) })} · {fmtSpeed(live.speed)}
                       </span>
                     </div>
                   )}
@@ -127,8 +129,8 @@ export function ClassicQueueView({
             <span className="ptitle">{t('queue.now.title')}</span>
             <span className="psub" style={{ color: 'var(--accent)' }}>
             {playlistTotalCount > 1
-              ? `${playlistCompletedCount + 1} / ${playlistTotalCount} — ${(dlState.pct || 0).toFixed(1)}%`
-              : t('queue.now.complete', { pct: (dlState.pct || 0).toFixed(1) })}
+              ? `${playlistCompletedCount + 1} / ${playlistTotalCount} — ${fmtPct(dlState.pct || 0, 1)}`
+              : t('queue.now.complete', { pct: fmtNumber(dlState.pct || 0, 1) })}
           </span>
           </div>
           <div className="q-item row-active">

@@ -9,6 +9,8 @@
 // --titlebar-* tokens, or replaces it (slot TitleBar, gui/lib/slots.js).
 'use strict';
 
+import { t } from '../lib/i18n.js';
+
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1 };
 
 function useMaximized() {
@@ -35,17 +37,17 @@ export function TitleBar({ progress, onWindowOp }) {
       </div>
       <div className="titlebar-name"><b>MELLOWDLP</b><i>メロウ</i></div>
       <div className="titlebar-fill" />
-      <button className="titlebar-btn" title="Minimize" onClick={() => onWindowOp('minimize')}>
+      <button className="titlebar-btn" title={t('chrome.window.minimize')} onClick={() => onWindowOp('minimize')}>
         <svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5.5h10" {...stroke} /></svg>
       </button>
-      <button className="titlebar-btn" title={maximized ? 'Restore' : 'Maximize'} onClick={() => onWindowOp('maximize')}>
+      <button className="titlebar-btn" title={t(maximized ? 'chrome.window.restore' : 'chrome.window.maximize')} onClick={() => onWindowOp('maximize')}>
         {maximized ? (
           <svg viewBox="0 0 10 10" width="10" height="10"><path d="M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z" {...stroke} /></svg>
         ) : (
           <svg viewBox="0 0 10 10" width="10" height="10"><path d="M.5.5h9v9h-9z" {...stroke} /></svg>
         )}
       </button>
-      <button className="titlebar-btn titlebar-close" title="Close" onClick={() => onWindowOp('close')}>
+      <button className="titlebar-btn titlebar-close" title={t('chrome.window.close')} onClick={() => onWindowOp('close')}>
         <svg viewBox="0 0 10 10" width="10" height="10"><path d="M.5.5l9 9M9.5.5l-9 9" {...stroke} /></svg>
       </button>
       <span className="titlebar-rule" />
