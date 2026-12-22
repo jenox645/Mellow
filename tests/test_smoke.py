@@ -39,7 +39,7 @@ def test_thumbnail_sidecar_function():
         "_save_thumbnail_sidecar function missing from downloader.py"
 
 
-def test_item_done_in_progress_hook():
+def test_item_done_in_progress_hook(tmp_path):
     """item_done event must be emitted by the progress hook on 'finished' status."""
     import threading
 
@@ -49,10 +49,12 @@ def test_item_done_in_progress_hook():
     tracker = {"samples": [], "t0": time.monotonic(), "item_t0": time.monotonic(),
                "item_sample_start": 0, "items": {}}
     hook = _make_progress_hook(events.append, None, tracker, threading.Event(), threading.Event())
+    done = tmp_path / "test.mp4"
+    done.write_bytes(b"x")
     # The hook saves a thumbnail sidecar next to the file; keep that off the network
     with patch("mellow.downloader._save_thumbnail_sidecar") as save_thumb:
-        hook({"status": "finished", "info_dict": {"title": "Test Video", "thumbnail": "http://x.jpg", "playlist_index": 1}, "filename": "test.mp4"})
-    save_thumb.assert_called_once_with("test.mp4", "http://x.jpg")
+        hook({"status": "finished", "info_dict": {"title": "Test Video", "thumbnail": "http://x.jpg", "playlist_index": 1}, "filename": str(done)})
+    assert save_thumb.call_args.args[:2] == (str(done), "http://x.jpg")
     statuses = [e.get("status") for e in events]
     assert "item_done" in statuses, f"Expected item_done event, got: {statuses}"
     item = next(e for e in events if e.get("status") == "item_done")

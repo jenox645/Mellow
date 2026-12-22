@@ -241,7 +241,7 @@ def test_search_lists_youtube_results_as_items():
 def test_saved_hook_reports_the_final_file(tmp_path):
     from mellow import downloader
     events = []
-    hook = downloader._make_saved_hook(events.append, 'lib1')
+    hook = downloader._make_saved_hook(events.append, 'lib1', downloader.OutputNames(lambda: False))
     f = tmp_path / 'Song.mp3'
     f.write_bytes(b'x' * 1234)
     hook(str(f))
@@ -495,7 +495,7 @@ def test_the_step_names_a_second_video_with_its_id(tmp_path):
     (tmp_path / "Intro.mp3").write_bytes(b"x")
     ydl = MagicMock()
     ydl.prepare_filename.return_value = str(tmp_path / "Intro.webm")
-    pp = downloader._UniqueNamePP(ydl)
+    pp = downloader._UniqueNamePP(ydl, downloader.OutputNames(lambda: False))
     _, info = pp.run({"id": "x" * 40})
     assert info["mellow_dup"] == " [" + "x" * downloader.DUP_ID_MAX_CHARS + "]"
     # Decided once per item: running again doesn't add a second id

@@ -286,6 +286,16 @@ class JobManager:
                 for j in self._jobs
             )
 
+    def same_sync(self, sync_path: str, urls: list[str], opts: dict) -> dict | None:
+        """The sync of this folder that is queued or running with these very playlists and
+        options, if there is one: another would only do the same again, at the same time."""
+        with self._cv:
+            return next((j for j in self._jobs
+                         if j.get("sync_path") == sync_path and j["status"] in ("queued", "active")
+                         and not j["cancel_event"].is_set()   # it is ending: this is a new wish
+                         and j.get("multi_urls") == urls
+                         and all(j["opts"].get(k) == v for k, v in opts.items())), None)
+
     def uses_folder(self, folder: str) -> bool:
         """True when a queued or running job downloads into `folder` (or a
         folder inside it): it can't be moved from under the job."""
@@ -364,7 +374,9 @@ class JobManager:
         """
         with self._cv:
             unfinished = [j for j in self._jobs if j["status"] == "active"] + self._pending
-            pending = [{k: j.get(k) for k in _PERSIST_KEYS} for j in unfinished]
+            # And those of the last run, until somebody resumes or discards them: a download (or
+            # auto-sync) that ran before the prompt was answered erased them
+            pending = [{k: j.get(k) for k in _PERSIST_KEYS} for j in self.restorable + unfinished]
             self._persist_seq += 1
             seq = self._persist_seq
         try:
@@ -413,15 +425,12 @@ class JobManager:
                 not_before=j.get("not_before"))  # a scheduled job keeps its time
             restored.append(job["id"])
         self.restorable = []
+        self._persist()   # they are in the queue's own list now, once
         return restored
 
     def discard_restorable(self) -> None:
         self.restorable = []
-        try:
-            if QUEUE_STATE_PATH.exists():
-                QUEUE_STATE_PATH.unlink()
-        except OSError:
-            pass
+        self._persist()   # what is queued now stays saved
 
     # ── Worker pool ────────────────────────────────────────────────────────────
 
@@ -658,6 +667,9 @@ class JobManager:
             def _stamp(cfg: dict) -> None:
                 cfg.setdefault("vault_sync_times", {})[sync_path] = t_done
             update_config(_stamp)
+            # One left unfinished by the last run and not resumed yet is done with this
+            self.restorable = [j for j in self.restorable
+                               if j.get("type") != "sync" or j.get("sync_path") != sync_path]
         if job.get("library_id"):
             analytics.update_library_last_synced(job["library_id"])
         counts = job.get("counts", {})

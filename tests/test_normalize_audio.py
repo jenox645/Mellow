@@ -41,7 +41,7 @@ def test_quiet_audio_comes_out_at_the_target_loudness(tmp_path, target, source):
     assert _lufs(src) < -30
     with yt_dlp.YoutubeDL({'quiet': True, 'ffmpeg_location': shutil.which('ffmpeg')}) as ydl:
         pp = downloader._ExtractAudioNormalized(ydl, preferredcodec=target, preferredquality=0)
-        _, info = pp.run({'filepath': str(src), 'ext': source})
+        _, info = pp.run({'filepath': str(src), 'ext': source, '__real_download': True})
     out = tmp_path / ('quiet.' + target)
     assert info['filepath'] == str(out) and out.exists()
     assert abs(_lufs(out) - (-14)) < 1.5

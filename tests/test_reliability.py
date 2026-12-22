@@ -218,8 +218,11 @@ def _run_playlist(tmp_dir, entries, finished_ids, errors=()):
     def _extract(*args, **kwargs):
         ydl_opts = ydl_cls.call_args[0][0]
         for vid in finished_ids:
+            done = Path(tmp_dir) / f'{vid}.mp3'
+            if not done.exists():
+                done.write_bytes(b'x')
             ydl_opts['progress_hooks'][0]({
-                'status': 'finished', 'filename': f'{vid}.mp3', 'info_dict': {'id': vid}})
+                'status': 'finished', 'filename': str(done), 'info_dict': {'id': vid}})
         for msg in errors:
             ydl_opts['logger'].error(msg)
         return info
@@ -583,6 +586,9 @@ def test_a_cancelled_single_download_leaves_no_part_files_a_playlist_keeps_them(
         cancel = threading.Event()
 
         def extract(*_a, **_k):
+            ydl.prepare_filename.return_value = str(final)
+            next(c.args[0] for c in ydl.add_post_processor.call_args_list
+                 if isinstance(c.args[0], downloader._UniqueNamePP)).run({'id': 'abc'})
             part.write_bytes(b'x')
             (folder / 'Song.mp4.ytdl').write_text('{}', encoding="utf-8")
             (folder / 'Song.mp4.part-Frag3').write_bytes(b'x')

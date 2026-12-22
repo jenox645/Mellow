@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import copy
-import glob
 import json
 import logging
 import os
@@ -49,6 +48,7 @@ from .constants import (
     WINDOWS_MAX_PATH,
 )
 from .ffmpeg_locate import find_ffmpeg
+from .output_names import OutputNames
 
 log = logging.getLogger(__name__)
 
@@ -249,14 +249,6 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
 
     def hook(d: dict) -> None:
         status = d.get("status")
-        if d.get("tmpfilename") and d.get("filename"):
-            # What a cancel leaves behind (_drop_parts; noted before a cancel
-            # raises here); a finished one was renamed
-            parts = speed_tracker.setdefault("parts", {})
-            if status == "downloading":
-                parts[d["tmpfilename"]] = d["filename"]
-            else:
-                parts.pop(d["tmpfilename"], None)
         # Pause support: block here while paused
         while pause_event.is_set():
             if cancel_event.is_set():
@@ -293,12 +285,16 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
         elif status == "finished":
             info_dict = d.get("info_dict") or {}
             filename = d.get("filename", "")
+            if filename and not os.path.exists(filename):
+                # yt-dlp says "finished" after a rename that failed, too (the folder deleted or its
+                # drive gone): counted, a sync that saved nothing ended "complete"
+                return
             thumb_url = info_dict.get("thumbnail")
             # Save sidecar immediately — filename and URL are live right now.
             # Skipped when yt-dlp writes the thumbnail itself (embedding): two
             # writers racing for the same .jpg can fail the ffmpeg conversion.
             if filename and save_sidecar:
-                _save_thumbnail_sidecar(filename, thumb_url)
+                _save_thumbnail_sidecar(filename, thumb_url, cancel_event.is_set)
             # Per-item timing/speed so playlist entries don't all inherit the
             # whole playlist's elapsed time and shared average speed.
             now = time.monotonic()
@@ -396,6 +392,8 @@ class _ClipLengthPP(yt_dlp.postprocessor.FFmpegPostProcessor):
     def run(self, info):
         start, end = _number(info.get("section_start")), _number(info.get("section_end"))
         path = info.get("filepath")
+        if not info.get("__real_download"):
+            return [], info   # a file that was there: not this run's to judge, or to remove
         if start is None or not end or not _number(info.get(FULL_DURATION_FIELD)) or not path:
             return [], info
         if not self.probe_available:
@@ -459,22 +457,11 @@ def _make_ffmpeg_progress(progress_cb: Callable, library_id: str | None, speed_t
     return report
 
 
-def _drop_parts(speed_tracker: dict) -> None:
-    """A cancelled single download leaves nothing behind: its .part, the
-    fragments and the .ytdl resume note yt-dlp keeps (PAUSE is the way to
-    stop and go on). A playlist or sync keeps them: its next run finishes the
-    item, and vault.clean_stale_parts sweeps old ones."""
-    for tmp, final in speed_tracker.get("parts", {}).items():
-        for path in [Path(tmp), Path(final + ".ytdl"), *Path(tmp).parent.glob(glob.escape(Path(tmp).name) + "-Frag*")]:
-            try:
-                path.unlink()
-            except FileNotFoundError:
-                pass
-            except OSError as exc:
-                log.warning(f"cancelled: couldn't remove {path.name}: {exc}")
+def _in_history(path: Path) -> bool:
+    return bool(analytics.sources_of(str(path)))
 
 
-def _make_saved_hook(progress_cb: Callable, library_id: str | None) -> Callable:
+def _make_saved_hook(progress_cb: Callable, library_id: str | None, names: OutputNames) -> Callable:
     """yt-dlp post_hook: each item's final file, once every postprocessor ran.
 
     item_done fires when the download itself finishes, before conversion
@@ -482,6 +469,7 @@ def _make_saved_hook(progress_cb: Callable, library_id: str | None) -> Callable:
     file that stays.
     """
     def hook(filepath: str) -> None:
+        names.saved()
         try:
             size = Path(filepath).stat().st_size
         except OSError:
@@ -822,21 +810,46 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
     doesn't know counts as another video's: a second file is better than an
     overwritten one. The same video downloaded again keeps its name, and yt-dlp
     finds it already there.
+
+    It also holds the name while the file is written (output_names): a download
+    running at the same time wrote into the same file.
     """
 
-    def __init__(self, downloader=None, own_since: float | None = None):
+    def __init__(self, downloader, names: OutputNames, *, cancelled: Callable[[], bool] = lambda: False,
+                 own_since: float | None = None, renames: bool = True, clip: str = ""):
         super().__init__(downloader)
+        self._names = names
+        self._cancelled = cancelled
         # A resumed job: files it made before the app stopped are its own (own_files_since)
         self._own_since = own_since
+        self._renames = renames   # the template has DUP_FIELD
+        self._clip = clip         # a clip under a typed name: its times, for when the name is taken
+
+    def _take(self, info: dict, shared: bool = False) -> bool:
+        free = self._names.take(Path(self._downloader.prepare_filename(info)), str(info.get("id") or ""),
+                                shared=shared, own=partial(_own_leftover, own_since=self._own_since))
+        if self._cancelled():
+            raise yt_dlp.utils.DownloadCancelled()
+        return free
+
+    def _taken(self, info: dict) -> bool:
+        path = Path(self._downloader.prepare_filename(info))
+        if self._clip:
+            # Two clips of one video typed the same name: the history can't tell them apart
+            return any(path.with_name(_stem(path) + ext).is_file() for ext in MEDIA_EXTS)
+        return bool(info.get("id")) and _name_taken_by_another(path, info, self._own_since)
 
     def run(self, info):
-        if info.get(DUP_FIELD) is None:
-            info[DUP_FIELD] = ""
-            vid = str(info.get("id") or "")
-            if vid and _name_taken_by_another(Path(self._downloader.prepare_filename(info)), info,
-                                              self._own_since):
-                info[DUP_FIELD] = f" [{vid[:DUP_ID_MAX_CHARS]}]"
-                self.to_screen(f"another video already has this name: saving as ...{info[DUP_FIELD]}")
+        if not self._renames or info.get(DUP_FIELD) is not None:
+            self._take(info, shared=True)
+            return [], info
+        info[DUP_FIELD] = ""
+        if self._take(info) and not self._taken(info):
+            return [], info
+        vid = str(info.get("id") or "")
+        info[DUP_FIELD] = f" {self._clip}" if self._clip else f" [{vid[:DUP_ID_MAX_CHARS]}]" if vid else ""
+        self._take(info, shared=True)
+        self.to_screen(f"another video already has this name: saving as ...{info[DUP_FIELD]}")
         return [], info
 
 
@@ -856,7 +869,7 @@ def _name_taken_by_another(path: Path, info: dict, own_since: float | None = Non
     audio conversion hadn't finished): yt-dlp carries on from it. Taken for
     another video's, the item was downloaded again under " [<id>]", the leftover
     staying next to it."""
-    stem = path.name[:-len(path.suffix)] if path.suffix else path.name
+    stem = _stem(path)
     vid = str(info.get("id") or "")
     urls = {u for u in (info.get("webpage_url"), info.get("original_url")) if u}
     for ext in MEDIA_EXTS:
@@ -866,10 +879,23 @@ def _name_taken_by_another(path: Path, info: dict, own_since: float | None = Non
         sources = analytics.sources_of(str(existing))
         if any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources):
             continue
-        if not sources and own_since is not None and _made_at(existing) >= own_since - OWN_FILE_SLACK_SECS:
+        if not sources and _own_leftover(existing, own_since):
             continue
         return True
     return False
+
+
+def _stem(path: Path) -> str:
+    return path.name[:-len(path.suffix)] if path.suffix else path.name
+
+
+def _own_leftover(path: Path, own_since: float | None) -> bool:
+    """Whether a file the history doesn't know was left by this resumed job's first run."""
+    try:
+        return (own_since is not None and _made_at(path) >= own_since - OWN_FILE_SLACK_SECS
+                and not analytics.sources_of(str(path)))
+    except OSError:
+        return False
 
 
 def _made_at(path: Path) -> float:
@@ -888,15 +914,33 @@ class _ExtractAudioWhole(yt_dlp.postprocessor.FFmpegExtractAudioPP):
     "Song.mp3" that looked finished. ffmpeg writes "Song.temp.mp3" here (the
     extension picks the format), renamed once it ends; a failed or stopped
     conversion removes it, and the next run overwrites one a power cut left.
+
+    And it only deletes a source this download made. The audio of a video whose
+    "Song.mp4" is there already is taken from that file, and yt-dlp deleted it
+    afterwards as its own temporary one: the MP3 replaced the video.
     """
 
+    own_since: float | None = None   # own_files_since
+
+    def _found_there(self, info: dict) -> bool:
+        return not info.get("__real_download") and not _own_leftover(Path(info["filepath"]), self.own_since)
+
+    def run(self, info):
+        if not self._found_there(info):
+            return super().run(info)
+        if Path(info["filepath"]).suffix.lower() == "." + str(self._downloader.params.get("final_ext")):
+            return [], info   # the audio asked for, from an earlier download: converted already
+        super().run(info)
+        return [], info
+
     @classmethod
-    def replacing(cls, ydl: yt_dlp.YoutubeDL) -> bool:
+    def replacing(cls, ydl: yt_dlp.YoutubeDL, own_since: float | None = None) -> bool:
         """Swap the FFmpegExtractAudio that `postprocessors` set up for this one."""
         pps = ydl._pps["post_process"]
         for i, pp in enumerate(pps):
             if type(pp) is yt_dlp.postprocessor.FFmpegExtractAudioPP:
                 pps[i] = cls(ydl, preferredcodec=pp.mapping, preferredquality=pp._preferredquality)
+                pps[i].own_since = own_since
                 return True
         return False
 
@@ -949,8 +993,9 @@ class _ExtractAudioNormalized(_ExtractAudioWhole):
 
     def run(self, info: dict) -> tuple[list, dict]:
         self._normalized = False
+        found_there = self._found_there(info)
         files, info = super().run(info)
-        if not self._normalized:
+        if not self._normalized and not found_there:
             # Already in the target format: yt-dlp left it as it was
             path = info["filepath"]
             codec, args = self._encoder_args(info.get("ext") or Path(path).suffix.lstrip("."))
@@ -964,7 +1009,8 @@ class _ExtractAudioNormalized(_ExtractAudioWhole):
         return files, info
 
 
-def _save_thumbnail_sidecar(filepath: str, thumb_url: str | None) -> None:
+def _save_thumbnail_sidecar(filepath: str, thumb_url: str | None,
+                            cancelled: Callable[[], bool] = lambda: False) -> None:
     if not thumb_url or not filepath:
         return
     p = Path(filepath)
@@ -982,7 +1028,8 @@ def _save_thumbnail_sidecar(filepath: str, thumb_url: str | None) -> None:
             from urllib.request import urlopen as _uo
             with _uo(thumb_url, timeout=THUMB_FETCH_TIMEOUT_SECS) as resp:
                 data = resp.read()
-            sidecar.write_bytes(data)
+            if not cancelled():   # it would stay behind alone
+                sidecar.write_bytes(data)
         except Exception as e:
             log.warning(f"failed to save sidecar for {p.name}: {e}")
 
@@ -1134,6 +1181,21 @@ def _clip_range(start_time: str, end_time: str) -> tuple[float, float]:
     return start, end
 
 
+def _clip_mark(opts: dict) -> str:
+    """What a clip's file name ends with: its times, "[1.05-1.30]" ("" for no clip)."""
+    start_time, end_time = _opt_str(opts, "start_time"), _opt_str(opts, "end_time")
+    if opts.get("chapters") or not (start_time or end_time):
+        return ""
+
+    def text(secs: float) -> str:
+        if secs == float("inf"):
+            return "end"
+        fraction = f"{secs % 1:.3f}"[2:].rstrip("0")   # 1:05.5 -> 1.05,5: a name can't hold ":"
+        return _clock(secs).replace(":", ".") + ("," + fraction if fraction else "")
+    start, end = _clip_range(start_time, end_time)
+    return f"[{text(start)}-{text(end)}]"
+
+
 def _chosen_chapters(value: Any) -> list[dict]:
     """The chapters a download asked for, checked: [{"index", "title", "start", "end"}]."""
     if not isinstance(value, list):
@@ -1263,7 +1325,10 @@ def _output_template(opts: dict, chapters: list[dict], name: str | None = None) 
         template = "/".join([*_template_parts(template)[:-1], name.replace("%", "%%") + ".%(ext)s"])
     if not chapters:
         if template.endswith(".%(ext)s"):
-            return template[:-len(".%(ext)s")] + f"%({DUP_FIELD}|)s.%(ext)s"
+            # A clip isn't the video: under the video's name, the next clip (or the whole video)
+            # found that file "already downloaded". A name typed for it is kept (_UniqueNamePP)
+            clip = "" if name or not _clip_mark(opts) else " " + _clip_mark(opts)
+            return template[:-len(".%(ext)s")] + f"{clip}%({DUP_FIELD}|)s.%(ext)s"
         return template
     # One file per chapter: "<name> - 03 Chapter title.ext" (the same name for
     # every section would have each overwrite the last)
@@ -1602,7 +1667,7 @@ def _saved_file(info: dict | None) -> dict:
     "no file path recorded", not fail a finished download.
     """
     result: dict = {"title": None, "uploader": None, "duration": None,
-                    "thumbnail": None, "path": None, "size": 0}
+                    "thumbnail": None, "path": None, "size": 0, "made": False}
     if not info:
         return result
     try:
@@ -1613,8 +1678,9 @@ def _saved_file(info: dict | None) -> dict:
         if requested and isinstance(requested[0], dict):
             # The saved file's own length: shorter than the video when sponsor
             # segments were cut out of it
-            result["duration"] = requested[0].get("duration") or result["duration"]
+            result["duration"] = _part_length(requested[0], result["duration"])
             fp = requested[0].get("filepath") or requested[0].get("_filename")
+            result["made"] = bool(requested[0].get("__real_download"))
             if fp:
                 result["path"] = fp
                 try:
@@ -1624,6 +1690,14 @@ def _saved_file(info: dict | None) -> dict:
     except Exception as shape_exc:
         log.warning(f"info_dict shape unexpected: {shape_exc}")
     return result
+
+
+def _part_length(part: dict, whole: float | None) -> float | None:
+    """Seconds of one saved file: a clip's or chapter's own, not the video's."""
+    start, end = _number(part.get("section_start")), _number(part.get("section_end"))
+    if end is not None and end != float("inf"):
+        return end - (start or 0)
+    return part.get("duration") or whole
 
 
 def _playlist_records(info: dict, base: dict, item_stats: dict, wanted_ext: str,
@@ -1661,7 +1735,7 @@ def _entry_record(entry: dict, base: dict, item_stats: dict, wanted_ext: str,
         "video_id": entry.get("id"),
         "title": entry.get("title"),
         "uploader": entry.get("uploader") or entry.get("channel"),
-        "duration_seconds": req[0].get("duration") or entry.get("duration"),
+        "duration_seconds": _part_length(req[0], entry.get("duration")),
         "file_size_bytes": size,
         "container": _file_ext(fp, wanted_ext),
         "file_path": fp,
@@ -1690,6 +1764,7 @@ class _ItemHistoryPP(yt_dlp.postprocessor.PostProcessor):
 
 def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bool,
              speed_tracker: dict, logger: _GeoBlockLogger | None,
+             unique_name: Callable[..., _UniqueNamePP],
              tag_music: bool = False, record_item: Callable[[dict], None] | None = None,
              current_item: dict | None = None,
              own_since: float | None = None,
@@ -1707,10 +1782,10 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
         if record_item:
             ydl.add_post_processor(_ItemHistoryPP(ydl, record_item), when="after_video")
         if normalize_audio:
-            if not _ExtractAudioNormalized.replacing(ydl):
+            if not _ExtractAudioNormalized.replacing(ydl, own_since):
                 log.warning("normalize_audio: no audio extraction step to attach to")
         else:
-            _ExtractAudioWhole.replacing(ydl)
+            _ExtractAudioWhole.replacing(ydl, own_since)
         # The merge embeds the subtitles and adds the metadata too (_MergerPP):
         # one pass over the file, not three
         _EmbedSubtitlePP.replacing(ydl)
@@ -1718,8 +1793,8 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
         if tag_music:
             # Album, track and artist for FFmpegMetadata, decided per item
             ydl.add_post_processor(music_tags.MusicTagsPP(ydl), when="pre_process")
-        if DUP_FIELD in str(ydl.params.get("outtmpl")):
-            ydl.add_post_processor(_UniqueNamePP(ydl, own_since), when="video")
+        ydl.add_post_processor(unique_name(ydl, renames=DUP_FIELD in str(ydl.params.get("outtmpl")),
+                                           own_since=own_since), when="video")
         if ydl.params.get("download_ranges"):
             ydl.add_post_processor(_FullDurationPP(ydl), when="pre_process")
             ydl.add_post_processor(_ClipLengthPP(ydl), when="post_process")
@@ -1782,7 +1857,7 @@ def _single_records(info: dict | None, base: dict, saved: dict, wanted_ext: str,
             "title": f"{saved['title']} — {section}" if section else saved["title"],
             "video_id": (info or {}).get("id"),
             "uploader": saved["uploader"],
-            "duration_seconds": part.get("duration") or saved["duration"],
+            "duration_seconds": _part_length(part, (info or {}).get("duration") or saved["duration"]),
             "file_size_bytes": Path(fp).stat().st_size,
             "container": _file_ext(fp, wanted_ext), "file_path": fp,
             "thumbnail_url": saved["thumbnail"], "status": "success",
@@ -1843,7 +1918,8 @@ def _download_video(
     ydl_opts["progress_hooks"] = [_make_progress_hook(
         progress_cb, library_id, speed_tracker, cancel_event, pause_event,
         save_sidecar=not embed_thumb, rate_limit=ydl_opts.get("ratelimit"))]
-    ydl_opts["post_hooks"] = [_make_saved_hook(progress_cb, library_id)]
+    names = OutputNames(cancel_event.is_set)
+    ydl_opts["post_hooks"] = [_make_saved_hook(progress_cb, library_id, names)]
     logger: _GeoBlockLogger | None = None
     if ydl_opts.get("ignoreerrors"):
         # With ignoreerrors yt-dlp only logs failures; the logger turns them
@@ -1870,6 +1946,7 @@ def _download_video(
         if row.pop("_found_there", False) and analytics.is_recorded(row["file_path"]):
             return   # an earlier download's file, already in the history
         _record(row)
+        names.release()   # another job may want this very video: it needn't wait for the whole list
 
     saved = _saved_file(None)
     current_item: dict = {}
@@ -1879,6 +1956,8 @@ def _download_video(
                 progress_cb, library_id, speed_tracker, current_item), pause_event):
             run = partial(_run_ydl, url, ydl_opts, normalize_audio=normalize_audio,
                           embed_thumb=embed_thumb, speed_tracker=speed_tracker, logger=logger,
+                          unique_name=partial(_UniqueNamePP, names=names, cancelled=cancel_event.is_set,
+                                              clip=_clip_mark(opts) if _opt_str(opts, "file_name") else ""),
                           tag_music=tag_music, record_item=_record_item, current_item=current_item,
                           own_since=own_files_since(opts))
             # ANALYZE already extracted this video: no second extraction (#179).
@@ -1902,7 +1981,7 @@ def _download_video(
             # The drive filled at the last item to download: no next item raised it
             raise _RunStopped(speed_tracker["stop"])
         saved = _saved_file(info)
-        if "download_ranges" in ydl_opts and saved["path"] and Path(saved["path"]).is_file() \
+        if "download_ranges" in ydl_opts and saved["made"] and saved["path"] and Path(saved["path"]).is_file() \
                 and saved["size"] < EMPTY_CLIP_MAX_BYTES:
             # Only a container header: the clip starts after the video ends (a
             # site that doesn't give the length, so _within_video couldn't tell)
@@ -1910,8 +1989,7 @@ def _download_video(
             raise yt_dlp.utils.DownloadError(
                 "The clip came out empty: does it start after the end of the video?")
         if cancel_event.is_set():
-            if not _is_playlist_like(opts, url):
-                _drop_parts(speed_tracker)
+            names.drop_unfinished(_is_playlist_like(opts, url), _in_history)
             progress_cb({"status": "cancelled"})
             _record({**base, "title": saved["title"], "uploader": saved["uploader"],
                      "duration_seconds": saved["duration"], "status": "cancelled",
@@ -1944,8 +2022,7 @@ def _download_video(
                  "elapsed_seconds": int(time.monotonic() - t_start)})
         return "error"
     except yt_dlp.utils.DownloadCancelled:
-        if not _is_playlist_like(opts, url):
-            _drop_parts(speed_tracker)
+        names.drop_unfinished(_is_playlist_like(opts, url), _in_history)
         progress_cb({"status": "cancelled"})
         _record({**base, "title": saved["title"], "status": "cancelled",
                  "elapsed_seconds": int(time.monotonic() - t_start)})
@@ -1964,6 +2041,7 @@ def _download_video(
                  "elapsed_seconds": int(time.monotonic() - t_start)})
         return "error"
     finally:
+        names.release()   # after the history rows: who waited for the file sees whose it is
         if owns_pause:
             # Never leak pause state into the next download
             pause_event.clear()
