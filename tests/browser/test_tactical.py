@@ -152,7 +152,7 @@ def _tour_steps(tour, theme):
         pytest.skip("node isn't installed")
     root = Path(__file__).resolve().parents[2]
     out = subprocess.run([node, "--input-type=module", "-e",
-                          "import { tourSteps } from './gui/lib/tours.js';"
+                          "import './tests/js/words.mjs'; import { tourSteps } from './gui/lib/tours.js';"
                           f"console.log(JSON.stringify(tourSteps({json.dumps(tour)}, 'tactical')))"],
                          cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return json.loads(out)

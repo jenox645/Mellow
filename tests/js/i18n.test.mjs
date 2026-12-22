@@ -105,7 +105,7 @@ const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components
   'gui/pages/vault.jsx', 'gui/components/vault-modals.jsx', 'gui/pages/analytics.jsx',
   'gui/pages/config.jsx', 'gui/components/desktop-app.jsx', 'gui/components/api-access.jsx',
   'gui/app.jsx', 'gui/components/common.jsx',
-  ...['chrome', 'loading', 'victory', 'titlebar'].map(name => `gui/components/${name}.jsx`),
+  ...['tour', 'chrome', 'loading', 'victory', 'titlebar'].map(name => `gui/components/${name}.jsx`),
   ...['feed', 'queue', 'vault', 'analytics', 'signal', 'config', 'chrome', 'victory', 'splash'].map(name => `gui/themes/tactical/${name}.jsx`)];
 // What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
 const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
@@ -159,21 +159,42 @@ test('the French is written with ’, never the typewriter\'s \'', () => {
 const textsUnder = node => (typeof node === 'string' ? [node] : Object.values(node).flatMap(textsUnder));
 test("directions to a part of Config use Config's own names", () => {
   for (const [id, dictionary] of Object.entries(dictionaries)) {
-    const names = new Set(textsUnder(dictionary.config).map(text => text.toLowerCase()));
+    // The longest first: "Network" alone would do for "Network Settings"
+    const names = textsUnder(dictionary.config).map(text => text.toLowerCase()).sort((x, y) => y.length - x.length);
     let seen = 0;
     for (const key of keysOf(dictionary)) {
-      for (const text of textsUnder(valueAt(dictionary, key))) {
-        for (const [, path] of text.matchAll(/config → ([^).:;!?—"»]+)/gi)) {
-          for (const step of path.split(' → ').map(s => s.trim().toLowerCase())) {
-            // The name may be followed by the rest of the sentence ("CONFIG → BEHAVIOR for the schedules to run")
-            const words = step.split(' ');
-            assert.ok(words.some((_, i) => names.has(words.slice(0, i + 1).join(' '))), `${id} ${key}: "${step}" isn't in Config`);
-            seen++;
+      for (const text of textsUnder(valueAt(dictionary, key)).map(x => x.toLowerCase())) {
+        for (const { index } of text.matchAll(/config → /g)) {
+          // Each step is a name, then another arrow or the rest of the sentence
+          for (let rest = text.slice(index + 'config'.length); rest.startsWith(' → '); seen++) {
+            rest = rest.slice(3);
+            const name = names.find(n => rest.startsWith(n) && !/^[\p{L}\d]/u.test(rest.slice(n.length)));
+            assert.ok(name, `${id} ${key}: "${rest.slice(0, 50)}" isn't in Config`);
+            rest = rest.slice(name.length);
           }
         }
       }
     }
     assert.ok(seen >= 8, id + ': ' + seen);
+  }
+});
+
+// The GUIDE names buttons and tabs in capitals ("TOUT SYNCHRO met en file…"): each must be on some page
+// in that language, or the reader looks for a button that isn't there
+const NOT_BUTTONS = new Set(['CLIP', 'MIX', 'MP4', 'MP3', 'MKV', 'M4A', 'M4A/AAC/OPUS', 'FLAC/WAV', 'FLAC', 'WEBM', 'MELLOWDLP', 'YOUTUBE', 'CSV', 'SQL',
+  'SELECT', 'HTTP', 'JSON', 'API', 'VLC', 'LRCLIB', 'EXPORT CSV', 'PC', 'VID', 'AUD', 'GUIDE', 'VAULT', 'M4A/AAC']);
+test("the GUIDE's names in capitals are on the pages", () => {
+  for (const [id, dictionary] of Object.entries(dictionaries)) {
+    const { guide, ...pages } = dictionary;
+    const shown = textsUnder(pages).join('\n').toUpperCase() + '\n' + textsUnder(guide.names).join('\n');
+    const missing = [];
+    for (const key of keysOf(guide.steps).concat()) {
+      if (/\.(rows|pairs|name)\b/.test(key)) continue;
+      for (const [name] of valueAt(guide.steps, key).matchAll(/(?<![\p{L}\d_.])\p{Lu}[\p{Lu}’'-]+(?:[ ][\p{Lu}][\p{Lu}’'-]*)*(?![\p{L}\d_])/gu)) {
+        if (!NOT_BUTTONS.has(name) && !shown.includes(name)) missing.push(id + ' ' + key + ': ' + name);
+      }
+    }
+    assert.deepEqual(missing, []);
   }
 });
 

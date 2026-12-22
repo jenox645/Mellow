@@ -3,6 +3,7 @@
 // dims the rest of the window, and a card beside it says what it does.
 'use strict';
 
+import { t, tp } from '../lib/i18n.js';
 import { placeCard } from '../lib/tours.js';
 import {
   TOUR_CARD_SIZE, TOUR_FOLLOW_MS, TOUR_MIN_VISIBLE_PX, TOUR_PAD_PX, TOUR_REVEAL_WAIT_MS, TOUR_SCROLL_WAIT_MS,
@@ -63,7 +64,7 @@ function TourExample({ example }) {
   if (example.kind === 'pairs') {
     return (
       <div className="tour-ex">
-        <div className="tour-ex-head">EXAMPLE</div>
+        <div className="tour-ex-head">{t('guide.example')}</div>
         {example.pairs.map(([a, b], i) => (
           <div key={i} className="tour-ex-pair"><span>{a}</span><span className="tour-ex-arrow">→</span><span>{b}</span></div>
         ))}
@@ -72,7 +73,7 @@ function TourExample({ example }) {
   }
   return (
     <div className="tour-ex">
-      <div className="tour-ex-head">EXAMPLE</div>
+      <div className="tour-ex-head">{t('guide.example')}</div>
       {example.rows.map((r, i) => (
         <div key={i} className="tour-ex-row">
           <div className="tour-ex-main">
@@ -187,25 +188,25 @@ export function Tour({ name, steps, onClose }) {
   const pos = placeCard(spot, cardSize, { width: vw, height: vh });
 
   return (
-    <div className="tour-root" role="dialog" aria-label={'Guide: ' + step.title}>
-      <div className="tour-blocker" title="Close the guide" onClick={onClose} />
+    <div className="tour-root" role="dialog" aria-label={t('guide.label', { title: step.title })}>
+      <div className="tour-blocker" title={t('guide.closeHint')} onClick={onClose} />
       <div className={'tour-spot' + (spot ? '' : ' none')}
         style={spot || { left: vw / 2, top: vh / 2, width: 0, height: 0 }} />
       <div ref={cardRef} className={'tour-card side-' + pos.side + (ready ? '' : ' moving')}
         style={{ left: pos.left, top: pos.top }}>
         <div className="modal-hud" /><div className="modal-hud-br" />
         <div className="tour-head">
-          <span className="tour-tag">GUIDE · {name}</span>
+          <span className="tour-tag">{tp('guide.tag', { name })}</span>
           <span className="tour-count">{idx + 1} / {steps.length}</span>
-          <span className="tour-x" title="Close (Esc)" onClick={onClose}>✕</span>
+          <span className="tour-x" title={t('guide.closeEsc')} onClick={onClose}>✕</span>
         </div>
         <div key={idx} className="tour-body">
           <div className="tour-title">{step.title}</div>
-          {!step.target && <div className="tour-concept">HOW IT WORKS</div>}
+          {!step.target && <div className="tour-concept">{t('guide.concept')}</div>}
           {step.target && !spot && ready && step.missing && <div className="tour-missing">{step.missing}</div>}
           <div className="tour-text">{step.text}</div>
           {step.example && (!step.example.onlyMissing || (ready && !spot)) && <TourExample example={step.example} />}
-          {step.tip && <div className="tour-tip"><span>TIP</span>{step.tip}</div>}
+          {step.tip && <div className="tour-tip"><span>{t('guide.tip')}</span>{step.tip}</div>}
         </div>
         <div className="tour-foot">
           <div className="tour-dots">
@@ -215,7 +216,7 @@ export function Tour({ name, steps, onClose }) {
             ))}
           </div>
           <button className="btn btn-secondary btn-sm" onClick={() => go(-1)} disabled={idx === 0}>←</button>
-          <button className="btn btn-primary btn-sm" onClick={() => go(1)}>{last ? 'DONE ✓' : 'NEXT →'}</button>
+          <button className="btn btn-primary btn-sm" onClick={() => go(1)}>{t(last ? 'guide.done' : 'guide.next')}</button>
         </div>
       </div>
     </div>

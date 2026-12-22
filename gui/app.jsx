@@ -676,7 +676,7 @@ function App() {
       {shortcutHelp && <ShortcutHelpOverlay onClose={() => setShortcutHelp(false)} />}
 
       {tourId && (
-        <Tour key={tourId} name={tourId === 'vault_folder' ? 'VAULT FOLDER' : tourId.toUpperCase()}
+        <Tour key={tourId} name={t('guide.names.' + tourId)}
           steps={tourSteps(tourId, theme)} onClose={closeGuide} />
       )}
 
