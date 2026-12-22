@@ -502,7 +502,7 @@ The window on Windows draws its own frame; the page still gets **no IPC**:
   bottom rule draws on when the window opens and fills with the first download's progress. Its mark is
   Mellow's sheep-face badge, as on the tray and the taskbar (*Icons* below). Every theme sets its
   band (`--titlebar-bg`); Tactical's comes out orange on its own surface with no extra code.
-  `/api/system` says `window_frame: "custom"`; on Linux and macOS the system frame stays (not checked frameless).
+  `/api/system` says `window_frame: "custom"`; Linux has it too since 2.18.0 (`src-tauri/src/frame.rs`); on macOS the system frame stays (not checked).
 - **Icons**: the small sizes are Mellow's sheep-face badge, the round badge on the sleeve of the owner's
   line art of her asleep (`assets/sleeping_mellow_vector.svg`): her own lines cut out, levelled, with the
   sleeve's ink as a rim so it reads on a dark and a light taskbar, never a new drawing. `scripts/make_icons.py`

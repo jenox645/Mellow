@@ -34,6 +34,7 @@
 
 mod backend;
 mod channel;
+mod frame;
 mod links;
 mod system;
 mod theme;
@@ -122,6 +123,9 @@ fn checkout() -> PathBuf {
 }
 
 fn state_flags() -> StateFlags {
+    if frame::keeps_place() {
+        return StateFlags::MAXIMIZED; // the rest: frame.rs
+    }
     StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
 }
 
@@ -187,10 +191,10 @@ fn build_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .title(WINDOW_TITLE)
         .inner_size(WINDOW_WIDTH, WINDOW_HEIGHT)
         .visible(false) // shown once sized (window-state, or fit_outer_size)
-        // Windows: no system frame; the page draws the title bar (backend::CUSTOM_FRAME).
+        // Windows and Linux: no system frame; the page draws the title bar (frame.rs).
         // The saved theme's background from the first frame (theme.rs): no white flash, and the
         // page's loading screen then draws on the same colour. The shell draws nothing else.
-        .decorations(!backend::CUSTOM_FRAME)
+        .decorations(!frame::custom())
         .background_color(background.color())
         // The page's own drag and drop (a link dropped anywhere, files dropped on
         // the Vault): with Tauri's handler on, Windows never gives the page drop events
@@ -244,7 +248,8 @@ fn build_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             }
         })
         .build()?;
-    if !saved {
+    frame::set_up(&window, (WINDOW_WIDTH, WINDOW_HEIGHT));
+    if !saved && !frame::keeps_place() {
         fit_outer_size(&window);
     }
     window.on_window_event({
@@ -309,6 +314,7 @@ fn close_to_tray(app: &AppHandle) -> bool {
     }
     shell.in_tray.store(true, SeqCst);
     let _ = app.save_window_state(state_flags());
+    frame::save_place(app);
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
         let _ = window.hide();
         // Nobody sees it: WebView2 may give memory back until it's shown again
@@ -588,7 +594,7 @@ fn start_backend(app: &AppHandle, background: bool) -> Result<(), String> {
                     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
                         // That copy has no shell: its page draws no title bar and can't move or
                         // close this window, so the system's frame comes back
-                        let _ = window.set_decorations(other_copy || !backend::CUSTOM_FRAME);
+                        frame::system(&window, other_copy);
                     }
                     go_to(&app, &url);
                     let waiting = {
@@ -713,6 +719,7 @@ fn main() {
         RunEvent::Exit => {
             // However it came to this, the backend now stops because we do: no "stopped" notification
             app.state::<Shell>().quitting.store(true, SeqCst);
+            frame::save_place(app);
             app.state::<Backend>().shut_down();
         }
         _ => {}
