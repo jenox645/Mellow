@@ -3,7 +3,7 @@
 
 import { API } from '../lib/api.js';
 import { togglesFor } from '../lib/formats.js';
-import { cssVar, fmtPct, jobName, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
+import { cssVar, fmtChartDay, fmtPct, jobName, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
 import { Ico } from './icons.jsx';
 import { MENU_EDGE_PX } from '../lib/constants.js';
 import { t, tp } from '../lib/i18n.js';
@@ -259,7 +259,7 @@ export function LineChart({ data, color = '--accent-rgb', height = 120, yFormat 
     ctx.fillStyle = themeRgba('--chart-axis-rgb', 0.6); ctx.font = '7px ' + mono; ctx.textAlign = 'center';
     labels.forEach((l, i) => {
       if (i % Math.ceil(labels.length / 8) === 0) {
-        ctx.fillText(String(l).slice(5), xAt(i), height - 5);
+        ctx.fillText(fmtChartDay(l), xAt(i), height - 5);
       }
     });
   }, [data, color, height, yFormat]);

@@ -5,7 +5,7 @@
 'use strict';
 
 import { dateLocale, t } from '../../lib/i18n.js';
-import { fmtBytes, fmtDuration, fmtEta, fmtSpeed, timeAgo } from '../../lib/util.js';
+import { fmtBytes, fmtDuration, fmtEta, fmtSpeed, jobName, jobTypeName, pctSign, timeAgo } from '../../lib/util.js';
 import { FileActions, SyncBanner } from '../../components/common.jsx';
 import { PendingList } from '../../components/pending-list.jsx';
 import { Brackets, Caption, Hatch, LabelBlock, Node, RingGauge, SegBar, Spark } from './ornaments.jsx';
@@ -53,16 +53,16 @@ export function TacticalQueueView({
           const primary = job.id === '_primary' || (dlState && dlState.job_id === job.id) || lanes.length === 1;
           const live = (activeJobs && activeJobs[job.id]) || (primary && dlState) || {};
           const pct = Number(live.pct) || 0;
-          const title = live.title || live.current_item_title || job.label || job.url;
+          const title = live.title || live.current_item_title || jobName(job.label) || job.url;
           const thumb = live.thumb || live.current_item_thumb;
           return (
             <div key={job.id} className={'tq-lane tx-bracketed' + (isPaused ? ' paused' : '')} style={{ animationDelay: i * 50 + 'ms' }}>
               <Brackets size={9} inset={-3} />
               <RingGauge value={pct / 100} size={128} live={!isPaused} warn={isPaused}>
-                <span className="tq-ring-val">{isPaused ? t('tactical.queue.hold') : Math.round(pct)}<small>{isPaused ? '' : '%'}</small></span>
+                <span className="tq-ring-val">{isPaused ? t('tactical.queue.hold') : Math.round(pct)}<small>{isPaused ? '' : pctSign()}</small></span>
               </RingGauge>
               <div className="tq-lane-body">
-                <div className="tq-lane-top"><span className="tq-lane-id">{t('tactical.queue.lane', { n: pad(i + 1) })}</span><span className="tq-lane-type">{(job.type || 'feed').toUpperCase()}</span>
+                <div className="tq-lane-top"><span className="tq-lane-id">{t('tactical.queue.lane', { n: pad(i + 1) })}</span><span className="tq-lane-type">{jobTypeName(job.type || 'feed')}</span>
                   {primary && playlistTotalCount > 1 && <span className="tq-lane-type">{t('tactical.queue.item', { n: playlistCompletedCount + 1, total: playlistTotalCount })}</span>}</div>
                 <div className="tq-lane-title" title={title}>{title}</div>
                 <SegBar value={pct / 100} segments={40} />
@@ -93,8 +93,8 @@ export function TacticalQueueView({
               {waiting.map((job, i) => (
                 <tr key={job.id} className={job.status}>
                   <td className="num">{pad(i + 1)}</td>
-                  <td className="mono">{(job.type || 'feed').toUpperCase()}</td>
-                  <td className="job" title={job.label || job.url}>{job.label || job.url}{job.error && <em title={job.error}>{job.error}</em>}</td>
+                  <td className="mono">{jobTypeName(job.type || 'feed')}</td>
+                  <td className="job" title={jobName(job.label) || job.url}>{jobName(job.label) || job.url}{job.error && <em title={job.error}>{job.error}</em>}</td>
                   <td>
                     {scheduled(job) ? (
                       <span className="tq-sched" title={t('queue.jobs.startsAt', { when: new Date(job.not_before * 1000).toLocaleString(dateLocale()) })}>

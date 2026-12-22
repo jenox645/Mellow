@@ -436,11 +436,11 @@ export function ClassicFeedView({
                   <div className="dl-kv"><span className="k">{t('feed.progress.quality')}</span><span className="v">{mode === 'audio' ? (LOSSLESS_AUDIO.includes(audioFmt) ? t('feed.progress.lossless') : audioQualityName(audioQuality)) : qualityLabel}</span></div>
                   <div className="dl-kv"><span className="k">{t('feed.progress.platform')}</span><span className="v">{info && info.platform || '—'}</span></div>
                   <div className="dl-kv"><span className="k">{t('feed.progress.size')}</span><span className="v">{fmtTotal(dlState)}</span></div>
-                  <div style={{ marginTop: 10, display: 'flex', gap: 6 }}>
+                  <div className={isPaused ? 'dl-btns paused' : 'dl-btns'} style={{ marginTop: 10, display: 'flex', gap: 6 }}>
                     {isPaused
-                      ? <button className="btn btn-amber btn-sm" style={{ flex: 1 }} onClick={onResume}>{t('feed.progress.resume')}</button>
-                      : <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={onPause}>{t('feed.progress.pause')}</button>}
-                    <button className="btn btn-danger btn-sm" style={{ flex: 1 }} onClick={handleCancel}>{t('feed.progress.cancel')}</button>
+                      ? <button className="btn btn-amber btn-sm" onClick={onResume}>{t('feed.progress.resume')}</button>
+                      : <button className="btn btn-secondary btn-sm" onClick={onPause}>{t('feed.progress.pause')}</button>}
+                    <button className="btn btn-danger btn-sm" onClick={handleCancel}>{t('feed.progress.cancel')}</button>
                   </div>
                 </div>
               </div>

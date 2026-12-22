@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   applyTheme, themeCards, estimateDownloadBytes, fitCanvas, fmtAmount, fmtBytes, fmtTotal, savedQuality, fmtCount, fmtDate, fmtDuration,
-  fmtPct, fmtSpeed, fmtTimestamp, fmtWait, idxRanges, isLinkLike, jobName, jobTypeName, matchFolders,
+  fmtChartDay, fmtPct, pctSign, fmtSpeed, fmtTimestamp, fmtWait, idxRanges, isLinkLike, jobName, jobTypeName, matchFolders,
   logScale, parseClock, shortFolder, splitFolder, stepHistory, themeRgba, thumbRetryDelay, thumbRetryUrl, videoInPlaylist,
 } from '../../gui/lib/util.js';
 import { defaultToggles, togglesFor, togglesFrom } from '../../gui/lib/formats.js';
@@ -287,4 +287,15 @@ test("the names the server gives its jobs, in the app's language (#232)", () => 
       'Nouvel essai — https://x.y/z', 'Sync — a song', 'A song']);
     assert.equal(jobTypeName('sync'), 'SYNCHRO');
   } finally { setLanguage('en'); }
+});
+
+test("a chart's days and a small percent sign follow the language", () => {
+  assert.equal(fmtChartDay('2026-12-05'), '12-05');
+  assert.equal(fmtChartDay('2026-12-05', '/'), '12/05');
+  assert.equal(pctSign(), '%');
+  setLanguage('fr');
+  assert.equal(fmtChartDay('2026-12-05'), '05/12');
+  assert.equal(fmtChartDay('2026-03-31', '/'), '31/03');
+  assert.equal(pctSign(), '\u00a0%');
+  setLanguage('en');
 });

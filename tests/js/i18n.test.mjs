@@ -3,7 +3,7 @@
 // pages already translated keep no English in their markup (TRANSLATED, grown page by page).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { dictionaries } from './words.mjs';
 import { FORMAT_TOGGLES } from '../../gui/lib/constants.js';
@@ -217,4 +217,13 @@ test('every download option has its name (and its hint) in every language', () =
     assert.equal(dictionaries.en.formats.toggles[toggle.key], toggle.label);
     if (toggle.hint) assert.equal(dictionaries.en.formats.hints[toggle.key], toggle.hint);
   }
+});
+
+test("no number is written in the system's language instead of the app's", () => {
+  const files = readdirSync(new URL('../../gui/', import.meta.url), { recursive: true }).map(String).filter(f => /\.jsx?$/.test(f)
+    && !/themes.(?:archive|studio)/.test(f));                                        // hidden, not translated yet
+  assert.ok(files.length > 30);
+  const found = files.flatMap(f => (readFileSync(new URL(`../../gui/${f.replaceAll('\\', '/')}`, import.meta.url), 'utf8')
+    .match(/toLocale(?:Time)?String\(\)|(?:pct|rate|percent)\w* \+ '%'/g) || []).map(m => `${f}: ${m}`));
+  assert.deepEqual(found, []);
 });

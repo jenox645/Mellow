@@ -4,8 +4,8 @@
 // things. Styles: ../tactical.css.
 'use strict';
 
-import { fitCanvas, fmtBytes, fmtSpeed, themeRgba } from '../../lib/util.js';
-import { t } from '../../lib/i18n.js';
+import { fitCanvas, fmtBytes, fmtPct, fmtSpeed, themeRgba } from '../../lib/util.js';
+import { dateLocale, t } from '../../lib/i18n.js';
 import { everyWhileVisible, useCanvasWidth } from '../../lib/hooks.js';
 import { SVG } from '../../components/icons.jsx';
 import { SegBar } from './ornaments.jsx';
@@ -117,7 +117,7 @@ export function TacticalSidebar({ page, setPage, appState, stats, speedHistory, 
         {/* keyed by their value: a readout that changes ticks (tactical.css tac-tick) */}
         <div className="tac-read" title={t('tactical.chrome.recordsHint')}>
           <div className="tac-rail-label">{t('tactical.chrome.records')}</div>
-          <div className="tac-read-val" key={stats.total_downloads || 0}>{(stats.total_downloads || 0).toLocaleString()}</div>
+          <div className="tac-read-val" key={stats.total_downloads || 0}>{(stats.total_downloads || 0).toLocaleString(dateLocale())}</div>
         </div>
         <div className="tac-read" title={t('tactical.chrome.totalHint')}>
           <div className="tac-rail-label">{t('tactical.chrome.total')}</div>
@@ -234,7 +234,7 @@ export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, on
 
       {ffmpegInstall ? (
         <div className="tx-strip-health warn sb-update" title={t('tactical.chrome.ffmpegGetting')}>
-          <i aria-hidden="true" />FFMPEG {ffmpegInstall.stage === 'downloading' ? ffmpegInstall.pct + '%' : t('tactical.chrome.installing')}
+          <i aria-hidden="true" />FFMPEG {ffmpegInstall.stage === 'downloading' ? fmtPct(ffmpegInstall.pct || 0) : t('tactical.chrome.installing')}
         </div>
       ) : !sysInfo.ffmpeg && sysInfo.ffmpeg_installable ? (
         <button type="button" className="err sb-update sb-ffmpeg-get" onClick={onGetFfmpeg}

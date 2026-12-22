@@ -338,13 +338,15 @@ export function StatusBar({
         </>)}
         {!live && <div className="sb-fill" />}
 
-        {actions.map(a => (
-          <button key={a.key} type="button" className={'sb-cell sb-act sb-update' + (a.kind === 'err' ? ' err' : '') + (a.busy ? ' busy' : '') + (a.cls ? ' ' + a.cls : '')}
-            style={{ '--i': i++ }} title={a.title} onClick={a.onClick} disabled={a.busy}>
-            <Hatch />{a.text}
-            {a.busy && <span className="meter" style={{ '--p': a.pct }}><b /></span>}
-          </button>
-        ))}
+        {actions.length > 0 && <div className="sb-acts">
+          {actions.map(a => (
+            <button key={a.key} type="button" className={'sb-cell sb-act sb-update' + (a.kind === 'err' ? ' err' : '') + (a.busy ? ' busy' : '') + (a.cls ? ' ' + a.cls : '')}
+              style={{ '--i': i++ }} title={a.title} onClick={a.onClick} disabled={a.busy}>
+              <Hatch />{a.text}
+              {a.busy && <span className="meter" style={{ '--p': a.pct }}><b /></span>}
+            </button>
+          ))}
+        </div>}
 
         {!live && quietHealth && cell('sb-sys', <>
           <span className="sb-cap">{t('chrome.status.sys')}</span>

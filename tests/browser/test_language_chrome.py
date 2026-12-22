@@ -73,6 +73,11 @@ CUT = """() => [...document.querySelectorAll('.sidebar *, .topbar *, .statusbar 
       || r.height > 30 && el.matches('.nav-item, .sys-stat, .stext, .topbar > *') && r.height > 40; })
   .map(el => el.className + ': ' + el.innerText.slice(0, 50) + ' to ' + Math.round(el.getBoundingClientRect().right))"""
 
+# How much of each of the status bar's actions can be seen: 1 whole, 0 not at all
+SHOWN = """() => [...document.querySelectorAll('.sb-act')].map(el => { const r = el.getBoundingClientRect(), b = el.parentElement.getBoundingClientRect();
+  const w = Math.min(r.right, b.right, innerWidth) - Math.max(r.left, b.left), h = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
+  return w <= 0 || h <= 0 ? 0 : +(w * h / (r.width * r.height)).toFixed(2); })"""
+
 
 def _json(body, status=200):
     return lambda r: r.fulfill(status=status, content_type="application/json", body=json.dumps(body))
@@ -107,7 +112,7 @@ class Look:
         if wait:
             page.locator(".nav-item").first.wait_for()
 
-    def see(self, state, where="body", first=None, crowded=False):
+    def see(self, state, where="body", first=None):
         page = self.page
         for words in WORDS[state][self.lang][:first]:
             expect(page.locator(where)).to_contain_text(words)
@@ -116,8 +121,7 @@ class Look:
                 if english not in WORDS[state]["fr"]:
                     expect(page.locator(where)).not_to_contain_text(re.compile(r"(?<!\w)" + re.escape(english) + r"(?!\w)"))
         page.wait_for_timeout(250)       # the entrance animations' layout
-        cut = [c for c in page.evaluate(CUT) if not (crowded and c.startswith("sb-cell sb-disk"))]
-        assert cut == [], f"{state} {self.lang}"
+        assert page.evaluate(CUT) == [], f"{state} {self.lang}"
         if SHOTS:
             page.mouse.move(0, 0)
             page.screenshot(path=f"{SHOTS}/{state}-{self.size[0]}-{self.lang}.png", animations="disabled")
@@ -143,15 +147,15 @@ def test_the_chrome(look):
     expect(disk).to_have_attribute("title", re.compile("Free space on" if look.lang == "en" else "Espace libre sur"))
     expect(sys_marks).to_have_attribute("title", re.compile("JS runtime Node" if look.lang == "en" else "Moteur JS Node"))
 
-    # All four at once push the quiet cells (OUT, the disk) out of a usual window's bar, in English too:
-    # what needs the user stays readable. The smallest has room for two
-    small = look.size[0] < 1200
-    look.open(system={**BROKEN, "js_runtime": SYSTEM["js_runtime"]} if small else BROKEN, **{
+    # All four at once: as many as fit, the most urgent first, and never at the folder's or the disk's expense
+    look.open(system=BROKEN, **{
         "check-app-update": {"current": "2.18.0", "latest": "9.9.9", "update_available": True, "can_install": True},
-        "check-ytdlp-update": {"installed": "2026.12.12", "latest": "2026.12.20", "update_available": not small}})
-    expect(page.locator(".statusbar .sb-update")).to_have_count(2 if small else 4)
+        "check-ytdlp-update": {"installed": "2026.12.12", "latest": "2026.12.20", "update_available": True}})
+    expect(page.locator(".statusbar .sb-update")).to_have_count(4)
     page.locator(".notif").click()                                     # whichever offer came last
-    look.see("actions", ".statusbar", first=2 if small else None, crowded=not small)
+    look.see("actions", ".statusbar")
+    shown = page.evaluate(SHOWN)
+    assert shown == sorted(shown, reverse=True) and shown.count(1) >= 2 and set(shown) <= {0, 1}, shown
     expect(page.locator(".stext")).to_have_text("FFMPEG MISSING" if look.lang == "en" else "FFMPEG ABSENT")
 
     look.open()
@@ -174,6 +178,24 @@ def test_the_chrome(look):
     assert title == ("⚙ processing — MellowDLP" if look.lang == "en" else "⚙ traitement — MellowDLP")
     for n in (1, 3, 4):
         _push(status="cancelled", job_id=f"c{n}", quiet=True)
+
+
+def test_a_download_leaves_room_for_the_most_urgent_action(look):
+    """A long title and a long folder give way first: what needs the user is whole, and the folder still there."""
+    page = look.page
+    look.open(system=BROKEN, **{"check-app-update": {"current": "2.18.0", "latest": "9.9.9", "update_available": True, "can_install": True}})
+    job = {"job_id": "u1", "job_type": "feed", "job_label": "x", "job_folder": "/home/somebody/Music/A folder with quite a long name/And another"}
+    _push(status="starting", **job)
+    _push(status="downloading", pct=42, speed=3_000_000, eta=75, current_item_title="A rather long title of a talk about everything " * 3, **job)
+    expect(page.locator(".statusbar.live .sb-act")).to_have_count(3)
+    page.wait_for_timeout(400)
+    shown = page.evaluate(SHOWN)
+    out = page.locator(".sb-out").bounding_box()
+    if SHOTS:
+        page.screenshot(path=f"{SHOTS}/live-actions-{look.size[0]}-{look.lang}.png", animations="disabled")
+    _push(status="cancelled", job_id="u1", quiet=True)
+    assert shown[0] == 1 and set(shown) <= {0, 1}, shown
+    assert out["width"] >= 90 and out["x"] + out["width"] <= look.size[0] + 1
 
 
 def test_the_start_and_victory_screens(look):

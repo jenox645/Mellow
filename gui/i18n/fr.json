@@ -2668,6 +2668,14 @@
       "now": "MAINTENANT",
       "downloading": "Téléchargement…",
       "pipeline": "Étapes",
+      "steps": {
+        "fetch": "LIRE",
+        "meta": "MÉTA",
+        "dl": "DL",
+        "merge": "FUSION",
+        "index": "INDEX",
+        "db": "BASE"
+      },
       "resume": "▶ Reprendre",
       "pause": "❚❚ Pause",
       "cancel": "Annuler",

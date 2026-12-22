@@ -6,7 +6,8 @@
 'use strict';
 
 import { Brackets, Caption, Hatch, LabelBlock, Node, Reg, SegBar } from './ornaments.jsx';
-import { t, tp } from '../../lib/i18n.js';
+import { dateLocale, t, tp } from '../../lib/i18n.js';
+import { fmtPct } from '../../lib/util.js';
 import { PageHead } from './feed.jsx';
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
@@ -112,7 +113,7 @@ export function TacticalSignalView({
                         <li key={i} className={'ts-ev ' + (ev.status || '')}>
                           <span className="ts-ev-ts">{ev.ts}</span>
                           <span className="ts-ev-st">{(ev.status || '').toUpperCase()}</span>
-                          <span className="ts-ev-txt">{ev.title || ev.message || ev.current_item_title || (ev.pct !== undefined ? ev.pct + '%' : '')}</span>
+                          <span className="ts-ev-txt">{ev.title || ev.message || ev.current_item_title || (ev.pct !== undefined ? fmtPct(ev.pct) : '')}</span>
                         </li>
                       ))}
                   </ol>
@@ -209,7 +210,7 @@ function Answer({ result }) {
                   {cell === null ? <span className="dim">NULL</span>
                     : maxes[j] != null ? (
                       <span className="ts-num">
-                        {cell.toLocaleString()}
+                        {cell.toLocaleString(dateLocale())}
                         <i style={{ transform: `scaleX(${maxes[j] ? Math.abs(cell) / maxes[j] : 0})` }} aria-hidden="true" />
                       </span>
                     ) : String(cell)}

@@ -2503,6 +2503,14 @@
       "now": "NOW",
       "downloading": "Downloading…",
       "pipeline": "Pipeline",
+      "steps": {
+        "fetch": "FETCH",
+        "meta": "META",
+        "dl": "DL",
+        "merge": "MERGE",
+        "index": "INDEX",
+        "db": "DB"
+      },
       "resume": "▶ Resume",
       "pause": "❚❚ Pause",
       "cancel": "Cancel",
