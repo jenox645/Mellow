@@ -55,8 +55,14 @@ def test_every_step_reads_in_the_language_and_fits(page, downloads, lang):
             if SHOTS and i == 0:
                 page.wait_for_timeout(700)
                 card.screenshot(path=f"{SHOTS}/guide-{tour}-{lang}.png", animations="disabled")
-            state = page.evaluate(CARD)
-            if not state["inside"] or state["cut"]:
+            # The card is put in its place once its new size is known, a frame or more later: what
+            # counts is where it comes to rest
+            for _ in range(40):
+                state = page.evaluate(CARD)
+                if state["inside"] and not state["cut"]:
+                    break
+                page.wait_for_timeout(50)
+            else:
                 wrong.append((tour, step["title"], state))
         expect(card.locator(".btn-primary")).to_have_text(words["done"])
         page.keyboard.press("Escape")
