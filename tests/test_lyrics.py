@@ -160,6 +160,19 @@ def test_the_vault_fetches_a_folders_lyrics_bit_by_bit(client, lrclib, folder, m
         "B.mp3": True, "C.mp3": True, "D.mp3": False, "E.mp3": True, "video.mp4": False}
 
 
+def test_songs_in_subfolders_get_their_lyrics_too(folder, monkeypatch):
+    for name in ("z.mp3", "A/a.mp3", "A-b/c.mp3"):
+        (folder / name).parent.mkdir(exist_ok=True)
+        (folder / name).write_bytes(b"x")
+    asked = []
+    monkeypatch.setattr(lyrics, "_song_in", lambda path: asked.append(path.relative_to(folder).as_posix()) or (None, None))
+    after, calls = "", 0
+    while after is not None:            # a call each: none skipped, none asked twice
+        after = lyrics.fetch_folder(folder, after, {}, 0)["next"]
+        calls += 1
+    assert sorted(asked) == ["A-b/c.mp3", "A/a.mp3", "z.mp3"] and calls == 3
+
+
 @needs_ffmpeg
 def test_the_vault_says_when_lrclib_cant_be_asked(client, lrclib, folder):
     _song(folder / "A - B.mp3")

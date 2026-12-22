@@ -206,7 +206,8 @@ export function useVaultPage(props) {
     .sort((a, b) => new Date(b) - new Date(a))[0] || null;
   // A folder with linked playlists can sync before its first sync, too
   const canSync = !!(libEntry || (selectedFolderMeta && selectedFolderMeta.playlist_count > 0));
-  const taggableCount = files.filter(f => TAGGABLE_AUDIO.includes((f.ext || '').toLowerCase())).length;
+  // RE-TAG makes one album of the folder's own files: a subfolder's keep their tags
+  const taggableCount = files.filter(f => !f.folder && TAGGABLE_AUDIO.includes((f.ext || '').toLowerCase())).length;
 
   // RE-TAG: album, track numbers (the linked playlist's current order) and
   // artists for the audio files already here, as a download now writes them
@@ -296,11 +297,11 @@ export function useVaultPage(props) {
 
   // The open folder's files as shown: searched, then sorted
   const shownFiles = React.useMemo(() => files
-    .filter(f => !vaultSearch || f.name.toLowerCase().includes(vaultSearch.toLowerCase()))
+    .filter(f => !vaultSearch || ((f.folder || '') + '/' + f.name).toLowerCase().includes(vaultSearch.toLowerCase()))
     .sort((a, b) => {
       if (vaultSort === 'size') return (b.size_bytes || 0) - (a.size_bytes || 0);
       if (vaultSort === 'date') return (b.created || 0) - (a.created || 0);
-      return a.name.localeCompare(b.name);
+      return (a.folder || '').localeCompare(b.folder || '') || a.name.localeCompare(b.name);     // each subfolder's together
     }), [files, vaultSearch, vaultSort]);
 
   // What the view draws: the same lists, a chunk per frame (a folder of 2,000

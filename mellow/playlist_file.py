@@ -59,8 +59,8 @@ def _by_number(name: str) -> list:
             for part in re.split(r"(\d+)", name) if part]
 
 
-def _item(path: Path) -> tuple[Path, int | None, str]:
-    """(file, track number, its two playlist lines)."""
+def _item(path: Path, folder: Path) -> tuple[Path, int | None, str]:
+    """(file, track number, its two playlist lines, the path as seen from `folder`)."""
     audio = music_tags.open_easy(path)
     length = getattr(getattr(audio, "info", None), "length", None)
     title = track = artist = ""
@@ -69,22 +69,23 @@ def _item(path: Path) -> tuple[Path, int | None, str]:
     label = " ".join((f"{artist} - {title}" if artist and title else title or path.stem).split())
     number = track.split("/")[0].strip()
     # "./": a name that starts with # would be a comment. -1: a length nobody knows
-    lines = f"#EXTINF:{round(length) if length else -1},{label}\n./{path.name}\n"
+    lines = f"#EXTINF:{round(length) if length else -1},{label}\n./{path.relative_to(folder).as_posix()}\n"
     return path, int(number) if number.isdecimal() else None, lines
 
 
 def save(folder: Path) -> dict:
     """Write the folder's playlist: {path, count}. ValueError without a media file."""
     # A line break in a name (Linux allows it) can't be written in this format
-    items = [_item(folder / f["name"]) for f in vault.list_folder_files(str(folder))
-             if "\n" not in f["name"] and "\r" not in f["name"]]
+    items = [_item(Path(f["path"]), folder) for f in vault.list_folder_files(str(folder))
+             if not {"\n", "\r"} & set(f["folder"] + f["name"])]
     if not items:
         raise ValueError("There is nothing to play in this folder yet")
     numbers = [track for _, track, _ in items]
     if None not in numbers and len(set(numbers)) == len(numbers):
         items.sort(key=lambda item: item[1])
     else:
-        items.sort(key=lambda item: _by_number(item[0].name))
+        # A folder's own files first, then each subfolder's together
+        items.sort(key=lambda item: [_by_number(part) for part in (item[0].parent.relative_to(folder).as_posix(), item[0].name)])
     target = _target(folder)
     write_atomic(target, (f"#EXTM3U\n{MARK}\n" + "".join(lines for _, _, lines in items)).encode("utf-8", "surrogateescape"))
     return {"path": str(target), "count": len(items)}

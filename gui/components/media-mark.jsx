@@ -38,3 +38,9 @@ export function LyricsMark({ file }) {
   if (!file.lyrics) return null;
   return <span className="lyrics-mark" role="img" title={t('vault.folder.lyricsTag')} aria-label={t('vault.folder.lyricsTag')}>{' ≡'}</span>;
 }
+
+// Which subfolder of the open folder a file is in ("Artist/Album"); nothing for the folder's own files
+export function SubfolderMark({ file }) {
+  if (!file.folder) return null;
+  return <span className="subfolder-mark" title={t('vault.folder.inSubfolder', { folder: file.folder })}><bdi>{file.folder}</bdi></span>;
+}

@@ -481,7 +481,12 @@
     .lib-row:hover{border-color:rgba(var(--accent-rgb),0.4)}
     .lib-row .lib-menu{position:static;opacity:0}
     .lib-row:hover .lib-menu{opacity:1}
-    .lib-row-name{font-size:13px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .lib-row-name{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--t1);white-space:nowrap}
+    .lib-row-name>span:first-child{overflow:hidden;text-overflow:ellipsis}
+    /* The subfolder a file is in (components/media-mark.jsx). Cut on its left: its last part says most */
+    .subfolder-mark{display:block;min-width:0;font-family:var(--font-mono);font-size:10px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+    .lib-row-name .subfolder-mark{flex:0 1 auto;max-width:45%}
+    .lib-body .subfolder-mark{margin-bottom:3px}
     .lib-row-fmt{font-family:var(--font-mono);font-size:9.5px;padding:3px 0;text-align:center}
     .lib-row-fmt.video{background:rgba(var(--accent-rgb),0.25);color:var(--accent)}
     .lib-row-fmt.audio{background:rgba(var(--accent-2-rgb),0.25);color:var(--accent-2)}
