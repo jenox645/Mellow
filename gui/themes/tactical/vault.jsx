@@ -6,8 +6,8 @@
 // (VaultRootDialogs / VaultFolderDialogs), so every action works the same.
 'use strict';
 
-import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../../lib/util.js';
-import { t } from '../../lib/i18n.js';
+import { fmtBytes, fmtDate, fmtPct, fmtWait, timeAgo } from '../../lib/util.js';
+import { dateLocale, t } from '../../lib/i18n.js';
 import { LyricsMark } from '../../components/media-mark.jsx';
 import { MISSING_HINT, isVideoExt } from '../../pages/vault-logic.js';
 import { SyncReport, VaultFolderDialogs, VaultRootDialogs } from '../../pages/vault.jsx';
@@ -58,7 +58,7 @@ export function TacticalVaultView(v) {
               <Caption num="A" title={t('tactical.vault.index')} jp="索引"><span className="tx-micro">{t('tactical.vault.bays', { count: pad2(vaultFolders.length) })}</span></Caption>
               <div className="tv-total">
                 <span className="tv-total-num">{totNum}<small>{totUnit}</small></span>
-                <span className="tx-micro">{t('tactical.vault.across', { count: files.toLocaleString() })}</span>
+                <span className="tx-micro">{t('tactical.vault.across', { count: files.toLocaleString(dateLocale()) })}</span>
               </div>
               <div className="tv-share" aria-hidden="true">
                 {vaultFolders.map((f, i) => (
@@ -164,7 +164,7 @@ function Allocation({ folders, total, onOpen }) {
               <span>{pad2(n)}</span>
               <span className="nm">{f.name}</span>
               <span className="r">{fmtBytes(f.size_bytes)}</span>
-              <span className="r">{(share * 100).toFixed(share < 0.1 ? 1 : 0)}%</span>
+              <span className="r">{fmtPct(share * 100, share < 0.1 ? 1 : 0)}</span>
               <span style={{ gridColumn: '2 / -1' }}><SegBar value={share} segments={60} /></span>
             </div>
           );

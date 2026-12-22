@@ -1,8 +1,10 @@
 """Tactical in French, at the smallest window and a usual one: its words are longer than the English
 ones its instruments were drawn for, and none may be cut or run out of its box."""
 import os
+from datetime import datetime
 
 import pytest
+from playwright.sync_api import expect
 
 from mellow import analytics, config
 
@@ -71,3 +73,21 @@ def test_no_french_word_is_cut(page, downloads, size):
             look("wrapped")
             page.keyboard.press("Escape")
     assert not cut, "\n".join(f"{k}: {v}" for k, v in cut.items())
+
+
+def test_numbers_dates_and_job_names_are_in_french(page, downloads):
+    from mellow import server
+    _fill(downloads)
+    config.update_config(lambda c: c.update(ui_theme="tactical", ui_language="fr"))
+    page.evaluate("() => { localStorage.setItem('mellow-theme', 'tactical'); localStorage.setItem('mellow-language', 'fr'); }")
+    page.reload()
+    page.locator(".tac-tabs").wait_for(timeout=15_000)
+    server._push_progress({"status": "starting", "job_id": "t1", "job_type": "feed", "job_label": "x"})
+    server._push_progress({"status": "downloading", "job_id": "t1", "job_type": "feed", "job_label": "x", "pct": 42.4, "speed": 3e6, "eta": 75})
+    expect(page.locator(".tf-pct")).to_have_text("42\u00a0%")
+    expect(page.locator(".tf-steps")).to_have_text("LIREMÉTADLFUSIONINDEXBASE")
+    expect(page.locator(".tx-ruler-stop").last).to_have_text("MAX")
+    page.keyboard.press("4")
+    expect(page.locator(".ta-rate-val")).to_have_text("91,7\u00a0%")
+    expect(page.locator(".ta-tempo")).to_contain_text(datetime.now().strftime("%d/%m"))
+    server._push_progress({"status": "cancelled", "job_id": "t1", "quiet": True})

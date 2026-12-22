@@ -6,8 +6,8 @@
 // (useAnalyticsPage, pages/analytics-logic.js): this view calls no API.
 'use strict';
 
-import { fmtBytes, fmtDate, fmtEta, fmtSpeed, fmtTimestamp, timeAgo } from '../../lib/util.js';
-import { t, tp } from '../../lib/i18n.js';
+import { fmtBytes, fmtChartDay, fmtDate, fmtEta, fmtNumber, fmtPct, fmtSpeed, fmtTimestamp, pctSign, timeAgo } from '../../lib/util.js';
+import { dateLocale, t, tp } from '../../lib/i18n.js';
 import { EditableStat } from '../../components/common.jsx';
 import { Brackets, Caption, LabelBlock, Node, Reg, RingGauge, SegBar, Spark } from './ornaments.jsx';
 import { PageHead } from './feed.jsx';
@@ -49,7 +49,7 @@ export function TacticalAnalyticsView(props) {
           <Brackets />
           <div className="ta-rate">
             <RingGauge value={(rate ?? 0) / 100} size={196} live={rate != null}>
-              <span className="ta-rate-val">{rate != null ? rate : '—'}<small>{rate != null ? '%' : ''}</small></span>
+              <span className="ta-rate-val">{rate != null ? fmtNumber(rate) : '—'}<small>{rate != null ? pctSign() : ''}</small></span>
               <span className="tx-micro">{t('tactical.analytics.successRate')}</span>
             </RingGauge>
             <span className="ta-rate-note">{t('tactical.analytics.cancelsOut')}</span>
@@ -57,7 +57,7 @@ export function TacticalAnalyticsView(props) {
           <div className="ta-reads">
             <Read n="R1" label={t('tactical.analytics.downloads')} sub={t('tactical.analytics.allTime')}>
               <EditableStat value={statVal('total_downloads', s.total_downloads || 0)} colorClass=""
-                format={v => Number(v).toLocaleString()} onSave={v => saveOverride('total_downloads', v)} />
+                format={v => Number(v).toLocaleString(dateLocale())} onSave={v => saveOverride('total_downloads', v)} />
             </Read>
             <Read n="R2" label={t('tactical.analytics.storage')} sub={t('tactical.analytics.onDisk')}>
               <EditableStat value={statVal('total_size_bytes', s.total_size_bytes || 0)} colorClass=""
@@ -72,10 +72,10 @@ export function TacticalAnalyticsView(props) {
                 format={v => fmtSpeed(Number(v))} onSave={v => saveOverride('avg_speed_bps', v)} />
             </Read>
             <Read n="R5" label={t('tactical.analytics.mediaTime')} sub={t('tactical.analytics.hoursOf')}>
-              <b>{Math.round((s.total_duration_seconds || 0) / 3600).toLocaleString()}<small>{'H'}</small></b>
+              <b>{Math.round((s.total_duration_seconds || 0) / 3600).toLocaleString(dateLocale())}<small>{'H'}</small></b>
             </Read>
-            <Read n="R6" label={t('tactical.analytics.failures')} sub={t('tactical.analytics.errored')} tone={errors ? 'bad' : ''}><b>{errors.toLocaleString()}</b></Read>
-            <Read n="R7" label={t('tactical.analytics.inRange')} sub={rangeName.toLowerCase()}><b>{inRange.toLocaleString()}</b></Read>
+            <Read n="R6" label={t('tactical.analytics.failures')} sub={t('tactical.analytics.errored')} tone={errors ? 'bad' : ''}><b>{errors.toLocaleString(dateLocale())}</b></Read>
+            <Read n="R7" label={t('tactical.analytics.inRange')} sub={rangeName.toLowerCase()}><b>{inRange.toLocaleString(dateLocale())}</b></Read>
             <Read n="R8" label={t('tactical.analytics.lastSync')} sub={t('tactical.analytics.runs', { count: syncs.length })}>
               <b className="small">{syncs.length ? timeAgo(syncs[0].synced_at).toUpperCase() : t('tactical.analytics.never')}</b>
             </Read>
@@ -179,7 +179,7 @@ function Tempo({ days, fails }) {
   const bw = Math.max(3, Math.min(16, step * 0.62));
   const segH = (base - top) / SEG;
   const peak = days.reduce((a, d, i) => (d.y > days[a].y ? i : a), 0);
-  const label = i => days[i].x.slice(5).replace('-', '/');
+  const label = i => fmtChartDay(days[i].x, '/');
   const marks = days.length <= 8 ? days.map((_, i) => i) : [0, Math.floor(days.length / 3), Math.floor((2 * days.length) / 3), days.length - 1];
   return (
     <svg className="ta-tempo" viewBox={`0 0 ${W} ${H}`} role="img"
@@ -305,7 +305,7 @@ function Payload({ items }) {
             <span className="ring">R{i + 1}</span>
             <span className="f">{(d.format || '—').toUpperCase()}</span>
             <b>{fmtBytes(d.bytes)}</b>
-            <i>{Math.round((d.bytes / total) * 100)}%</i>
+            <i>{fmtPct(Math.round((d.bytes / total) * 100))}</i>
           </li>
         ))}
       </ol>
@@ -323,7 +323,7 @@ function Targets({ items }) {
           <span className="num">{pad(i + 1)}</span>
           <span className="t">{p.platform || '—'}</span>
           <SegBar value={p.count / max} segments={22} className={i === 0 ? 'hot' : ''} />
-          <b>{p.count.toLocaleString()}</b>
+          <b>{p.count.toLocaleString(dateLocale())}</b>
         </li>
       ))}
     </ol>
@@ -420,13 +420,13 @@ function Debrief({ year, data, setYear, onClose }) {
           <div className="ta-debrief-body">
             <div className="ta-debrief-ring">
               <RingGauge value={(data.success_rate ?? 0) / 100} size={176} live>
-                <span className="ta-rate-val">{data.success_rate ?? '—'}<small>{data.success_rate != null ? '%' : ''}</small></span>
+                <span className="ta-rate-val">{data.success_rate != null ? fmtNumber(data.success_rate) : '—'}<small>{data.success_rate != null ? pctSign() : ''}</small></span>
                 <span className="tx-micro">{t('tactical.analytics.success')}</span>
               </RingGauge>
             </div>
             <div className="ta-debrief-reads">
-              <LabelBlock value={data.total_downloads.toLocaleString()} caption={t('tactical.analytics.debriefDownloads')} className="hot" />
-              <LabelBlock value={Math.round(data.total_duration_seconds / 3600).toLocaleString() + 'h'} caption={t('tactical.analytics.hoursMedia')} className="dark" />
+              <LabelBlock value={data.total_downloads.toLocaleString(dateLocale())} caption={t('tactical.analytics.debriefDownloads')} className="hot" />
+              <LabelBlock value={Math.round(data.total_duration_seconds / 3600).toLocaleString(dateLocale()) + 'h'} caption={t('tactical.analytics.hoursMedia')} className="dark" />
               <LabelBlock value={fmtBytes(data.total_size_bytes)} caption={t('tactical.analytics.debriefStorage')} className="dark" />
               {data.busiest_day && (
                 <div className="ta-debrief-busy"><span className="tx-micro">{t('tactical.analytics.busiest')}</span>

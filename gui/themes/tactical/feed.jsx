@@ -5,8 +5,8 @@
 // returns (gui/pages/feed-logic.js) and calls only its handlers; no API here.
 'use strict';
 
-import { fmtAmount, fmtBytes, fmtDuration, fmtEta, fmtSpeed, isLinkLike, timeAgo } from '../../lib/util.js';
-import { t, tp } from '../../lib/i18n.js';
+import { fmtAmount, fmtBytes, fmtDuration, fmtEta, fmtPct, fmtSpeed, isLinkLike, pctSign, qualityName, timeAgo } from '../../lib/util.js';
+import { dateLocale, t, tp } from '../../lib/i18n.js';
 import { togglesFor } from '../../lib/formats.js';
 import { syncName } from '../../lib/downloads.js';
 import {
@@ -18,9 +18,9 @@ import { VaultLinkPromptModal } from '../../components/vault-modals.jsx';
 import { SearchResults } from '../../pages/feed.jsx';
 import { Brackets, Caption, Hatch, LabelBlock, Node, Reg, RingGauge, Ruler, ScanLine, SegBar, Spark } from './ornaments.jsx';
 
-const STEPS = ['FETCH', 'META', 'DL', 'MERGE', 'INDEX', 'DB'];
-const QUALITY_STOPS = QUALITIES.slice().reverse().map(q => ({ key: q, label: q }));
-const BITRATE_STOPS = AUDIO_QUALITIES.slice().reverse().map(([key, label]) => ({ key, label }));
+const STEPS = ['fetch', 'meta', 'dl', 'merge', 'index', 'db'];
+const qualityStops = () => QUALITIES.slice().reverse().map(q => ({ key: q, label: qualityName(q) }));
+const bitrateStops = () => AUDIO_QUALITIES.slice().reverse().map(([key, label]) => ({ key, label: key === 'best' ? qualityName(key) : label }));
 
 // The page head every Tactical page shares: an outlined index numeral, the section's name, a rule
 export function PageHead({ num, kicker, title, jp, children }) {
@@ -79,7 +79,7 @@ export function TacticalFeedView({
     <div className="content active">
       <div className="tx-page">
         <PageHead num="01" kicker={t('tactical.feed.kicker')} title={t('tactical.feed.title')} jp="取り込み">
-          <span className="tx-micro">{t('tactical.feed.records', { count: (stats.total_downloads || 0).toLocaleString() })}</span>
+          <span className="tx-micro">{t('tactical.feed.records', { count: (stats.total_downloads || 0).toLocaleString(dateLocale()) })}</span>
           <Reg />
           <span className="tx-micro">{t('tactical.feed.queueCount', { count: pending })}</span>
         </PageHead>
@@ -147,7 +147,7 @@ export function TacticalFeedView({
                 <>
                   <div className="tf-scale">
                     <span className="tx-micro">{t('tactical.feed.quality')}</span>
-                    <Ruler stops={QUALITY_STOPS} value={quality} onPick={setQuality} label={t('tactical.feed.qualityLabel')} />
+                    <Ruler stops={qualityStops()} value={quality} onPick={setQuality} label={t('tactical.feed.qualityLabel')} />
                   </div>
                   <div className="tf-pick">
                     <span className="tx-micro">{t('tactical.feed.container')}</span>
@@ -163,7 +163,7 @@ export function TacticalFeedView({
                 <>
                   <div className="tf-scale" title={lossless ? t('feed.options.lossless', { format: audioFmt.toUpperCase() }) : t('feed.options.bitrateHint')}>
                     <span className="tx-micro">{lossless ? t('tactical.feed.bitrateLossless') : t('tactical.feed.bitrate')}</span>
-                    <Ruler stops={BITRATE_STOPS} value={audioQuality} onPick={setAudioQuality} disabled={lossless} label={t('tactical.feed.bitrateLabel')} />
+                    <Ruler stops={bitrateStops()} value={audioQuality} onPick={setAudioQuality} disabled={lossless} label={t('tactical.feed.bitrateLabel')} />
                   </div>
                   <div className="tf-pick">
                     <span className="tx-micro">{t('tactical.feed.format')}</span>
@@ -452,7 +452,7 @@ function ActiveTarget({ live, dlState, isPaused, pipelineStage, syncPlan, syncJo
           <div className="tf-active-title" title={title}>{title}</div>
           <div className="tf-active-bar">
             <SegBar value={pct / 100} segments={48} className="hot" />
-            <b>{live ? pct + '%' : '—'}</b>
+            <b>{live ? fmtPct(pct) : '—'}</b>
           </div>
           {syncPlan && (
             <dl className="tf-facts">
@@ -495,7 +495,7 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
         <RingGauge value={pct / 100} size={236} live={live && !isPaused} warn={isPaused}>
           {live ? (
             <>
-              <div className="tf-pct" key={Math.floor(pct)}>{Math.floor(pct)}<small>%</small></div>
+              <div className="tf-pct" key={Math.floor(pct)}>{Math.floor(pct)}<small>{pctSign()}</small></div>
               <div className="tf-pct-cap">{isPaused ? t('tactical.feed.paused') : multi ? tp('tactical.feed.itemOf', { nth: <b key="nth">{item}</b>, total: String(playlistTotalCount).padStart(2, '0') }) : fmtAmount(dlState)}</div>
             </>
           ) : (
@@ -529,7 +529,7 @@ function Transfer({ live, dlState, isPaused, trace, pipelineStage, info, playlis
       <div className="tf-steps" aria-label={t('tactical.feed.pipeline')}>
         {STEPS.map((s, i) => {
           const cls = !live ? '' : i < stepAt ? 'done' : i === stepAt ? 'now' : '';
-          return <div key={s} className={'tf-step ' + cls}><Node kind="diamond" size={9} filled={cls === 'done'} />{s}</div>;
+          return <div key={s} className={'tf-step ' + cls}><Node kind="diamond" size={9} filled={cls === 'done'} />{t('tactical.feed.steps.' + s)}</div>;
         })}
       </div>
 

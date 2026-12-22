@@ -25,6 +25,9 @@ export function fmtPct(value, digits) {
   return t('units.percent', { value: fmtNumber(value, digits) });
 }
 
+// The sign alone, for markup that draws it smaller than its number: "%", " %" in French
+export const pctSign = () => t('units.percent', { value: '' });
+
 // One ordinary space between the number and the unit, in every language: some views split there
 export function fmtBytes(b) {
   if (!b && b !== 0) return '—';
@@ -85,6 +88,13 @@ export function fmtDate(ts) {
     }
     return dateFormat.format(d);
   } catch { return ts; }
+}
+
+// A chart's day, "2026-12-22": "12-22" (or "12/22"), day first where the language writes it so ("22/12")
+export function fmtChartDay(iso, sep = '-') {
+  const [, month, day] = String(iso).split('-');
+  return dateLocale() ? new Date(Date.UTC(2024, month - 1, parseInt(day, 10))).toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+    : month + sep + day;
 }
 
 export function fmtTimestamp(ts) {
