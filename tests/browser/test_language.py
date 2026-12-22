@@ -51,7 +51,7 @@ def test_picking_french_changes_every_word_at_once_and_is_saved(page, app_url, d
     page.locator(".content.active").locator("[data-tour=config-appearance]").scroll_into_view_if_needed()
     _shoot(page, "config-appearance-fr")
     page.locator(".nav-item", has_text=re.compile("QUEUE|FILE")).first.click()
-    expect(page.locator(".vtitle")).to_have_text("FILE D'ATTENTE")
+    expect(page.locator(".vtitle")).to_have_text("FILE D’ATTENTE")
     expect(page.locator(".ph", has_text="FILE DU SERVEUR")).to_contain_text("1 EN ATTENTE · 0 EN COURS")
     expect(page.get_by_role("button", name="▶ LANCER")).to_be_visible()
     assert page.evaluate("window.__noReload") == 1                            # the same page: no reload
@@ -64,7 +64,7 @@ def test_picking_french_changes_every_word_at_once_and_is_saved(page, app_url, d
     # The next start: French from the first paint
     page.reload()
     page.locator(".nav-item", has_text=re.compile("QUEUE|FILE")).first.click()
-    expect(page.locator(".vtitle")).to_have_text("FILE D'ATTENTE")
+    expect(page.locator(".vtitle")).to_have_text("FILE D’ATTENTE")
     jobs.manager.cancel_active()
     for job in jobs.manager.status()["jobs"]:
         if job["status"] == "queued":
@@ -74,7 +74,7 @@ def test_picking_french_changes_every_word_at_once_and_is_saved(page, app_url, d
 def test_system_follows_the_browsers_language(browser, app_url, downloads):
     from mellow import config, session
     config.update_config(lambda c: c.update(ui_language="auto"))
-    for locale, title in (("fr-FR", "FILE D'ATTENTE"), ("de-DE", "QUEUE CONTROL")):
+    for locale, title in (("fr-FR", "FILE D’ATTENTE"), ("de-DE", "QUEUE CONTROL")):
         context = browser.new_context(locale=locale, viewport={"width": 1280, "height": 900})
         page = context.new_page()
         page.goto(f"{app_url}/launch?t={session.launch_token()}")

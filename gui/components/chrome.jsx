@@ -4,6 +4,7 @@
 import { fitCanvas, fmtBytes, fmtEta, fmtSpeed, logScale, shortFolder, themeRgba } from '../lib/util.js';
 import { everyWhileVisible, useCanvasWidth } from '../lib/hooks.js';
 import { DISK_RULER_MAX_BYTES, DISK_RULER_MIN_BYTES, STATUS_SPARK_SAMPLES } from '../lib/constants.js';
+import { dateLocale, t, tp } from '../lib/i18n.js';
 import { SVG } from './icons.jsx';
 import { Mascot } from './common.jsx';
 import {
@@ -37,14 +38,14 @@ export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, s
   }, [speedHistory, graphColor, graphWidth]);
 
   const CORE_PAGES = [
-    { id: 'feed', label: 'FEED', num: '01', icon: 'feed' },
-    { id: 'queue', label: 'QUEUE', num: '02', icon: 'queue' },
-    { id: 'vault', label: 'VAULT', num: '03', icon: 'vault' },
+    { id: 'feed', num: '01', icon: 'feed' },
+    { id: 'queue', num: '02', icon: 'queue' },
+    { id: 'vault', num: '03', icon: 'vault' },
   ];
   const LAKE_PAGES = [
-    { id: 'analytics', label: 'ANALYTICS', num: '04', icon: 'analytics' },
-    { id: 'signal', label: 'SIGNAL API', num: '05', icon: 'signal' },
-    { id: 'config', label: 'CONFIG', num: '06', icon: 'config' },
+    { id: 'analytics', num: '04', icon: 'analytics' },
+    { id: 'signal', num: '05', icon: 'signal' },
+    { id: 'config', num: '06', icon: 'config' },
   ];
 
   const PAGE_MASCOT = {
@@ -68,11 +69,11 @@ export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, s
           <img src="assets/mellow.ico" className="logo-img" alt="M" onError={(e) => { e.target.style.display = 'none'; }} />
           <span className="logo-text">MELLOW</span>
         </div>
-        <div className="logo-sub">SYSTEM // {sysInfo.app_version ? 'v' + sysInfo.app_version : '—'}</div>
+        <div className="logo-sub">{tp('chrome.system', { version: sysInfo.app_version ? 'v' + sysInfo.app_version : '—' })}</div>
       </div>
 
       <nav className="nav">
-        <div className="nav-section">CORE</div>
+        <div className="nav-section">{t('chrome.nav.core')}</div>
         {CORE_PAGES.map(p => (
           <div
             key={p.id}
@@ -80,11 +81,11 @@ export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, s
             onClick={() => setPage(p.id)}
           >
             <span className="nav-icon" dangerouslySetInnerHTML={{ __html: SVG[p.icon] }} />
-            {p.label}
+            {t('chrome.nav.' + p.id)}
             <span className="nnum">{p.num}</span>
           </div>
         ))}
-        <div className="nav-section">DATA LAKE</div>
+        <div className="nav-section">{t('chrome.nav.lake')}</div>
         {LAKE_PAGES.map(p => (
           <div
             key={p.id}
@@ -92,7 +93,7 @@ export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, s
             onClick={() => setPage(p.id)}
           >
             <span className="nav-icon" dangerouslySetInnerHTML={{ __html: SVG[p.icon] }} />
-            {p.label}
+            {t('chrome.nav.' + p.id)}
             <span className="nnum">{p.num}</span>
           </div>
         ))}
@@ -103,15 +104,15 @@ export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, s
       </div>
 
       <div className="sys-panel">
-        <div className="sys-title">SYS STATUS</div>
-        <div className="sys-stat"><span>DL SPEED</span><span>{fmtSpeed(currentSpeed)}</span></div>
-        <div className="sys-stat"><span>RECORDS</span><span>{(stats.total_downloads || 0).toLocaleString()}</span></div>
-        <div className="sys-stat"><span>TOTAL DB</span><span>{fmtBytes(stats.total_size_bytes || 0)}</span></div>
-        <div className="sys-stat"><span>LIBRARY</span><span>{stats.library_playlists || 0}</span></div>
+        <div className="sys-title">{t('chrome.stats.title')}</div>
+        <div className="sys-stat"><span>{t('chrome.stats.speed')}</span><span>{fmtSpeed(currentSpeed)}</span></div>
+        <div className="sys-stat"><span>{t('chrome.stats.records')}</span><span>{(stats.total_downloads || 0).toLocaleString(dateLocale())}</span></div>
+        <div className="sys-stat"><span>{t('chrome.stats.total')}</span><span>{fmtBytes(stats.total_size_bytes || 0)}</span></div>
+        <div className="sys-stat"><span>{t('chrome.stats.library')}</span><span>{stats.library_playlists || 0}</span></div>
         <div className="sys-online">
           <div className={'sdot' + (!sysInfo.ffmpeg ? ' warn' : appState === 'error' ? ' warn' : '')} />
           <div className="stext">
-            {!sysInfo.ffmpeg ? 'FFMPEG MISSING' : appState === 'error' ? 'LAST DL FAILED' : 'ALL SYSTEMS NOMINAL'}
+            {t('chrome.stats.' + (!sysInfo.ffmpeg ? 'ffmpegMissing' : appState === 'error' ? 'lastFailed' : 'nominal'))}
           </div>
         </div>
         <div className="mini-graph">
@@ -122,13 +123,14 @@ export function Sidebar({ page, setPage, appState, stats, speedHistory, theme, s
   );
 }
 
+// `path` is the word's key (gui/i18n); the Japanese stays as it is in every language
 const PAGE_META = {
-  feed:      { path: 'COMMAND', ja: 'ダッシュボード', isLake: false },
-  queue:     { path: 'QUEUE', ja: 'キュー管理', isLake: false },
-  vault:     { path: 'VAULT', ja: 'メディアボールト', isLake: false },
-  analytics: { path: 'ANALYTICS', ja: 'データレイク', isLake: true },
-  signal:    { path: 'SIGNAL API', ja: 'APIシグナル', isLake: true },
-  config:    { path: 'CONFIG', ja: 'システム設定', isLake: true },
+  feed:      { path: 'chrome.path.feed', ja: 'ダッシュボード', isLake: false },
+  queue:     { path: 'chrome.nav.queue', ja: 'キュー管理', isLake: false },
+  vault:     { path: 'chrome.nav.vault', ja: 'メディアボールト', isLake: false },
+  analytics: { path: 'chrome.nav.analytics', ja: 'データレイク', isLake: true },
+  signal:    { path: 'chrome.nav.signal', ja: 'APIシグナル', isLake: true },
+  config:    { path: 'chrome.nav.config', ja: 'システム設定', isLake: true },
 };
 
 export function TopBar({ page, onGuide }) {
@@ -151,11 +153,11 @@ export function TopBar({ page, onGuide }) {
   return (
     <div className="topbar">
       <div className="topbar-path">
-        MELLOW · <span className={accClass}>{meta.path}</span> · {meta.ja}
+        MELLOW · <span className={accClass}>{t(meta.path)}</span> · {meta.ja}
       </div>
       <div className="topbar-spacer" />
       {onGuide && (
-        <div className="topbar-guide" onClick={onGuide} title="What each part of this page does (G)">? GUIDE</div>
+        <div className="topbar-guide" onClick={onGuide} title={t('chrome.top.guideHint')}>{t('chrome.top.guide')}</div>
       )}
       <div className="topbar-time">{time}</div>
       <div className="topbar-tag">{date}</div>
@@ -264,40 +266,40 @@ export function StatusBar({
   const actions = [];
   if (ffmpegInstall) {
     actions.push({ key: 'ffmpeg', kind: 'warn', busy: true, pct: ffmpegInstall.stage === 'downloading' ? ffmpegInstall.pct || 0 : 100,
-      text: 'FFMPEG ' + (ffmpegInstall.stage === 'downloading' ? (ffmpegInstall.pct || 0) + '%' : 'INSTALLING…'),
-      title: 'Downloading and checking FFmpeg' });
+      text: ffmpegInstall.stage === 'downloading' ? t('chrome.status.ffmpegPct', { pct: ffmpegInstall.pct || 0 }) : t('chrome.status.ffmpegInstalling'),
+      title: t('chrome.status.ffmpegGetting') });
   } else if (sysInfo.ffmpeg === false) {
     actions.push(sysInfo.ffmpeg_installable
-      ? { key: 'ffmpeg', kind: 'err', text: 'FFMPEG MISSING — GET IT', onClick: onGetFfmpeg, cls: 'sb-ffmpeg-get',
-        title: 'FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)' }
-      : { key: 'ffmpeg', kind: 'err', text: 'FFMPEG MISSING', onClick: onOpenConfig,
-        title: (sysInfo.ffmpeg_install_note || 'FFmpeg is needed to merge, convert and trim.') + ' Click for Config.' });
+      ? { key: 'ffmpeg', kind: 'err', text: t('chrome.status.ffmpegGet'), onClick: onGetFfmpeg, cls: 'sb-ffmpeg-get',
+        title: t('chrome.status.ffmpegGetHint') }
+      : { key: 'ffmpeg', kind: 'err', text: t('chrome.status.ffmpegMissing'), onClick: onOpenConfig,
+        title: t('chrome.status.clickConfig', { why: sysInfo.ffmpeg_install_note || t('chrome.status.ffmpegNeeded') }) });
   }
   if (sysInfo.disk_low && sysInfo.disk_free_bytes != null && live) {
-    actions.push({ key: 'disk', kind: 'err', text: 'DISK LOW — ' + fmtBytes(sysInfo.disk_free_bytes), onClick: () => onOpenFolder && onOpenFolder(folder),
-      title: 'Little free space left on the download drive. Click to open the download folder' });
+    actions.push({ key: 'disk', kind: 'err', text: t('chrome.status.diskLowAction', { size: fmtBytes(sysInfo.disk_free_bytes) }), onClick: () => onOpenFolder && onOpenFolder(folder),
+      title: t('chrome.status.diskLowHint') });
   }
   if (appUpdate) {
-    actions.push({ key: 'app', kind: 'warn', text: '⬆ MELLOWDLP ' + appUpdate.latest + ' — ' + (appUpdate.can_install ? 'UPDATE' : 'GET IT'),
+    actions.push({ key: 'app', kind: 'warn', text: t(appUpdate.can_install ? 'chrome.status.appUpdate' : 'chrome.status.appGet', { version: appUpdate.latest }),
       onClick: onAppUpdate, title: appUpdate.can_install
-        ? 'Download, check and install MellowDLP ' + appUpdate.latest + ', then restart'
-        : (appUpdate.install_note || 'Open the release page') });
+        ? t('chrome.status.appUpdateHint', { version: appUpdate.latest })
+        : (appUpdate.install_note || t('chrome.status.releasePage')) });
   }
   if (ytdlpUpdate) {
-    actions.push({ key: 'ytdlp', kind: 'warn', text: 'YT-DLP ' + ytdlpUpdate.latest + ' — UPDATE', onClick: onUpdateYtdlp,
-      title: 'yt-dlp ' + ytdlpUpdate.installed + ' → ' + ytdlpUpdate.latest + ': sites change, a newer yt-dlp keeps up' });
+    actions.push({ key: 'ytdlp', kind: 'warn', text: t('chrome.status.ytdlpUpdate', { version: ytdlpUpdate.latest }), onClick: onUpdateYtdlp,
+      title: t('chrome.status.ytdlpHint', { installed: ytdlpUpdate.installed, latest: ytdlpUpdate.latest }) });
   }
   const js = sysInfo.js_runtime;
   const jsBad = 'js_runtime' in sysInfo && !(js && js.supported !== false);
   if (jsBad) {
-    actions.push({ key: 'js', kind: 'warn', text: 'NO JS RUNTIME', onClick: onOpenConfig,
-      title: 'YouTube needs a JavaScript runtime (Node.js, Deno…) to read some videos. Click for Config → JavaScript Runtime' });
+    actions.push({ key: 'js', kind: 'warn', text: t('chrome.status.noJs'), onClick: onOpenConfig,
+      title: t('chrome.status.noJsHint') });
   }
 
   const health = [
     ['yt-dlp', !!sysInfo.ytdlp_version, 'yt-dlp ' + (sysInfo.ytdlp_version || '—')],
-    ['FFmpeg', sysInfo.ffmpeg !== false, 'FFmpeg ' + (sysInfo.ffmpeg ? (sysInfo.ffmpeg_path || 'found') : sysInfo.ffmpeg === false ? 'missing' : '—')],
-    ['JS', !jsBad, 'JS runtime ' + (js ? js.name + (js.version ? ' ' + js.version : '') : jsBad ? 'missing' : '—')],
+    ['FFmpeg', sysInfo.ffmpeg !== false, 'FFmpeg ' + (sysInfo.ffmpeg ? (sysInfo.ffmpeg_path || t('chrome.status.found')) : sysInfo.ffmpeg === false ? t('chrome.status.missing') : '—')],
+    ['JS', !jsBad, t('chrome.status.jsRuntime', { state: js ? js.name + (js.version ? ' ' + js.version : '') : jsBad ? t('chrome.status.missing') : '—' })],
   ];
   const quietHealth = !actions.some(a => a.key === 'ffmpeg' || a.key === 'js');
 
@@ -311,28 +313,28 @@ export function StatusBar({
       <React.Fragment key={live ? 'live' : 'idle'}>
         {cell('sb-link' + (live ? (paused ? ' paused' : ' live') : ''), <>
           <Lamp />
-          {!live ? 'IDLE' : paused ? 'PAUSED' : processing ? 'PROCESSING' : 'RECEIVING'}
+          {t('chrome.status.' + (!live ? 'idle' : paused ? 'paused' : processing ? 'processing' : 'receiving'))}
           <span className="sb-ja">{!live ? '待機' : paused ? '一時停止' : processing ? '処理中' : '受信中'}</span>
         </>)}
 
         {live && total > 1 && done < total && cell('sb-items', <>
-          <span className="sb-cap">ITEM</span>
+          <span className="sb-cap">{t('chrome.status.item')}</span>
           <span className="sb-num">{String(Math.min(done + 1, total)).padStart(String(total).length, '0')}</span>
           <span className="sb-cap">/ {total}</span>
-        </>, { title: done + ' of ' + total + ' done' })}
+        </>, { title: t('chrome.status.itemHint', { done, total }) })}
         {live && cell('sb-pct', <span className="sb-num">{pct.toFixed(1)}%</span>)}
         {live && cell('sb-speed-cell', <>
           <SpeedTrace samples={speedHistory} seq={seq.current} />
           <span className="sb-speed"><span className="sb-num">{paused || processing ? '—' : fmtSpeed(speed).split(' ')[0]}</span>
             {!paused && !processing && <span className="sb-cap">{(fmtSpeed(speed).split(' ')[1] || '').toUpperCase()}</span>}</span>
-        </>, { title: 'Download speed' })}
+        </>, { title: t('chrome.status.speedHint') })}
         {live && cell('sb-eta', <>
-          <span className="sb-cap">ETA</span><span className="sb-num">{paused || processing ? '—' : fmtEta(dlState.eta)}</span>
+          <span className="sb-cap">{t('chrome.status.eta')}</span><span className="sb-num">{paused || processing ? '—' : fmtEta(dlState.eta)}</span>
         </>)}
 
         {live && cell('sb-title', <>
-          <span title={dlState.current_item_title || ''}>{dlState.current_item_title || dlState.filename || 'Starting…'}</span>
-          {jobs > 1 && <span className="sb-more" title={jobs + ' downloads running: the Queue lists them'}>+{jobs - 1} JOB{jobs > 2 ? 'S' : ''}</span>}
+          <span title={dlState.current_item_title || ''}>{dlState.current_item_title || dlState.filename || t('chrome.status.starting')}</span>
+          {jobs > 1 && <span className="sb-more" title={t('chrome.status.moreJobsHint', { count: jobs })}>{tp('chrome.status.moreJobs', { count: jobs - 1 })}</span>}
         </>)}
         {!live && <div className="sb-fill" />}
 
@@ -345,19 +347,19 @@ export function StatusBar({
         ))}
 
         {!live && quietHealth && cell('sb-sys', <>
-          <span className="sb-cap">SYS</span>
+          <span className="sb-cap">{t('chrome.status.sys')}</span>
           {health.map(([k, ok]) => <span key={k} className={'mk' + (ok ? '' : ' bad')} />)}
-        </>, { title: health.map(h => h[2]).join('\n'), 'aria-label': 'System: ' + health.map(h => h[2]).join(', ') })}
+        </>, { title: health.map(h => h[2]).join('\n'), 'aria-label': t('chrome.status.systems', { list: health.map(h => h[2]).join(', ') }) })}
 
         {!live && sysInfo.disk_free_bytes != null && cell('sb-disk' + (sysInfo.disk_low ? ' low' : ''), <>
-          <span className="sb-cap">{sysInfo.disk_low ? 'DISK LOW' : 'DISK'}</span>
+          <span className="sb-cap">{t(sysInfo.disk_low ? 'chrome.status.diskLow' : 'chrome.status.disk')}</span>
           <DiskRuler free={sysInfo.disk_free_bytes} low={sysInfo.disk_low_bytes} isLow={sysInfo.disk_low} />
           <span className="sb-val">{fmtBytes(sysInfo.disk_free_bytes)}</span>
-        </>, { title: 'Free space on the download drive (the ruler: 0.1 GB · 1 GB · 10 GB · 100 GB · 1 TB)' })}
+        </>, { title: t('chrome.status.diskHint') })}
 
         <button type="button" className={'sb-cell sb-out sb-path' + (elsewhere ? ' job' : '')} style={{ '--i': i++ }}
-          title={folder} aria-label={'Open the download folder: ' + folder} onClick={() => folder && onOpenFolder && onOpenFolder(folder)}>
-          <i aria-hidden="true" /><span className="sb-cap">OUT</span><span className="sb-val">{shortFolder(folder) || '—'}</span><i aria-hidden="true" />
+          title={folder} aria-label={t('chrome.status.outHint', { folder })} onClick={() => folder && onOpenFolder && onOpenFolder(folder)}>
+          <i aria-hidden="true" /><span className="sb-cap">{t('chrome.status.out')}</span><span className="sb-val">{shortFolder(folder) || '—'}</span><i aria-hidden="true" />
         </button>
       </React.Fragment>
 

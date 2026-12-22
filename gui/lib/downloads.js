@@ -6,6 +6,7 @@
 // (effectsFromQueue), in the order the events arrived.
 'use strict';
 
+import { t } from './i18n.js';
 import { BREAKAGE_RE, COMPLETED_ITEMS_KEEP, ENDED_JOBS_KEEP, FAILED_ITEMS_KEEP, SPEED_HISTORY_LEN } from './constants.js';
 
 export function initialDownloads() {
@@ -83,17 +84,16 @@ const withoutPlan = (s, jobId) => {
   return s.playlistJobId && s.playlistJobId === jobId ? { ...s, playlistJobId: null } : s;
 };
 
-export const MIRROR_NOT_APPLIED = 'only added new items, nothing deleted: mirror runs from SYNC OPTIONS (it asks before deleting)';
-
 // "Lofi Beats: 2 new · 63 already in the folder" for a sync's end
 export function syncSummaryText(name, summary) {
   const parts = summary.new > 0
-    ? [summary.new + ' new', summary.already + ' already in the folder']
-    : ['up to date, nothing new' + (summary.already ? ' (' + summary.already + ' already in the folder)' : '')];
-  if (summary.failed > 0) parts.push(summary.failed + ' failed');
+    ? [t('notify.sync.new', { count: summary.new }), t('notify.sync.already', { count: summary.already })]
+    : [summary.already ? t('notify.sync.upToDateWith', { count: summary.already }) : t('notify.sync.upToDate')];
+  if (summary.failed > 0) parts.push(t('notify.sync.failed', { count: summary.failed }));
   // A folder saved as MIRROR, synced without its preview (SYNC NOW, auto-sync)
-  if (summary.mirror_not_applied) parts.push(MIRROR_NOT_APPLIED);
-  return (name ? name + ': ' : '') + parts.join(' · ');
+  if (summary.mirror_not_applied) parts.push(t('notify.sync.mirrorNotApplied'));
+  const text = parts.join(' · ');
+  return name ? t('notify.sync.named', { name, text }) : text;
 }
 
 const withoutJob = (jobs, jobId) => {
@@ -110,7 +110,7 @@ const endPrimary = (s, appState) => ({
 
 function failure(data, jobId, now) {
   return {
-    title: data.message || 'Download failed',
+    title: data.message || t('notify.failed'),
     reason: data.code || data.reason || 'error',
     hint: data.title ? data.title + ' — ' + data.hint : null,
     url: data.url || null,
@@ -163,7 +163,7 @@ function missedEnding(state, id, job) {
     url: job.url, quiet: true };
   if (status === 'complete') return { ...base, title: (state.activeJobs[id] && state.activeJobs[id].title) || job.label };
   // No `title` on an error: that would read as an explained one (title + hint)
-  return status === 'error' ? { ...base, message: job.error || 'Failed: ' + (job.label || id) } : base;
+  return status === 'error' ? { ...base, message: job.error || t('notify.failedNamed', { name: job.label || id }) } : base;
 }
 
 export function resync(state, jobs, now = Date.now()) {
@@ -290,7 +290,7 @@ export function applyEvent(state, data, now = Date.now()) {
 
     case 'item_failed':
       s = { ...s, failedCount: s.failedCount + 1,
-        failedItems: [{ ...failure(data, jobId, now), title: data.message || 'Unknown item' },
+        failedItems: [{ ...failure(data, jobId, now), title: data.message || t('notify.unknownItem') },
           ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) };
       break;
 
@@ -302,16 +302,16 @@ export function applyEvent(state, data, now = Date.now()) {
         // Every sync says how it went, the periodic ones too; only new files
         // are worth a sound and a desktop notification
         const body = syncSummaryText(syncName(data.job_label), summary) + (data.warning ? ' — ' + data.warning : '');
-        fx.push({ type: 'notify', title: summary.new > 0 ? 'Sync Complete' : 'Sync: Up To Date', body,
+        fx.push({ type: 'notify', title: t(summary.new > 0 ? 'notify.syncDone' : 'notify.syncUpToDate'), body,
           kind: data.warning ? 'warn' : 'success' });
-        if (summary.new > 0) fx.push({ type: 'chime' }, { type: 'desktop', title: 'Sync complete', body });
+        if (summary.new > 0) fx.push({ type: 'chime' }, { type: 'desktop', title: t('notify.syncDoneDesktop'), body });
       } else {
         fx.push({ type: 'chime' });
         fx.push(data.warning
           // Saved, but not the way it was asked for (e.g. no ffmpeg to convert)
-          ? { type: 'notify', title: 'Downloaded With Limits', body: data.warning, kind: 'warn', file: data.file_path }
-          : { type: 'notify', title: 'Download Complete', body: data.title || 'File saved successfully', kind: 'success', file: data.file_path });
-        fx.push({ type: 'desktop', title: 'Download complete', body: data.title || '' });
+          ? { type: 'notify', title: t('notify.withLimits'), body: data.warning, kind: 'warn', file: data.file_path }
+          : { type: 'notify', title: t('notify.done'), body: data.title || t('notify.saved'), kind: 'success', file: data.file_path });
+        fx.push({ type: 'desktop', title: t('notify.doneDesktop'), body: data.title || '' });
       }
       fx.push({ type: 'refreshStats' }, { type: 'refreshVault' });
       s = withoutPlan(s, jobId);
@@ -345,11 +345,11 @@ export function applyEvent(state, data, now = Date.now()) {
         // (unless the backend already pinned it on the missing ffmpeg)
         const noFfmpeg = data.code === 'ffmpeg_missing';
         const breakage = !noFfmpeg && BREAKAGE_RE.test(item.title);
-        fx.push({ type: 'notify', title: 'Error', kind: 'error',
-          body: breakage ? item.title + ' — this often means yt-dlp is outdated.' : item.title,
+        fx.push({ type: 'notify', title: t('common.error'), kind: 'error',
+          body: breakage ? t('notify.outdated', { message: item.title }) : item.title,
           action: breakage ? 'update_ytdlp' : noFfmpeg ? 'get_ffmpeg' : null });
       }
-      fx.push({ type: 'desktop', title: data.title || 'Download failed', body: data.hint || item.title });
+      fx.push({ type: 'desktop', title: data.title || t('notify.failed'), body: data.hint || item.title });
       fx.push({ type: 'refreshStats' });
       if (isPrimary) s = endPrimary(s, 'error');
       s = withoutPlan(s, jobId);
@@ -358,19 +358,19 @@ export function applyEvent(state, data, now = Date.now()) {
 
     case 'cancelled':
       s = { ...s, activeJobs: withoutJob(s.activeJobs, jobId), jobItemsDone: withoutJob(s.jobItemsDone, jobId) };
-      if (!data.quiet) fx.push({ type: 'notify', title: 'Cancelled', body: 'Download stopped', kind: 'info' });
+      if (!data.quiet) fx.push({ type: 'notify', title: t('notify.cancelled'), body: t('notify.stopped'), kind: 'info' });
       if (isPrimary) s = { ...endPrimary(s, 'idle'), pausedCount: 0 };
       s = withoutPlan(s, jobId);
       break;
 
     case 'queue_done':
       // The last one finished: its own "Download Complete" already said so
-      if (data.count > 1) fx.push({ type: 'notify', title: 'Queue Finished', body: data.count + ' downloads done', kind: 'success' });
-      fx.push({ type: 'desktop', title: 'All downloads finished', body: data.count + ' download(s) done' });
+      if (data.count > 1) fx.push({ type: 'notify', title: t('notify.queueDone'), body: t('notify.queueDoneBody', { count: data.count }), kind: 'success' });
+      fx.push({ type: 'desktop', title: t('notify.allDone'), body: t('notify.allDoneBody', { count: data.count }) });
       break;
 
     case 'warning':
-      fx.push({ type: 'notify', title: 'Heads Up', body: data.message || '', kind: 'warn',
+      fx.push({ type: 'notify', title: t('notify.headsUp'), body: data.message || '', kind: 'warn',
         action: data.code === 'ffmpeg_missing' ? 'get_ffmpeg' : null });
       break;
 
@@ -378,11 +378,11 @@ export function applyEvent(state, data, now = Date.now()) {
       // downloading (pct) → installing → done | error; the status bar shows it
       if (data.stage === 'done') {
         s = { ...s, ffmpegInstall: null };
-        fx.push({ type: 'notify', title: 'FFmpeg Installed', body: data.detail || ('ffmpeg ' + (data.version || '')), kind: 'success' });
+        fx.push({ type: 'notify', title: t('notify.ffmpegInstalled'), body: data.detail || ('ffmpeg ' + (data.version || '')), kind: 'success' });
         fx.push({ type: 'refreshStats' });
       } else if (data.stage === 'error') {
         s = { ...s, ffmpegInstall: null };
-        fx.push({ type: 'notify', title: 'FFmpeg Install Failed', body: data.message || '', kind: 'error', action: 'get_ffmpeg' });
+        fx.push({ type: 'notify', title: t('notify.ffmpegFailed'), body: data.message || '', kind: 'error', action: 'get_ffmpeg' });
       } else {
         s = { ...s, ffmpegInstall: { stage: data.stage, pct: data.pct || 0, version: data.version || '' } };
       }
@@ -392,7 +392,7 @@ export function applyEvent(state, data, now = Date.now()) {
       // downloading (pct) → installing → restarting; the app then closes
       if (data.stage === 'error') {
         s = { ...s, appUpdate: null };
-        fx.push({ type: 'notify', title: 'Update Failed', body: data.message || '', kind: 'error', action: 'open_release' });
+        fx.push({ type: 'notify', title: t('notify.updateFailed'), body: data.message || '', kind: 'error', action: 'open_release' });
       } else {
         s = { ...s, appUpdate: { stage: data.stage, pct: data.pct || 0, version: data.version || '' } };
       }
@@ -400,9 +400,9 @@ export function applyEvent(state, data, now = Date.now()) {
 
     case 'ytdlp_updated':
       fx.push(data.ok
-        ? { type: 'notify', title: data.restart_required ? 'Restart To Finish' : 'Updated',
-          body: data.message || 'yt-dlp updated successfully', kind: 'success' }
-        : { type: 'notify', title: 'Update failed', body: data.message || '', kind: 'error' });
+        ? { type: 'notify', title: t(data.restart_required ? 'notify.restartToFinish' : 'notify.updated'),
+          body: data.message || t('notify.ytdlpUpdated'), kind: 'success' }
+        : { type: 'notify', title: t('notify.ytdlpFailed'), body: data.message || '', kind: 'error' });
       fx.push({ type: 'refreshStats' });
       break;
 

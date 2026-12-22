@@ -192,11 +192,11 @@ FRENCH = {
              "ESPACE UTILISÉ", "sources différentes", "octets/s", "TAUX DE RÉUSSITE", "des essais (annulations à part)",
              "DURÉE DES MÉDIAS", "512 h", "ÉCHECS", "téléchargements en erreur", "DERNIÈRE SYNCHRO", "il y a 2 h",
              "2 synchros enregistrées", "Rythme des téléchargements", "PAR JOUR — 30 DERNIERS JOURS", "Espace par format",
-             "RÉPARTITION DE L'ESPACE DISQUE", "Par plateforme", "Heures d'activité", "TÉLÉCHARGEMENTS PAR HEURE",
+             "RÉPARTITION DE L’ESPACE DISQUE", "Par plateforme", "Heures d’activité", "TÉLÉCHARGEMENTS PAR HEURE",
              "Croissance du stockage", "Évolution de la vitesse", "Échecs dans le temps", "Semaine × heure", "DIM", "SAM",
              "Santé des synchros", "LES 10 DERNIÈRES SYNCHROS", "DURÉE", "Derniers téléchargements",
              "LES 10 DERNIERS ENREGISTREMENTS DE DUCKDB", "PLATEFORME", "RÉUSSI", "ERREUR", "ANNULÉ",
-             "Tout l'historique", "RECHERCHER · RETÉLÉCHARGER · OUVRIR", "TOUS LES TYPES", "‹ PRÉC.", "SUIV. ›",
+             "Tout l’historique", "RECHERCHER · RETÉLÉCHARGER · OUVRIR", "TOUS LES TYPES", "‹ PRÉC.", "SUIV. ›",
              "ACTIONS", "↻ DL", "▶ OUVRIR"],
     "hour": "21:00 — 7 téléchargements", "edit": "Cliquer pour modifier", "search": "Titre, lien ou chaîne…",
     "last7": "PAR JOUR — 7 DERNIERS JOURS",
@@ -205,7 +205,7 @@ FRENCH = {
     "month": "10 téléchargements",
     "quiet": "UNE ANNÉE CALME", "failed": "RÉESSAYEZ DANS UN INSTANT",
     "empty": ["JAMAIS", "0 synchro enregistrée", "AUCUN ÉCHEC SUR LA PÉRIODE", "AUCUNE SYNCHRO ENREGISTRÉE",
-              "RIEN D'ENREGISTRÉ POUR L'INSTANT", "AUCUN ENREGISTREMENT NE CORRESPOND"],
+              "RIEN D’ENREGISTRÉ POUR L’INSTANT", "AUCUN ENREGISTREMENT NE CORRESPOND"],
 }
 
 

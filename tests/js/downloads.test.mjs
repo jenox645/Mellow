@@ -2,7 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MIRROR_NOT_APPLIED, applyEvent, downloadsReducer, initialDownloads, retryBody } from '../../gui/lib/downloads.js';
+import './words.mjs';
+import { applyEvent, downloadsReducer, initialDownloads, retryBody } from '../../gui/lib/downloads.js';
+import { setLanguage, t } from '../../gui/lib/i18n.js';
+
+const MIRROR_NOT_APPLIED = t('notify.sync.mirrorNotApplied');
 
 const run = (events, state = initialDownloads()) =>
   events.reduce((s, data) => downloadsReducer(s, { type: 'event', data, now: 1000 }), state);
@@ -390,4 +394,18 @@ test('a batch of messages is the same as applying them one by one, effects in or
   assert.deepEqual(split, oneByOne);
   // An empty batch changes nothing
   assert.equal(downloadsReducer(oneByOne, { type: 'events', list: [], now: 1000 }), oneByOne);
+});
+
+test("the toasts, the desktop notifications and a failure's name follow the language (#129)", () => {
+  const texts = s => s.effects.filter(fx => fx.title).map(fx => [fx.type, fx.title, fx.body]);
+  setLanguage('fr');
+  try {
+    assert.deepEqual(texts(run([{ status: 'complete', job_id: 'j1' }])),
+      [['notify', 'Téléchargement terminé', 'Fichier bien enregistré'], ['desktop', 'Téléchargement terminé', '']]);
+    const summary = { new: 1, already: 2, failed: 1 };
+    assert.equal(texts(run([{ status: 'complete', job_id: 's', job_type: 'sync', job_label: 'Library sync — Lofi',
+      sync_summary: summary }]))[0][2], 'Lofi : 1 nouveau · 2 déjà dans le dossier · 1 échec');
+    const failed = run([{ status: 'error', job_id: 'e' }, { status: 'item_failed', job_id: 'e2' }]);
+    assert.deepEqual(failed.failedItems.map(i => i.title), ['Élément inconnu', 'Téléchargement échoué']);
+  } finally { setLanguage('en'); }
 });

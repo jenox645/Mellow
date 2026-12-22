@@ -257,7 +257,7 @@ ENGLISH = {
 }
 FRENCH = {
     "title": "VAULT DOSSIERS", "failures": "⚠ LES 2 DERNIÈRES SYNCHROS ONT ÉCHOUÉ · NOUVEL ESSAI DANS 2 H",
-    "overBudget": "BUDGET DÉPASSÉ", "missing": "⚠ INTROUVABLE", "menuArchive": "Créer le fichier d'archive",
+    "overBudget": "BUDGET DÉPASSÉ", "missing": "⚠ INTROUVABLE", "menuArchive": "Créer le fichier d’archive",
     "menuStats": "Stats et budget", "candidates": "VOIR QUOI LIBÉRER", "toFree": "pour libérer 1.0 GB",
     "menuLink": "Lier une playlist", "menuSync": "Synchroniser", "autoOff": "La synchro auto est coupée",
     "mirror": "MIROIR", "previewMirror": "APERÇU DU MIROIR", "toDelete": "− 1 élément sera supprimé",

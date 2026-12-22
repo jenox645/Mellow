@@ -90,6 +90,12 @@ export function timeAgo(ts) {
   } catch { return ''; }
 }
 
+// A job's kind on its tag: FEED, SYNC (a kind without a name of its own as it is)
+export function jobTypeName(type) {
+  const key = 'app.jobType.' + type, name = t(key);
+  return name === key ? String(type).toUpperCase() : name;
+}
+
 export function platformTagClass(platform) {
   if (!platform) return 'platform-tag default';
   const p = platform.toLowerCase();

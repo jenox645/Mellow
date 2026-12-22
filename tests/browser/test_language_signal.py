@@ -69,7 +69,7 @@ def test_the_signal_page_reads_in_french(page, app_url, downloads):
     expect(page.get_by_role("button", name="EXÉCUTER")).to_be_visible()
     expect(content).to_contain_text("QUAND UN TÉLÉCHARGEMENT FINIT")
     expect(content).to_contain_text("Authorization: Bearer <clé>")
-    expect(content).to_contain_text("En attente d'événements…")
+    expect(content).to_contain_text("En attente d’événements…")
     for english in ("QUICK QUERIES", "SCHEMA REFERENCE", "OUTBOUND WEBHOOKS", "LIVE EVENT STREAM", "rows"):
         expect(content).not_to_contain_text(english)
     _shoot(page, "fr")

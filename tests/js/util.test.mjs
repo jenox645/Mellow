@@ -206,7 +206,7 @@ test('the Feed says the quality a video really gets, not one it promised', () =>
   assert.deepEqual(savedQuality(null, '1080p'), { label: '1080P', note: null });                  // not analyzed
   assert.deepEqual(savedQuality({ is_playlist: true, size_estimates: info.size_estimates }, '1080p').label, '1080P');
   setLanguage('fr');
-  assert.deepEqual(savedQuality(info, '1080p'), { label: '720P', note: "1080P choisi : cette vidéo va jusqu'à 720p" });
+  assert.deepEqual(savedQuality(info, '1080p'), { label: '720P', note: "1080P choisi : cette vidéo va jusqu’à 720p" });
   assert.equal(savedQuality(info, 'best').label, 'MAX');
   assert.equal(qualityName('4k'), '4K');
   setLanguage('en');
@@ -217,7 +217,7 @@ test('timeAgo in English and in French', () => {
   const ago = mins => new Date(Date.now() - mins * 60000).toISOString();
   assert.deepEqual([0, 5, 120, 3 * 1440].map(m => timeAgo(ago(m))), ['just now', '5m ago', '2h ago', '3d ago']);
   setLanguage('fr');
-  assert.deepEqual([0, 5, 120, 3 * 1440].map(m => timeAgo(ago(m))), ["à l'instant", 'il y a 5 min', 'il y a 2 h', 'il y a 3 j']);
+  assert.deepEqual([0, 5, 120, 3 * 1440].map(m => timeAgo(ago(m))), ["à l’instant", 'il y a 5 min', 'il y a 2 h', 'il y a 3 j']);
   setLanguage('en');
   assert.equal(timeAgo(null), '');
 });

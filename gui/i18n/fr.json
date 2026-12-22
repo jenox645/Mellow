@@ -12,7 +12,7 @@
   "config": {
     "language": {
       "name": "Langue",
-      "sub": "La langue de l'appli. Système : celle de votre ordinateur, l'anglais si MellowDLP ne la parle pas",
+      "sub": "La langue de l’appli. Système : celle de votre ordinateur, l’anglais si MellowDLP ne la parle pas",
       "auto": "Système ({language})"
     },
     "label": "CONFIGURATION",
@@ -27,11 +27,11 @@
       "path": "Dossier de téléchargement",
       "pathSub": "Où les fichiers vont par défaut",
       "db": "Base de données",
-      "dbSub": "L'emplacement de la base DuckDB",
+      "dbSub": "L’emplacement de la base DuckDB",
       "template": "Modèle de nom de fichier",
       "templateSub": "Modèle de sortie yt-dlp — un « / » crée des sous-dossiers",
       "templateExample": "Une vidéo d’exemple, nommée avec ce modèle",
-      "archive": "Fichier d'archive",
+      "archive": "Fichier d’archive",
       "archiveSub": "mellow_archive.txt — garde trace de ce qui est téléchargé, s’importe comme liste de liens",
       "archiveDefault": "mellow_archive.txt (dans le dossier de téléchargement)"
     },
@@ -118,7 +118,7 @@
     },
     "behavior": {
       "tag": "CONDUITE",
-      "title": "CONDUITE DE L'APPLI",
+      "title": "CONDUITE DE L’APPLI",
       "workers": "Téléchargements simultanés",
       "workersSub": "Tâches en même temps — 1 ménage le mieux les limites des sites",
       "later": "Les téléchargements « Plus tard » partent à",
@@ -217,7 +217,7 @@
       "light": "CLAIR"
     },
     "interface": {
-      "title": "PRÉFÉRENCES D'AFFICHAGE",
+      "title": "PRÉFÉRENCES D’AFFICHAGE",
       "victory": "Animation de fin de playlist",
       "victorySub": "L’écran de victoire quand une playlist du Feed se termine",
       "sync": "Animation de fin de synchro",
@@ -226,10 +226,10 @@
     "danger": {
       "tag": "DANGER",
       "title": "ZONE DANGEREUSE",
-      "purge": "Vider l'historique",
+      "purge": "Vider l’historique",
       "purgeSub": "Efface chaque enregistrement de téléchargement et les stats qui en viennent ; la bibliothèque reste",
-      "purgeButton": "VIDER L'HISTORIQUE",
-      "modalTitle": "VIDER L'HISTORIQUE DES TÉLÉCHARGEMENTS",
+      "purgeButton": "VIDER L’HISTORIQUE",
+      "modalTitle": "VIDER L’HISTORIQUE DES TÉLÉCHARGEMENTS",
       "text1": "Cela efface pour de bon chaque enregistrement de téléchargement : la liste de l’historique, les chiffres des stats et les notes « déjà téléchargé ».",
       "text2": "Vos fichiers, les dossiers du Vault, les playlists liées et leurs réglages de synchro restent tels quels.",
       "text3": "Impossible de revenir en arrière."
@@ -323,14 +323,14 @@
     }
   },
   "queue": {
-    "label": "FILE D'ATTENTE",
+    "label": "FILE D’ATTENTE",
     "title": "FILE",
-    "titleAccent": "D'ATTENTE",
+    "titleAccent": "D’ATTENTE",
     "clearQueue": "VIDER LA FILE",
     "stats": {
       "active": "EN COURS",
       "queued": "EN ATTENTE",
-      "queuedHint": "Les téléchargements qui attendent leur tour, plus ce qu'il reste de la playlist en cours",
+      "queuedHint": "Les téléchargements qui attendent leur tour, plus ce qu’il reste de la playlist en cours",
       "paused": "EN PAUSE",
       "failed": "ÉCHECS"
     },
@@ -392,7 +392,7 @@
       "nothingNew": "RIEN DE NOUVEAU — LE DOSSIER A TOUT",
       "skipHint": "✕ SAUTÉ CETTE FOIS (LA PROCHAINE SYNCHRO RÉESSAIE)",
       "done": "FAIT",
-      "noCompleted": "RIEN DE TERMINÉ POUR L'INSTANT"
+      "noCompleted": "RIEN DE TERMINÉ POUR L’INSTANT"
     },
     "empty": {
       "tag": "FILE",
@@ -418,7 +418,7 @@
       "read": "✓ PLAYLIST LUE · {total}",
       "readHint": "Les playlists liées ont pu être lues",
       "have": "✓ {count} DÉJÀ DANS LE DOSSIER",
-      "haveHint": "Inscrits dans l'archive du dossier : la synchro les saute",
+      "haveHint": "Inscrits dans l’archive du dossier : la synchro les saute",
       "new": "↓ {count} À TÉLÉCHARGER",
       "upToDate": "✓ À JOUR",
       "failed": {
@@ -513,15 +513,15 @@
       "open": "OUVRIR",
       "showInFolder": "VOIR DANS LE DOSSIER",
       "gone": "fichier déplacé ou supprimé depuis",
-      "fromMix": "D'UN MIX YOUTUBE",
-      "fromPlaylist": "D'UNE PLAYLIST",
+      "fromMix": "D’UN MIX YOUTUBE",
+      "fromPlaylist": "D’UNE PLAYLIST",
       "justThis": "juste cette vidéo",
       "wholeMix": "TOUT LE MIX",
       "wholePlaylist": "TOUTE LA PLAYLIST",
-      "playlistHint": "Ce qu'il reste à télécharger, et sa durée totale (quand le site la donne)",
+      "playlistHint": "Ce qu’il reste à télécharger, et sa durée totale (quand le site la donne)",
       "playlistTag": "PLAYLIST · {count}",
       "onlyFree": "Plus que {free} de libre sur le disque de téléchargement",
-      "estimated": "Estimé d'après les formats que propose le site",
+      "estimated": "Estimé d’après les formats que propose le site",
       "wontFit": " · NE TIENT PAS"
     },
     "actions": {
@@ -611,7 +611,7 @@
       "presetApplied": "Favori appliqué",
       "presetSaved": "Favori gardé",
       "noUrls": "Aucun lien",
-      "noUrlsText": "{file} ne contient aucun lien ni ligne d'archive valable",
+      "noUrlsText": "{file} ne contient aucun lien ni ligne d’archive valable",
       "archiveImported": "Archive importée",
       "oneUrlFrom": "1 lien de {file}",
       "imported": "Importé",
@@ -675,23 +675,23 @@
       "embed_thumbnail": "Miniature intégrée",
       "embed_subs": "Sous-titres",
       "normalize_audio": "Volume égalisé",
-      "music_tags": "Tags d'album",
+      "music_tags": "Tags d’album",
       "lyrics": "Paroles synchronisées",
       "embed_chapters": "Chapitres",
       "embed_metadata": "Métadonnées",
       "sponsorblock": "SponsorBlock"
     },
     "hints": {
-      "normalize_audio": "Met tous les morceaux au même volume (EBU R128, -14 LUFS, comme les services de streaming). Réencode l'audio",
-      "music_tags": "Une playlist devient un album dans les applis de musique : son nom pour l'album, la place de chaque morceau pour le numéro de piste, les artistes sans « - Topic ». Un vrai album (YouTube Music) est gardé",
+      "normalize_audio": "Met tous les morceaux au même volume (EBU R128, -14 LUFS, comme les services de streaming). Réencode l’audio",
+      "music_tags": "Une playlist devient un album dans les applis de musique : son nom pour l’album, la place de chaque morceau pour le numéro de piste, les artistes sans « - Topic ». Un vrai album (YouTube Music) est gardé",
       "lyrics": "Enregistre un fichier .lrc à côté de chaque morceau, pour les lecteurs qui affichent les paroles ligne par ligne. Tirées des sous-titres de la vidéo, sinon de LRCLIB, un site de paroles gratuit qui reçoit le nom du morceau",
       "sponsorblock": "Coupe les sponsors et d’autres passages des vidéos YouTube : à choisir dans Config → Téléchargements par défaut"
     },
     "best": "MAX",
-    "savedNote": "{asked} choisi : cette vidéo va jusqu'à {height}p"
+    "savedNote": "{asked} choisi : cette vidéo va jusqu’à {height}p"
   },
   "time": {
-    "justNow": "à l'instant",
+    "justNow": "à l’instant",
     "minutes": "il y a {count} min",
     "hours": "il y a {count} h",
     "days": "il y a {count} j",
@@ -737,13 +737,13 @@
     "empty": "CHOISISSEZ UN MODÈLE OU ÉCRIVEZ UNE REQUÊTE",
     "schema": "SCHÉMA DES TABLES",
     "api": {
-      "title": "RÉFÉRENCE DE L'API",
+      "title": "RÉFÉRENCE DE L’API",
       "intro": "Pour les programmes de cet ordinateur. Chaque requête envoie {header} ; la clé se crée, avec ses droits, dans Config → API ACCESS.",
       "key": "clé",
       "anyKey": "toute clé",
-      "status": "Versions de l'appli et de yt-dlp, téléchargements en attente et en cours",
+      "status": "Versions de l’appli et de yt-dlp, téléchargements en attente et en cours",
       "downloads": "Met un téléchargement en file  {url, mode?, quality?, container?, audio_format?, audio_quality?}",
-      "queue": "La file : le lien, le nom et l'état de chaque tâche",
+      "queue": "La file : le lien, le nom et l’état de chaque tâche",
       "events": "La progression en server-sent events (text/event-stream)",
       "where": "Les téléchargements vont dans votre dossier, avec vos réglages de Config. Réglages, fichiers, historique et sauvegardes : MellowDLP seul.",
       "baseUrl": "Adresse de base :",
@@ -759,10 +759,10 @@
       "saving": "ENREGISTREMENT…"
     },
     "events": {
-      "title": "FLUX D'ÉVÉNEMENTS EN DIRECT",
+      "title": "FLUX D’ÉVÉNEMENTS EN DIRECT",
       "connected": "● CONNECTÉ",
       "clear": "EFFACER",
-      "waiting": "En attente d'événements…"
+      "waiting": "En attente d’événements…"
     }
   },
   "analytics": {
@@ -812,10 +812,10 @@
       "trend": "Rythme des téléchargements",
       "trendSub": "TÉLÉCHARGEMENTS PAR JOUR — {span}",
       "formats": "Espace par format",
-      "formatsSub": "RÉPARTITION DE L'ESPACE DISQUE",
+      "formatsSub": "RÉPARTITION DE L’ESPACE DISQUE",
       "platforms": "Par plateforme",
       "platformsSub": "TÉLÉCHARGEMENTS PAR SOURCE",
-      "hours": "Heures d'activité",
+      "hours": "Heures d’activité",
       "hoursSub": "TÉLÉCHARGEMENTS PAR HEURE DE LA JOURNÉE",
       "growth": "Croissance du stockage",
       "growthSub": "ESPACE DISQUE CUMULÉ AU FIL DU TEMPS",
@@ -841,7 +841,7 @@
     "recent": {
       "title": "Derniers téléchargements",
       "sub": "LES 10 DERNIERS ENREGISTREMENTS DE DUCKDB",
-      "none": "RIEN D'ENREGISTRÉ POUR L'INSTANT — TÉLÉCHARGEZ POUR REMPLIR LE LAC DE DONNÉES"
+      "none": "RIEN D’ENREGISTRÉ POUR L’INSTANT — TÉLÉCHARGEZ POUR REMPLIR LE LAC DE DONNÉES"
     },
     "columns": {
       "title": "TITRE",
@@ -864,7 +864,7 @@
       "cancelled": "ANNULÉ"
     },
     "history": {
-      "title": "Tout l'historique",
+      "title": "Tout l’historique",
       "sub": "CHAQUE TÉLÉCHARGEMENT — RECHERCHER · RETÉLÉCHARGER · OUVRIR",
       "search": "Titre, lien ou chaîne…",
       "prev": "‹ PRÉC.",
@@ -873,12 +873,12 @@
       "againButton": "↻ DL",
       "open": "Ouvrir le fichier",
       "openButton": "▶ OUVRIR",
-      "delete": "Effacer de l'historique",
+      "delete": "Effacer de l’historique",
       "none": "AUCUN ENREGISTREMENT NE CORRESPOND"
     },
     "wrapped": {
       "button": "✦ WRAPPED",
-      "hint": "Le bilan de l'année",
+      "hint": "Le bilan de l’année",
       "title": "✦ MELLOW WRAPPED {year}",
       "loading": "ON FAIT LES COMPTES…",
       "failed": "IMPOSSIBLE DE CHARGER {year}. RÉESSAYEZ DANS UN INSTANT.",
@@ -895,7 +895,7 @@
     },
     "toast": {
       "requeued": "Remis dans la file",
-      "exportFailed": "Échec de l'export"
+      "exportFailed": "Échec de l’export"
     }
   },
   "vault": {
@@ -918,7 +918,7 @@
       "refresh": "↻ ACTUALISER",
       "syncAllHint": "Synchroniser tous les dossiers qui ont une playlist liée",
       "syncAll": "↻ TOUT SYNCHRO",
-      "dupesHint": "Trouver les fichiers en double d'un dossier à l'autre",
+      "dupesHint": "Trouver les fichiers en double d’un dossier à l’autre",
       "dupes": "⧉ DOUBLONS",
       "watch": "SURVEILLER",
       "addPlaylist": "+ PLAYLIST",
@@ -936,7 +936,7 @@
       },
       "synced": "SYNCHRO {when}",
       "missing": "⚠ INTROUVABLE",
-      "missingHint": "Le dossier n'est plus là : son disque est-il branché ? La synchro auto et TOUT SYNCHRO attendent son retour.",
+      "missingHint": "Le dossier n’est plus là : son disque est-il branché ? La synchro auto et TOUT SYNCHRO attendent son retour.",
       "failuresHint": "Ouvrez le dossier pour voir le rapport de la dernière synchro",
       "failures": {
         "one": "LA DERNIÈRE SYNCHRO A ÉCHOUÉ",
@@ -952,7 +952,7 @@
       "rename": "Renommer",
       "moveHint": "Déplacer le dossier ailleurs ; ses playlists, ses réglages de synchro et son historique suivent",
       "move": "Déplacer vers…",
-      "archive": "Créer le fichier d'archive",
+      "archive": "Créer le fichier d’archive",
       "remove": "Retirer du Vault"
     },
     "folder": {
@@ -1038,7 +1038,7 @@
       "retry": "↻ RELANCER"
     },
     "file": {
-      "preview": "Aperçu dans l'appli",
+      "preview": "Aperçu dans l’appli",
       "player": "Ouvrir dans le lecteur",
       "explorer": "Ouvrir le dossier",
       "delete": "Supprimer",
@@ -1054,7 +1054,7 @@
       "manage": "Ouvrez le dossier pour gérer les fichiers directement."
     },
     "watch": {
-      "title": "SURVEILLER UN DOSSIER — FICHIER D'ARCHIVE",
+      "title": "SURVEILLER UN DOSSIER — FICHIER D’ARCHIVE",
       "noArchive": "SANS ARCHIVE",
       "yes": "OUI, LE CRÉER",
       "ask": "Créer un {file} dans ce dossier ?",
@@ -1089,11 +1089,11 @@
       "over": "⚠ {size} au-delà du budget",
       "candidates": "VOIR QUOI LIBÉRER",
       "scanning": "ANALYSE…",
-      "toFree": "Les fichiers les plus anciens pour libérer {size} (rien n'est supprimé tout seul) :",
+      "toFree": "Les fichiers les plus anciens pour libérer {size} (rien n’est supprimé tout seul) :",
       "open": "OUVRIR LE DOSSIER"
     },
     "retag": {
-      "title": "RETAGUER — TAGS D'ALBUM",
+      "title": "RETAGUER — TAGS D’ALBUM",
       "tagging": "TAGS EN COURS…",
       "go": {
         "one": "♪ RETAGUER {count} FICHIER",
@@ -1104,12 +1104,12 @@
         "other": "Écrit dans les {count} morceaux de ce dossier, comme pour un nouveau téléchargement :"
       },
       "albumWord": "Album",
-      "albumArtistWord": "artiste de l'album",
+      "albumArtistWord": "artiste de l’album",
       "album": "{album} : {source}, et {albumArtist} Various Artists",
       "fromPlaylist": "le nom de la playlist liée",
       "fromFolder": "le nom du dossier",
       "trackWord": "Numéro de piste",
-      "nowWord": "aujourd'hui",
+      "nowWord": "aujourd’hui",
       "track": "{track} : la place de chaque morceau dans la playlist {now} (elle est relue : une playlist réordonnée est renumérotée)",
       "artistWord": "Artiste",
       "artist": "{artist} : sans « - Topic » ni « VEVO »",
@@ -1132,8 +1132,8 @@
       "go": "⇄ DÉPLACER",
       "folder": "DOSSIER",
       "into": "VERS",
-      "body": "Le dossier part là-bas avec tout ce qu'il contient. Ses playlists liées, son format et son horaire de synchro, son nom, son budget et son historique le suivent, son fichier d'archive aussi : la prochaine synchro ne retéléchargera pas ce qu'il a déjà.",
-      "note": "Sur un autre disque, les fichiers sont d'abord copiés : un gros dossier prend un moment."
+      "body": "Le dossier part là-bas avec tout ce qu’il contient. Ses playlists liées, son format et son horaire de synchro, son nom, son budget et son historique le suivent, son fichier d’archive aussi : la prochaine synchro ne retéléchargera pas ce qu’il a déjà.",
+      "note": "Sur un autre disque, les fichiers sont d’abord copiés : un gros dossier prend un moment."
     },
     "toast": {
       "invalidBudget": "Budget invalide",
@@ -1146,10 +1146,10 @@
       "syncStarted": "Synchro lancée",
       "tagsUpdated": "Tags à jour",
       "tagged": {
-        "one": "{count} fichier tagué comme l'album « {album} »",
-        "other": "{count} fichiers tagués comme l'album « {album} »"
+        "one": "{count} fichier tagué comme l’album « {album} »",
+        "other": "{count} fichiers tagués comme l’album « {album} »"
       },
-      "numbered": ", numérotés dans l'ordre de la playlist ({count})",
+      "numbered": ", numérotés dans l’ordre de la playlist ({count})",
       "unchanged": " · {count} déjà bons",
       "notWritten": " · {count} impossibles à écrire",
       "retagFailed": "Échec des tags",
@@ -1180,8 +1180,8 @@
       },
       "notDeleted": "Pas supprimé",
       "notDeletedText": {
-        "one": "{count} fichier n'a pas pu être supprimé (ouvert ailleurs ou en lecture seule ?)",
-        "other": "{count} fichiers n'ont pas pu être supprimés (ouverts ailleurs ou en lecture seule ?)"
+        "one": "{count} fichier n’a pas pu être supprimé (ouvert ailleurs ou en lecture seule ?)",
+        "other": "{count} fichiers n’ont pas pu être supprimés (ouverts ailleurs ou en lecture seule ?)"
       },
       "removed": "Retiré",
       "moved": "Dossier déplacé",
@@ -1229,24 +1229,24 @@
       "addOnly": "AJOUT SEUL",
       "mirror": "MIROIR",
       "destructive": " DESTRUCTEUR",
-      "mirrorHint": "MIROIR se lance depuis les OPTIONS DE SYNCHRO du dossier : il montre ce qu'il supprimerait et demande d'abord. SYNCHRO et la synchro auto ne font qu'ajouter.",
+      "mirrorHint": "MIROIR se lance depuis les OPTIONS DE SYNCHRO du dossier : il montre ce qu’il supprimerait et demande d’abord. SYNCHRO et la synchro auto ne font qu’ajouter.",
       "options": "OPTIONS"
     },
     "link": {
       "title": "LIER UNE PLAYLIST — {name}",
       "url": "LIEN DE LA PLAYLIST",
       "go": "LIER",
-      "fromFileHint": "Importer des liens d'un fichier .txt (un lien par ligne)",
+      "fromFileHint": "Importer des liens d’un fichier .txt (un lien par ligne)",
       "fromFile": "DEPUIS UN FICHIER",
-      "none": "AUCUNE PLAYLIST LIÉE POUR L'INSTANT",
+      "none": "AUCUNE PLAYLIST LIÉE POUR L’INSTANT",
       "noUrlsText": "Aucun lien valable dans le fichier (format : http... ou « youtube ID_VIDEO »)",
-      "archive": "l'archive",
+      "archive": "l’archive",
       "urlList": "la liste de liens",
       "importedText": {
         "one": "{count} lien depuis {format}",
         "other": "{count} liens depuis {format}"
       },
-      "importFailed": "L'import a échoué"
+      "importFailed": "L’import a échoué"
     },
     "sync": {
       "title": "SYNCHRO — {name}",
@@ -1255,7 +1255,7 @@
       "previewMirror": "APERÇU DU MIROIR",
       "syncNow": "SYNCHRO",
       "loading": "CHARGEMENT…",
-      "noPlaylist": "Aucune playlist liée. Passez d'abord par ⋮ → Lier une playlist.",
+      "noPlaylist": "Aucune playlist liée. Passez d’abord par ⋮ → Lier une playlist.",
       "linked": "PLAYLISTS LIÉES ({count})",
       "schedule": "HORAIRE DE SYNCHRO AUTO",
       "scheduleDefault": "PAR DÉFAUT",
@@ -1263,7 +1263,7 @@
       "schedule6h": "TOUTES LES 6 H",
       "scheduleDaily": "CHAQUE JOUR",
       "scheduleWeekly": "CHAQUE SEMAINE",
-      "autoOff": "La synchro auto est coupée pour toute l'appli — activez-la dans CONFIG → BEHAVIOR pour que les horaires tournent.",
+      "autoOff": "La synchro auto est coupée pour toute l’appli — activez-la dans CONFIG → BEHAVIOR pour que les horaires tournent.",
       "saved": "Le format et les options sont gardés pour ce dossier dès que vous les choisissez : SYNCHRO, TOUT SYNCHRO et la synchro auto les utilisent aussi.",
       "busy": "⚠ Un téléchargement est en cours. La synchro passera juste après.",
       "queueSync": "METTRE EN FILE",
@@ -1276,7 +1276,7 @@
       },
       "queued": "Synchro en file",
       "failed": "La synchro a échoué",
-      "previewFailed": "L'aperçu a échoué"
+      "previewFailed": "L’aperçu a échoué"
     },
     "mirror": {
       "title": "DIFF DU MIROIR — {name}",
@@ -1295,8 +1295,8 @@
         "other": "= {count} éléments inchangés"
       },
       "unread": {
-        "one": "⚠ {count} playlist n'a pas pu être lue : rien ne sera supprimé cette fois (ses fichiers auraient l'air orphelins). Les nouveautés sont quand même téléchargées.",
-        "other": "⚠ {count} playlists n'ont pas pu être lues : rien ne sera supprimé cette fois (leurs fichiers auraient l'air orphelins). Les nouveautés sont quand même téléchargées."
+        "one": "⚠ {count} playlist n’a pas pu être lue : rien ne sera supprimé cette fois (ses fichiers auraient l’air orphelins). Les nouveautés sont quand même téléchargées.",
+        "other": "⚠ {count} playlists n’ont pas pu être lues : rien ne sera supprimé cette fois (leurs fichiers auraient l’air orphelins). Les nouveautés sont quand même téléchargées."
       },
       "noChanges": "Rien à changer — le dossier colle à toutes ses playlists.",
       "label": "{name} — synchro miroir",
@@ -1312,7 +1312,7 @@
       "deleting": "SUPPRESSION…",
       "deleteAll": "SUPPRIMER TOUTES LES PETITES COPIES ({size})",
       "scanning": "EXAMEN DES DOSSIERS DU VAULT…",
-      "none": "AUCUN DOUBLON — chaque [IDvidéo] n'apparaît qu'une fois.",
+      "none": "AUCUN DOUBLON — chaque [IDvidéo] n’apparaît qu’une fois.",
       "summary": {
         "one": "{count} vidéo en double · {size} à récupérer",
         "other": "{count} vidéos en double · {size} à récupérer"
@@ -1327,8 +1327,8 @@
         "other": "{count} petites copies supprimées"
       },
       "notDeletedCopies": {
-        "one": "{count} copie n'a pas pu être supprimée",
-        "other": "{count} copies n'ont pas pu être supprimées"
+        "one": "{count} copie n’a pas pu être supprimée",
+        "other": "{count} copies n’ont pas pu être supprimées"
       }
     },
     "rename": {
@@ -1337,7 +1337,7 @@
     },
     "prompt": {
       "title": "GARDER DANS LE VAULT ?",
-      "ask": "C'est une playlist. Voulez-vous la garder dans le Vault ?",
+      "ask": "C’est une playlist. Voulez-vous la garder dans le Vault ?",
       "linkExisting": "LIER À UN DOSSIER DU VAULT",
       "createNew": "CRÉER UNE ENTRÉE DANS LE VAULT",
       "justDownload": "JUSTE TÉLÉCHARGER",
@@ -1345,9 +1345,9 @@
       "selectPlaceholder": "— Choisir un dossier —",
       "linking": "LIAISON…",
       "linkAndDownload": "LIER ET TÉLÉCHARGER",
-      "entryName": "NOM DE L'ENTRÉE",
+      "entryName": "NOM DE L’ENTRÉE",
       "folder": "DOSSIER (FACULTATIF)",
-      "folderPlaceholder": "Celui de Config s'il est vide",
+      "folderPlaceholder": "Celui de Config s’il est vide",
       "saving": "ENREGISTREMENT…",
       "createAndDownload": "CRÉER ET TÉLÉCHARGER",
       "linked": "Liée",
@@ -1356,6 +1356,225 @@
       "added": "Ajoutée au VAULT",
       "addedText": "{name} gardée dans la bibliothèque"
     }
+  },
+  "chrome": {
+    "nav": {
+      "core": "PRINCIPAL",
+      "lake": "LAC DE DONNÉES",
+      "feed": "FEED",
+      "queue": "FILE",
+      "vault": "VAULT",
+      "analytics": "ANALYSES",
+      "signal": "API SIGNAL",
+      "config": "CONFIG"
+    },
+    "path": {
+      "feed": "COMMANDE"
+    },
+    "system": "SYSTÈME // {version}",
+    "stats": {
+      "title": "ÉTAT DU SYSTÈME",
+      "speed": "VITESSE",
+      "records": "TÉLÉCHARGÉS",
+      "total": "VOLUME",
+      "library": "PLAYLISTS",
+      "ffmpegMissing": "FFMPEG ABSENT",
+      "lastFailed": "DERNIER ÉCHOUÉ",
+      "nominal": "TOUT EST EN ORDRE"
+    },
+    "top": {
+      "guide": "? GUIDE",
+      "guideHint": "À quoi sert chaque partie de cette page (G)"
+    },
+    "window": {
+      "minimize": "Réduire",
+      "maximize": "Agrandir",
+      "restore": "Restaurer",
+      "close": "Fermer"
+    },
+    "status": {
+      "idle": "AU REPOS",
+      "paused": "EN PAUSE",
+      "processing": "TRAITEMENT",
+      "receiving": "RÉCEPTION",
+      "item": "N°",
+      "itemHint": "{done} sur {total} faits",
+      "speedHint": "Vitesse de téléchargement",
+      "eta": "RESTE",
+      "starting": "Démarrage…",
+      "moreJobs": {
+        "one": "+{count} TÂCHE",
+        "other": "+{count} TÂCHES"
+      },
+      "moreJobsHint": "{count} téléchargements en cours : la File les montre",
+      "ffmpegGetting": "Téléchargement et vérification de FFmpeg",
+      "ffmpegInstalling": "FFMPEG : INSTALLATION…",
+      "ffmpegGet": "FFMPEG ABSENT — INSTALLER",
+      "ffmpegGetHint": "FFmpeg assemble, convertit et coupe. Cliquez pour le télécharger dans MellowDLP (vérifié avec son empreinte publiée)",
+      "ffmpegMissing": "FFMPEG ABSENT",
+      "ffmpegNeeded": "FFmpeg est nécessaire pour assembler, convertir et couper.",
+      "clickConfig": "{why} Cliquez pour ouvrir Config.",
+      "diskLowAction": "DISQUE PRESQUE PLEIN — {size}",
+      "diskLowHint": "Il reste peu de place sur le disque des téléchargements. Cliquez pour ouvrir le dossier",
+      "appUpdate": "⬆ MELLOWDLP {version} — INSTALLER",
+      "appGet": "⬆ MELLOWDLP {version} — L’OBTENIR",
+      "appUpdateHint": "Télécharger, vérifier et installer MellowDLP {version}, puis redémarrer",
+      "releasePage": "Ouvrir la page de la version",
+      "ytdlpUpdate": "YT-DLP {version} — INSTALLER",
+      "ytdlpHint": "yt-dlp {installed} → {latest} : les sites changent, un yt-dlp plus récent suit le rythme",
+      "noJs": "SANS MOTEUR JS",
+      "noJsHint": "YouTube demande un moteur JavaScript (Node.js, Deno…) pour lire certaines vidéos. Cliquez pour ouvrir Config → Moteur JavaScript",
+      "found": "trouvé",
+      "missing": "absent",
+      "jsRuntime": "Moteur JS {state}",
+      "sys": "SYS",
+      "systems": "Système : {list}",
+      "disk": "DISQUE",
+      "diskLow": "DISQUE PRESQUE PLEIN",
+      "diskHint": "Espace libre sur le disque des téléchargements (la règle : 0,1 Go · 1 Go · 10 Go · 100 Go · 1 To)",
+      "out": "DEST.",
+      "outHint": "Ouvrir le dossier de téléchargement : {folder}",
+      "ffmpegPct": "FFMPEG {pct} %"
+    }
+  },
+  "app": {
+    "splash": {
+      "welcome": "BIENVENUE, ADMINISTRATEUR",
+      "skip": "Cliquez pour passer",
+      "sub": "MELLOW // COMMANDANT DU LAC DE DONNÉES{version}",
+      "connecting": "CONNEXION… ESSAI {count}/5",
+      "notSignedIn": "NON CONNECTÉ",
+      "notOpened": "Cette page n’a pas été ouverte par MellowDLP, ou MellowDLP a redémarré depuis. Ouvrez MellowDLP par son icône : il ouvre une fenêtre connectée.",
+      "stillNot": "Toujours rien ? Prenez la dernière version de MellowDLP :"
+    },
+    "victory": {
+      "title": "✦ PLAYLIST TERMINÉE ✦",
+      "items": {
+        "one": "{count} ÉLÉMENT TÉLÉCHARGÉ",
+        "other": "{count} ÉLÉMENTS TÉLÉCHARGÉS"
+      },
+      "dismiss": "cliquez n’importe où, ou attendez 5 s"
+    },
+    "titleProcessing": "⚙ traitement — MellowDLP",
+    "shortcuts": {
+      "title": "RACCOURCIS CLAVIER",
+      "pages": "Aller à Feed / File / Vault / Analyses / Signal / Config",
+      "guide": "Guide : à quoi sert chaque partie de la page",
+      "help": "Afficher ou fermer cette aide",
+      "escKey": "Échap",
+      "esc": "Fermer les fenêtres",
+      "enterKey": "Entrée (Feed)",
+      "enter": "Coller → Analyser → Télécharger",
+      "pasteKey": "Ctrl+V / déposer un lien",
+      "paste": "Partout hors d’un champ de texte : l’analyser dans le Feed"
+    },
+    "resume": {
+      "title": "REPRENDRE LES TÉLÉCHARGEMENTS ?",
+      "discard": "ABANDONNER",
+      "resume": "TOUT REPRENDRE",
+      "intro": {
+        "one": "{count} téléchargement n’était pas fini à la dernière fermeture de l’appli :",
+        "other": "{count} téléchargements n’étaient pas finis à la dernière fermeture de l’appli :"
+      },
+      "more": {
+        "one": "+{count} autre",
+        "other": "+{count} autres"
+      }
+    },
+    "jobType": {
+      "feed": "FEED",
+      "sync": "SYNCHRO"
+    },
+    "whatsNew": {
+      "title": "NOUVEAUTÉS",
+      "current": "CETTE VERSION",
+      "close": "PARFAIT"
+    },
+    "update": {
+      "title": "MISE À JOUR VERS v{version}",
+      "downloading": "TÉLÉCHARGEMENT",
+      "installing": "INSTALLATION",
+      "restarting": "REDÉMARRAGE",
+      "closes": "MellowDLP se ferme et se rouvre sur la nouvelle version. Les téléchargements inachevés seront proposés à nouveau.",
+      "checked": "Le téléchargement est vérifié avec son empreinte publiée avant de remplacer quoi que ce soit."
+    }
+  },
+  "notify": {
+    "openFile": "OUVRIR",
+    "folder": "DOSSIER",
+    "later": "PLUS TARD",
+    "getFfmpeg": "INSTALLER FFMPEG",
+    "updateYtdlp": "METTRE À JOUR YT-DLP",
+    "openConfig": "OUVRIR CONFIG",
+    "releasePage": "PAGE DE LA VERSION",
+    "updateNow": "METTRE À JOUR",
+    "updateRestart": "INSTALLER ET REDÉMARRER",
+    "getIt": "L’OBTENIR",
+    "analyze": "ANALYSER",
+    "ffmpegFailed": "Installation de FFmpeg échouée",
+    "ffmpegInstalled": "FFmpeg installé",
+    "ffmpegMissing": "FFmpeg absent",
+    "ffmpegOffer": "Nécessaire pour enregistrer les vidéos YouTube et convertir l’audio. MellowDLP peut le télécharger pour vous (environ 150 à 200 Mo, vérifié avec son empreinte publiée).",
+    "ytdlpFailed": "Mise à jour échouée",
+    "updateFailed": "Mise à jour échouée",
+    "running": "Téléchargements en cours",
+    "runningBody": {
+      "one": "{count} téléchargement s’arrêtera pour la mise à jour et sera proposé à nouveau après le redémarrage.",
+      "other": "{count} téléchargements s’arrêteront pour la mise à jour et seront proposés à nouveau après le redémarrage."
+    },
+    "appAvailable": "MellowDLP {version} disponible",
+    "appCurrent": "Vous avez la {version}.",
+    "ytdlpAvailable": "Nouvelle version de yt-dlp",
+    "clipboard": "Lien trouvé dans le presse-papiers",
+    "addedVault": "Ajoutée au VAULT",
+    "playlistSaved": "Playlist enregistrée",
+    "restored": "File restaurée",
+    "restoredBody": {
+      "one": "{count} tâche remise en file",
+      "other": "{count} tâches remises en file"
+    },
+    "syncDone": "Synchro terminée",
+    "syncDoneDesktop": "Synchro terminée",
+    "syncUpToDate": "Synchro : à jour",
+    "sync": {
+      "named": "{name} : {text}",
+      "new": {
+        "one": "{count} nouveau",
+        "other": "{count} nouveaux"
+      },
+      "already": "{count} déjà dans le dossier",
+      "upToDate": "à jour, rien de nouveau",
+      "upToDateWith": "à jour, rien de nouveau ({count} déjà dans le dossier)",
+      "failed": {
+        "one": "{count} échec",
+        "other": "{count} échecs"
+      },
+      "mirrorNotApplied": "nouveautés ajoutées, rien supprimé : le miroir se lance depuis les OPTIONS DE SYNCHRO (il demande avant de supprimer)"
+    },
+    "withLimits": "Téléchargé avec des limites",
+    "done": "Téléchargement terminé",
+    "doneDesktop": "Téléchargement terminé",
+    "saved": "Fichier bien enregistré",
+    "failed": "Téléchargement échoué",
+    "failedNamed": "Échec : {name}",
+    "unknownItem": "Élément inconnu",
+    "outdated": "{message} — souvent, c’est que yt-dlp n’est plus à jour.",
+    "cancelled": "Annulé",
+    "stopped": "Téléchargement arrêté",
+    "queueDone": "File terminée",
+    "queueDoneBody": {
+      "one": "{count} téléchargement fini",
+      "other": "{count} téléchargements finis"
+    },
+    "allDone": "Tous les téléchargements sont finis",
+    "allDoneBody": {
+      "one": "{count} téléchargement fini",
+      "other": "{count} téléchargements finis"
+    },
+    "headsUp": "À noter",
+    "restartToFinish": "Redémarrez pour finir",
+    "updated": "À jour",
+    "ytdlpUpdated": "yt-dlp a bien été mis à jour"
   },
   "tactical": {
     "feed": {
@@ -1426,7 +1645,7 @@
       "wontFit": "TROP GROS",
       "estSize": "TAILLE EST.",
       "playlist": "PLAYLIST",
-      "eachSaved": "chaque élément est enregistré dès qu'il est fini",
+      "eachSaved": "chaque élément est enregistré dès qu’il est fini",
       "starting": "Démarrage…",
       "at": "⏾ À {time}",
       "active": "En cours",
@@ -1447,7 +1666,7 @@
       "readingList": "LECTURE DE LA LISTE…",
       "nothingLeft": "PLUS RIEN À TÉLÉCHARGER",
       "doneTag": "FAIT",
-      "nothingDone": "RIEN DE FINI POUR L'INSTANT",
+      "nothingDone": "RIEN DE FINI POUR L’INSTANT",
       "queued": "EN ATTENTE",
       "paused": "EN PAUSE",
       "processing": "TRAITEMENT",
@@ -1528,7 +1747,7 @@
       "clear": "Effacer",
       "retryAll": "↻ Tout relancer",
       "bayEmpty": "AUCUNE PLAYLIST",
-      "bayEmptySub": "Les éléments d'une playlist s'affichent ici pendant son téléchargement.",
+      "bayEmptySub": "Les éléments d’une playlist s’affichent ici pendant son téléchargement.",
       "more": {
         "one": "+{count} AUTRE DÉJÀ DANS LE DOSSIER",
         "other": "+{count} AUTRES DÉJÀ DANS LE DOSSIER"
@@ -1564,7 +1783,7 @@
       "syncAll": "↻ Tout synchroniser",
       "dupesHint": "Trouver les doublons entre les dossiers",
       "dupes": "Doublons",
-      "watchHint": "Surveiller un dossier à vous : il s'affiche ici comme les autres",
+      "watchHint": "Surveiller un dossier à vous : il s’affiche ici comme les autres",
       "watch": "+ Surveiller",
       "asleepEmpty": "Mellow dort : le Vault est vide",
       "empty": "VAULT VIDE",
@@ -1579,9 +1798,9 @@
       "menu": "Menu du dossier",
       "menuOf": "Menu de {name}",
       "allocation": "Répartition",
-      "nothingStored": "RIEN DE STOCKÉ POUR L'INSTANT",
+      "nothingStored": "RIEN DE STOCKÉ POUR L’INSTANT",
       "openFolder": "Ouvrir {name}",
-      "selectBay": "CHOISISSEZ UN DOSSIER POUR L'OUVRIR",
+      "selectBay": "CHOISISSEZ UN DOSSIER POUR L’OUVRIR",
       "fileMenu": "Menu du fichier",
       "back": "◂ INDEX",
       "playlist": "PLAYLIST · {name}",
@@ -1647,7 +1866,7 @@
       "spanAll": "DEPUIS LE DÉBUT",
       "span7d": "7 DERNIERS JOURS",
       "span30d": "30 DERNIERS JOURS",
-      "wrappedHint": "Le bilan de l'année",
+      "wrappedHint": "Le bilan de l’année",
       "wrapped": "✦ Wrapped",
       "export": "↓ Exporter en CSV",
       "successRate": "RÉUSSITE",
@@ -1692,31 +1911,31 @@
       "new": "NOUV.",
       "err": "ERR.",
       "time": "DURÉE",
-      "noSyncs": "AUCUNE SYNCHRO POUR L'INSTANT — LANCEZ-EN UNE DEPUIS LE VAULT",
+      "noSyncs": "AUCUNE SYNCHRO POUR L’INSTANT — LANCEZ-EN UNE DEPUIS LE VAULT",
       "latest": "Derniers",
       "latestSub": "10 DERNIERS ENREGISTREMENTS",
-      "noRecords": "RIEN POUR L'INSTANT — VOS TÉLÉCHARGEMENTS REMPLISSENT CE BILAN",
+      "noRecords": "RIEN POUR L’INSTANT — VOS TÉLÉCHARGEMENTS REMPLISSENT CE BILAN",
       "noDownloads": "AUCUN TÉLÉCHARGEMENT SUR LA PÉRIODE",
       "tempoLabel": "Téléchargements par jour sur {count} jours, {max} par jour au plus",
       "dayTip": "{day} : {done} faits",
       "dayTipFailed": "{day} : {done} faits, {failed} en échec",
       "dialLabel": "Téléchargements par heure, surtout à {hour}:00",
-      "dialNone": "Aucun téléchargement pour l'instant",
+      "dialNone": "Aucun téléchargement pour l’instant",
       "hourTip": {
         "one": "{hour}:00 — {count} téléchargement",
         "other": "{hour}:00 — {count} téléchargements"
       },
       "peakHour": "HEURE DE POINTE",
       "dialKey": "ANNEAUX : DIM (DEDANS) → SAM (DEHORS) · BORD : TOUS LES JOURS",
-      "noFiles": "AUCUN FICHIER POUR L'INSTANT",
+      "noFiles": "AUCUN FICHIER POUR L’INSTANT",
       "payloadLabel": "Espace pris par chaque format",
       "shareOf": "PART DE {size}",
-      "noSources": "AUCUNE SOURCE POUR L'INSTANT",
+      "noSources": "AUCUNE SOURCE POUR L’INSTANT",
       "noData": "RIEN SUR LA PÉRIODE",
       "archive": "Historique",
       "archiveSub": "TOUT · CHERCHER · RETÉLÉCHARGER · OUVRIR",
       "searchHint": "Titre, lien ou chaîne…",
-      "searchLabel": "Chercher dans l'historique",
+      "searchLabel": "Chercher dans l’historique",
       "type": "Type",
       "typeAll": "Tout",
       "typeVideo": "Vidéo",
@@ -1732,12 +1951,12 @@
       "again": "↻ Encore",
       "openHint": "Ouvrir le fichier",
       "open": "▶ Ouvrir",
-      "deleteHint": "Effacer de l'historique",
+      "deleteHint": "Effacer de l’historique",
       "noMatch": "AUCUN RÉSULTAT",
       "debriefLoading": "BILAN DE {year} EN COURS…",
       "debriefFailed": "IMPOSSIBLE DE CHARGER {year}. RÉESSAYEZ DANS UN INSTANT.",
       "debriefQuiet": "RIEN TÉLÉCHARGÉ EN {year} — UNE ANNÉE CALME.",
-      "debrief": "BILAN DE L'ANNÉE",
+      "debrief": "BILAN DE L’ANNÉE",
       "success": "RÉUSSITE",
       "debriefDownloads": "TÉLÉCHARGEMENTS",
       "hoursMedia": "HEURES DE MÉDIAS",
@@ -1766,7 +1985,7 @@
       "noCarrier": "PAS DE LIAISON",
       "relaysCount": "RELAIS {count}",
       "channels": "Canaux",
-      "localOnly": "DONNÉES LOCALES · UN SEUL SELECT · RIEN N'EST MODIFIÉ",
+      "localOnly": "DONNÉES LOCALES · UN SEUL SELECT · RIEN N’EST MODIFIÉ",
       "transmit": "Émettre",
       "selectOnly": "SQL · SELECT SEUL · {source}",
       "ownQuery": "VOTRE REQUÊTE",
@@ -1781,23 +2000,23 @@
       "export": "↓ Exporter en CSV",
       "error": "ERREUR",
       "awaiting": "EN ATTENTE DE RÉPONSE…",
-      "nothingYet": "RIEN D'ÉMIS — CHOISISSEZ UN CANAL, OU ÉCRIVEZ UNE REQUÊTE ET ÉMETTEZ",
+      "nothingYet": "RIEN D’ÉMIS — CHOISISSEZ UN CANAL, OU ÉCRIVEZ UNE REQUÊTE ET ÉMETTEZ",
       "link": "Liaison",
       "events": {
         "one": "{count} ÉVÉNEMENT",
         "other": "{count} ÉVÉNEMENTS"
       },
-      "listening": "À L'ÉCOUTE…",
+      "listening": "À L’ÉCOUTE…",
       "clear": "Effacer",
       "disconnect": "Couper",
-      "linkNote": "CHAQUE ÉVÉNEMENT QU'ENVOIE L'APPLI, EN DIRECT",
+      "linkNote": "CHAQUE ÉVÉNEMENT QU’ENVOIE L’APPLI, EN DIRECT",
       "connect": "● Se connecter",
       "relays": "Relais",
       "relaysSet": {
         "one": "{count} RÉGLÉ",
         "other": "{count} RÉGLÉS"
       },
-      "relaysNote": "ENVOIE DU JSON À D'AUTRES PROGRAMMES À LA FIN D'UN TÉLÉCHARGEMENT",
+      "relaysNote": "ENVOIE DU JSON À D’AUTRES PROGRAMMES À LA FIN D’UN TÉLÉCHARGEMENT",
       "onComplete": "SI RÉUSSI",
       "onError": "SI ERREUR",
       "remove": "Retirer",
@@ -1822,9 +2041,9 @@
       "diskFree": "Disque libre",
       "sections": "Sections",
       "sectionsCap": "SECTIONS",
-      "kept": "GARDÉ QUAND VOUS ENREGISTREZ · LES THÈMES S'APPLIQUENT AUSSITÔT",
+      "kept": "GARDÉ QUAND VOUS ENREGISTREZ · LES THÈMES S’APPLIQUENT AUSSITÔT",
       "commit": "Enregistrer →",
-      "reset": "Réglages d'usine"
+      "reset": "Réglages d’usine"
     },
     "chrome": {
       "nav": {
@@ -1877,13 +2096,13 @@
       "ffmpegGetting": "Téléchargement et vérification de FFmpeg",
       "installing": "INSTALLATION…",
       "ffmpegGetHint": "FFmpeg assemble, convertit et coupe. Cliquez pour le télécharger dans MellowDLP (vérifié avec son empreinte publiée)",
-      "ffmpegGet": "⚠ FFMPEG ABSENT — L'OBTENIR",
+      "ffmpegGet": "⚠ FFMPEG ABSENT — L’OBTENIR",
       "ffmpegNeeded": "FFmpeg est nécessaire pour assembler, convertir et couper.",
       "systems": "SYSTÈMES",
       "updateHint": "Télécharger, vérifier et installer MellowDLP {version}, puis redémarrer",
       "releasePage": "Ouvrir la page de la version",
       "update": "INSTALLER",
-      "getIt": "L'OBTENIR",
+      "getIt": "L’OBTENIR",
       "diskHint": "Espace libre sur le disque des téléchargements (jauge logarithmique : 1 Go, 10 Go, 100 Go)",
       "diskLow": "DISQUE PLEIN",
       "disk": "DISQUE",
@@ -1902,7 +2121,7 @@
       "items": "TÉLÉCHARGÉS",
       "state": "ÉTAT",
       "finished": "FINI À",
-      "closes": "CLIQUEZ N'IMPORTE OÙ POUR FERMER · SE FERME SEUL DANS {secs} S"
+      "closes": "CLIQUEZ N’IMPORTE OÙ POUR FERMER · SE FERME SEUL DANS {secs} S"
     },
     "splash": {
       "noAnswer": "PAS DE RÉPONSE",
@@ -1929,7 +2148,7 @@
       "localServer": "SERVEUR LOCAL",
       "noSession": "PAS DE SESSION",
       "notSignedIn": "NON CONNECTÉ",
-      "notOpened": "Cette page n'a pas été ouverte par MellowDLP, ou MellowDLP a redémarré depuis. Ouvrez MellowDLP par son icône : il ouvre une fenêtre connectée.",
+      "notOpened": "Cette page n’a pas été ouverte par MellowDLP, ou MellowDLP a redémarré depuis. Ouvrez MellowDLP par son icône : il ouvre une fenêtre connectée.",
       "stillNot": "Toujours rien ? Prenez la dernière version de MellowDLP :",
       "skip": "Cliquez pour passer",
       "starting": "DÉMARRAGE",

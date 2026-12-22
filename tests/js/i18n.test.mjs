@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { dictionaries } from './words.mjs';
 import { FORMAT_TOGGLES } from '../../gui/lib/constants.js';
 import {
   LANGUAGES, addLanguage, keysOf, language, onLanguageChange, resolveLanguage, setLanguage, t, tp, translate,
@@ -12,8 +13,6 @@ import {
 
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
-const dictionaries = Object.fromEntries(LANGUAGES.map(l => [l.id, JSON.parse(read(`gui/i18n/${l.id}.json`))]));
-for (const [id, dictionary] of Object.entries(dictionaries)) addLanguage(id, dictionary);
 
 function valueAt(dictionary, key) {
   return key.split('.').reduce((node, part) => node[part], dictionary);
@@ -105,12 +104,14 @@ test('a change of language reaches every listener, and t follows it', () => {
 const TRANSLATED = ['gui/pages/queue.jsx', 'gui/pages/feed.jsx', 'gui/components/pending-list.jsx', 'gui/pages/signal.jsx',
   'gui/pages/vault.jsx', 'gui/components/vault-modals.jsx', 'gui/pages/analytics.jsx',
   'gui/pages/config.jsx', 'gui/components/desktop-app.jsx', 'gui/components/api-access.jsx',
+  'gui/app.jsx', 'gui/components/common.jsx',
+  ...['chrome', 'loading', 'victory', 'titlebar'].map(name => `gui/components/${name}.jsx`),
   ...['feed', 'queue', 'vault', 'analytics', 'signal', 'config', 'chrome', 'victory', 'splash'].map(name => `gui/themes/tactical/${name}.jsx`)];
 // What may stay as written: symbols, and the Japanese subtitles (they stay as they are)
 const ALLOWED = /^[\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}⋮▶⏸✓↓/—·%+()'`{}.,:-]*$/u;
 
 // Names and codes that are the same in every language
-const CODE = new Set(['CTRL+ENTER', '/API/V1', 'NULL', '~/.MELLOW_DLP.JSON', 'OP-END', 'DLP', 'MELLOW', 'TLM', 'ADMIN',
+const CODE = new Set(['MELLOW ·', 'CTRL+ENTER', '/API/V1', 'NULL', '~/.MELLOW_DLP.JSON', 'OP-END', 'DLP', 'MELLOW', 'TLM', 'ADMIN',
   'DLP-01', 'LOCK', 'SYS//BOOT', 'MELLOWDLP', 'OPS CONSOLE', 'MELLOWDLP // OPS CONSOLE', 'VID', 'AUD', 'G', 'T+', 'S', '0.0 — 3.0 S']);
 
 function englishIn(source) {
@@ -118,21 +119,40 @@ function englishIn(source) {
   // Text between tags: <div>QUEUE EMPTY</div> (a tag's > follows a name, a quote, a brace or a slash;
   // a comparison's ` > 0` follows a space)
   for (const m of source.matchAll(/(?<=["}\w/])>([^<>{}]*)</g)) {
-    // Code between two elements (`) : tab === 'x' ? (`, `);  return (`) is no text
-    if (/===|&&|\|\||\) :|\? \(|\breturn \(/.test(m[1])) continue;
+    // Code between two elements (`) : tab === 'x' ? (`, `);  return (`, `);  if (i <`) is no text
+    if (/===|&&|\|\||\) :|\? \(|\breturn \(|^\);\s/.test(m[1])) continue;
     // nor is a ternary's next branch, between two elements (`</span>\n  : sysInfo.ffmpeg\n  ? <span>`)
     if (/^\s*:[^]*\?\s*$/.test(m[1])) continue;
     if (/[A-Za-z]/.test(m[1]) && !ALLOWED.test(m[1]) && !CODE.has(m[1].trim())) found.push(m[1].trim());
   }
   // Words in attributes a reader sees
   for (const m of source.matchAll(/\b(title|aria-label|placeholder|alt)="([^"]*)"/g)) {
-    if (/[A-Za-z]/.test(m[2]) && !m[2].startsWith('https://')) found.push(`${m[1]}="${m[2]}"`);
+    if (/[A-Za-z]{2}/.test(m[2]) && !m[2].startsWith('https://')) found.push(`${m[1]}="${m[2]}"`);
   }
   return found;
 }
 
 test('the translated pages keep no English in their markup', () => {
   for (const path of TRANSLATED) assert.deepEqual(englishIn(read(path)), [], path);
+});
+
+// Words in code: a toast's title or text, a button's label ({ label: 'LATER' }), an effect's title
+const IN_CODE = ['gui/app.jsx', 'gui/lib/downloads.js', 'gui/components/chrome.jsx', 'gui/components/common.jsx',
+  'gui/components/vault-modals.jsx', 'gui/components/desktop-app.jsx', 'gui/components/api-access.jsx',
+  // (not signal-logic.js: its presets' `label` is what signal.presets.<id> translates)
+  ...['feed', 'queue', 'vault', 'analytics', 'config'].map(name => `gui/pages/${name}-logic.js`)];
+function englishInCode(source) {
+  return [...source.matchAll(/(?:showNotif\(|\b(?:title|body|label|text)(?:=\{|: ))[^\n]*?(['"`])([A-Z][A-Za-z' ]{2,}[^'"`]*)\1/g)].map(m => m[2]);
+}
+
+test('no English in the toasts, labels and titles the code writes', () => {
+  assert.deepEqual(englishInCode("showNotif('Update Failed', e.message)"), ['Update Failed']);
+  assert.deepEqual(englishInCode("{ label: t('notify.later') }"), []);
+  for (const path of IN_CODE) assert.deepEqual(englishInCode(read(path)), [], path);
+});
+
+test('the French is written with ’, never the typewriter\'s \'', () => {
+  assert.deepEqual(keysOf(dictionaries.fr).filter(key => JSON.stringify(valueAt(dictionaries.fr, key)).includes("'")), []);
 });
 
 test('the scan finds English where it is', () => {

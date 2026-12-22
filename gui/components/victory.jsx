@@ -4,6 +4,7 @@
 'use strict';
 
 import { Mascot } from './common.jsx';
+import { t, tp } from '../lib/i18n.js';
 import { MASCOT_VICTORY_SAFE } from '../lib/mascots.js';
 
 export function VictoryOverlay({ data, dismissing, onDismiss }) {
@@ -27,7 +28,7 @@ export function VictoryOverlay({ data, dismissing, onDismiss }) {
         <div key={i} className="victory-sparkle" style={{ '--delay': s.delay, '--tx': s.tx, '--ty': s.ty, top: '50%', left: '50%' }} />
       ))}
       <Mascot src={MASCOT_VICTORY_SAFE} className="victory-mascot" wrapClass="victory-mascot" />
-      <div className="victory-text">✦ PLAYLIST COMPLETE ✦</div>
+      <div className="victory-text">{t('app.victory.title')}</div>
       {data && data.playlistName && (
         <div style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--t-bright)', fontStyle: 'italic', textAlign: 'center', maxWidth: 400 }}>
           "{data.playlistName}"
@@ -35,10 +36,10 @@ export function VictoryOverlay({ data, dismissing, onDismiss }) {
       )}
       {data && (data.itemCount > 0) && (
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--t-muted)', letterSpacing: '0.1em' }}>
-          {data.itemCount} ITEMS DOWNLOADED
+          {tp('app.victory.items', { count: data.itemCount })}
         </div>
       )}
-      <div className="victory-dismiss">click anywhere or wait 5s to dismiss</div>
+      <div className="victory-dismiss">{t('app.victory.dismiss')}</div>
     </div>
   );
 }

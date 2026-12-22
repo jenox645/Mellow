@@ -1246,6 +1246,198 @@
       "addedText": "{name} saved to library"
     }
   },
+  "chrome": {
+    "nav": {
+      "core": "CORE",
+      "lake": "DATA LAKE",
+      "feed": "FEED",
+      "queue": "QUEUE",
+      "vault": "VAULT",
+      "analytics": "ANALYTICS",
+      "signal": "SIGNAL API",
+      "config": "CONFIG"
+    },
+    "path": {
+      "feed": "COMMAND"
+    },
+    "system": "SYSTEM // {version}",
+    "stats": {
+      "title": "SYS STATUS",
+      "speed": "DL SPEED",
+      "records": "RECORDS",
+      "total": "TOTAL DB",
+      "library": "LIBRARY",
+      "ffmpegMissing": "FFMPEG MISSING",
+      "lastFailed": "LAST DL FAILED",
+      "nominal": "ALL SYSTEMS NOMINAL"
+    },
+    "top": {
+      "guide": "? GUIDE",
+      "guideHint": "What each part of this page does (G)"
+    },
+    "window": {
+      "minimize": "Minimize",
+      "maximize": "Maximize",
+      "restore": "Restore",
+      "close": "Close"
+    },
+    "status": {
+      "idle": "IDLE",
+      "paused": "PAUSED",
+      "processing": "PROCESSING",
+      "receiving": "RECEIVING",
+      "item": "ITEM",
+      "itemHint": "{done} of {total} done",
+      "speedHint": "Download speed",
+      "eta": "ETA",
+      "starting": "Starting…",
+      "moreJobs": {
+        "one": "+{count} JOB",
+        "other": "+{count} JOBS"
+      },
+      "moreJobsHint": "{count} downloads running: the Queue lists them",
+      "ffmpegGetting": "Downloading and checking FFmpeg",
+      "ffmpegInstalling": "FFMPEG INSTALLING…",
+      "ffmpegGet": "FFMPEG MISSING — GET IT",
+      "ffmpegGetHint": "FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)",
+      "ffmpegMissing": "FFMPEG MISSING",
+      "ffmpegNeeded": "FFmpeg is needed to merge, convert and trim.",
+      "clickConfig": "{why} Click for Config.",
+      "diskLowAction": "DISK LOW — {size}",
+      "diskLowHint": "Little free space left on the download drive. Click to open the download folder",
+      "appUpdate": "⬆ MELLOWDLP {version} — UPDATE",
+      "appGet": "⬆ MELLOWDLP {version} — GET IT",
+      "appUpdateHint": "Download, check and install MellowDLP {version}, then restart",
+      "releasePage": "Open the release page",
+      "ytdlpUpdate": "YT-DLP {version} — UPDATE",
+      "ytdlpHint": "yt-dlp {installed} → {latest}: sites change, a newer yt-dlp keeps up",
+      "noJs": "NO JS RUNTIME",
+      "noJsHint": "YouTube needs a JavaScript runtime (Node.js, Deno…) to read some videos. Click for Config → JavaScript Runtime",
+      "found": "found",
+      "missing": "missing",
+      "jsRuntime": "JS runtime {state}",
+      "sys": "SYS",
+      "systems": "System: {list}",
+      "disk": "DISK",
+      "diskLow": "DISK LOW",
+      "diskHint": "Free space on the download drive (the ruler: 0.1 GB · 1 GB · 10 GB · 100 GB · 1 TB)",
+      "out": "OUT",
+      "outHint": "Open the download folder: {folder}",
+      "ffmpegPct": "FFMPEG {pct}%"
+    }
+  },
+  "app": {
+    "splash": {
+      "welcome": "WELCOME, ADMINISTRATOR",
+      "skip": "Click to skip",
+      "sub": "MELLOW // DATA LAKE COMMANDER{version}",
+      "connecting": "CONNECTING... ATTEMPT {count}/5",
+      "notSignedIn": "NOT SIGNED IN",
+      "notOpened": "This page wasn't opened by MellowDLP, or MellowDLP has restarted since. Open MellowDLP from its icon: it opens a signed-in window.",
+      "stillNot": "Still not working? Get the latest MellowDLP:"
+    },
+    "victory": {
+      "title": "✦ PLAYLIST COMPLETE ✦",
+      "items": "{count} ITEMS DOWNLOADED",
+      "dismiss": "click anywhere or wait 5s to dismiss"
+    },
+    "titleProcessing": "⚙ processing — MellowDLP",
+    "shortcuts": {
+      "title": "KEYBOARD SHORTCUTS",
+      "pages": "Jump to Feed / Queue / Vault / Analytics / Signal / Config",
+      "guide": "Guide: what each part of this page does",
+      "help": "Toggle this help",
+      "escKey": "Esc",
+      "esc": "Close dialogs",
+      "enterKey": "Enter (Feed)",
+      "enter": "Paste → Analyze → Download",
+      "pasteKey": "Ctrl+V / drop a link",
+      "paste": "Anywhere outside a text field: analyze it on the Feed"
+    },
+    "resume": {
+      "title": "RESUME PENDING DOWNLOADS?",
+      "discard": "DISCARD",
+      "resume": "RESUME ALL",
+      "intro": "{count} download(s) hadn't finished when the app last closed:",
+      "more": "+{count} more"
+    },
+    "jobType": {
+      "feed": "FEED",
+      "sync": "SYNC"
+    },
+    "whatsNew": {
+      "title": "WHAT'S NEW",
+      "current": "THIS VERSION",
+      "close": "NICE"
+    },
+    "update": {
+      "title": "UPDATING TO v{version}",
+      "downloading": "DOWNLOADING",
+      "installing": "INSTALLING",
+      "restarting": "RESTARTING",
+      "closes": "MellowDLP closes now and opens again on the new version. Unfinished downloads are offered again.",
+      "checked": "The download is checked against its published checksum before anything is replaced."
+    }
+  },
+  "notify": {
+    "openFile": "OPEN FILE",
+    "folder": "FOLDER",
+    "later": "LATER",
+    "getFfmpeg": "GET FFMPEG",
+    "updateYtdlp": "UPDATE YT-DLP",
+    "openConfig": "OPEN CONFIG",
+    "releasePage": "RELEASE PAGE",
+    "updateNow": "UPDATE NOW",
+    "updateRestart": "UPDATE & RESTART",
+    "getIt": "GET IT",
+    "analyze": "ANALYZE",
+    "ffmpegFailed": "FFmpeg Install Failed",
+    "ffmpegInstalled": "FFmpeg Installed",
+    "ffmpegMissing": "FFmpeg Missing",
+    "ffmpegOffer": "Needed to save YouTube videos and convert audio. MellowDLP can download it for you (about 150–200 MB, checked against its published checksum).",
+    "ytdlpFailed": "Update failed",
+    "updateFailed": "Update Failed",
+    "running": "Downloads Running",
+    "runningBody": "{count} download(s) will stop for the update and be offered again after the restart.",
+    "appAvailable": "MellowDLP {version} Available",
+    "appCurrent": "You have {version}.",
+    "ytdlpAvailable": "yt-dlp Update Available",
+    "clipboard": "URL Detected in Clipboard",
+    "addedVault": "Added to VAULT",
+    "playlistSaved": "Playlist saved",
+    "restored": "Queue Restored",
+    "restoredBody": "{count} job(s) re-queued",
+    "syncDone": "Sync Complete",
+    "syncDoneDesktop": "Sync complete",
+    "syncUpToDate": "Sync: Up To Date",
+    "sync": {
+      "named": "{name}: {text}",
+      "new": "{count} new",
+      "already": "{count} already in the folder",
+      "upToDate": "up to date, nothing new",
+      "upToDateWith": "up to date, nothing new ({count} already in the folder)",
+      "failed": "{count} failed",
+      "mirrorNotApplied": "only added new items, nothing deleted: mirror runs from SYNC OPTIONS (it asks before deleting)"
+    },
+    "withLimits": "Downloaded With Limits",
+    "done": "Download Complete",
+    "doneDesktop": "Download complete",
+    "saved": "File saved successfully",
+    "failed": "Download failed",
+    "failedNamed": "Failed: {name}",
+    "unknownItem": "Unknown item",
+    "outdated": "{message} — this often means yt-dlp is outdated.",
+    "cancelled": "Cancelled",
+    "stopped": "Download stopped",
+    "queueDone": "Queue Finished",
+    "queueDoneBody": "{count} downloads done",
+    "allDone": "All downloads finished",
+    "allDoneBody": "{count} download(s) done",
+    "headsUp": "Heads Up",
+    "restartToFinish": "Restart To Finish",
+    "updated": "Updated",
+    "ytdlpUpdated": "yt-dlp updated successfully"
+  },
   "tactical": {
     "feed": {
       "kicker": "SECTION 01 // COMMAND",
