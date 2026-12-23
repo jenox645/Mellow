@@ -2722,7 +2722,8 @@ def _size_estimates(ydl: yt_dlp.YoutubeDL, info: dict) -> dict | None:
 
 
 def get_playlist_items(url: str, cookie_opts: dict | None = None,
-                       stop: threading.Event | None = None) -> list[dict]:
+                       stop: threading.Event | None = None, positions: str = "") -> list[dict]:
+    """The list's items (`positions`: only those, as yt-dlp's playlist_items; their `idx` then counts from 1)."""
     ydl_opts = {
         "quiet": True,
         "no_warnings": True,
@@ -2730,6 +2731,8 @@ def get_playlist_items(url: str, cookie_opts: dict | None = None,
         "skip_download": True,
         "noplaylist": False,
     }
+    if positions:
+        ydl_opts["playlist_items"] = positions
     if cookie_opts:
         _apply_cookie_opts(ydl_opts, cookie_opts)
         _apply_network_opts(ydl_opts, cookie_opts)
@@ -2738,6 +2741,46 @@ def get_playlist_items(url: str, cookie_opts: dict | None = None,
     if not info:
         return []
     return _flat_items(info.get("entries") or [])
+
+
+def find_picked(url: str, picked: list[dict], cookie_opts: dict,
+                stop: threading.Event | None = None) -> tuple[str, list[dict]]:
+    """Where the items ticked in the Feed are in the list now: (their positions, as yt-dlp's
+    playlist_items; the ones that left the list). Between ANALYZE and the download's start (LATER, a
+    queue, a restart) a channel gets new videos on top, and the positions of then are other videos'."""
+    picked = sorted(picked, key=lambda i: i["idx"])
+    before = ",".join(str(i["idx"]) for i in picked)
+
+    def same(item: dict, pick: dict) -> bool:
+        return item["url"] == pick["url"] if pick["url"] else item["id"] == pick["id"]
+
+    def by_id(item: dict) -> tuple[str, str]:
+        # With the link, without its "?token=…": a page's own videos have ids that are positions ("mix-2")
+        return item["id"], str(item["url"]).split("?")[0]
+
+    try:
+        there = get_playlist_items(url, cookie_opts, stop, positions=before)
+        if len(there) == len(picked) and all(map(same, there, picked)):
+            return before, []       # as it was: a long channel isn't read to its end
+        now = get_playlist_items(url, cookie_opts, stop)
+    except AnalysisStoppedError:
+        raise
+    except Exception as exc:
+        log.warning(f"couldn't look for the ticked items in {url}: {errors.printable(str(exc))}")
+        return before, []           # the download reads the list too, and says what is wrong
+    at = {i["idx"]: i for i in now}
+    links = {i["url"]: i["idx"] for i in reversed(now) if i["url"]}
+    ids = {by_id(i): i["idx"] for i in reversed(now) if i["id"]}
+    found, gone = set(), []
+    for pick in picked:
+        idx = pick["idx"]
+        if idx not in at or not same(at[idx], pick):
+            idx = links.get(pick["url"]) or ids.get(by_id(pick))
+        if idx:
+            found.add(idx)
+        else:
+            gone.append(pick)
+    return ",".join(map(str, sorted(found))), gone
 
 
 def search(query: str, cookie_opts: dict | None = None,

@@ -245,7 +245,7 @@ class JobManager:
             url = None  # a sync of several playlists is named by its folder
         if url and url not in links:
             # One video, whatever the job was: no choice of items, and its error is the job's
-            opts = {**job["opts"], "is_playlist": False, "playlist_items": ""}
+            opts = {**job["opts"], "is_playlist": False, "playlist_items": "", "picked": []}
             return self.enqueue(url, job["output_dir"], opts, job.get("library_id"),
                                 job_type="feed", label=f"Retry — {url}")
         if url and len(links) > 1:
@@ -539,6 +539,20 @@ class JobManager:
             plan = _sync_plan(job)
             if plan:
                 push({"status": "sync_plan", **plan})
+        opts = job["opts"]
+        if opts.get("picked"):
+            try:
+                positions, gone = downloader.find_picked(job["url"], opts["picked"], opts, cancel_event)
+            except downloader.AnalysisStoppedError:
+                return self._emit_terminal(job, [], push)
+            for item in gone:
+                push({"status": "item_failed", "reason": "error", "url": item["url"] or None,
+                      "message": f"{item['title'] or item['url'] or item['id']}: no longer in the list"})
+            if not positions:
+                job["error"] = "None of the chosen items is in the list any more."
+                push({"status": "error", "message": job["error"], "url": job["url"]})
+                return "failed"
+            opts = {**opts, "playlist_items": positions}    # skip_items stays the job's own list
         # (url, result, terminal event, whether the run already reported item_failed)
         outcomes: list[tuple[str, str, dict, bool]] = []
         for url in urls:
@@ -559,7 +573,7 @@ class JobManager:
                 push(event)
 
             result = downloader.download_video(
-                url, job["output_dir"], job["opts"], _cb,
+                url, job["output_dir"], opts, _cb,
                 job.get("library_id"), cancel_event=cancel_event,
                 pause_event=downloader._pause_event)
             outcomes.append((url, result, terminal, bool(reported)))
