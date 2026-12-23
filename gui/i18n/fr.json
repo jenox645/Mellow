@@ -141,7 +141,7 @@
       "notifications": "Notifications du bureau",
       "notificationsSub": "Une notification du système quand un téléchargement finit ou échoue et que la fenêtre est en arrière-plan",
       "updateCheck": "Chercher les mises à jour au lancement",
-      "updateCheckSub": "Une fois par jour, prévient quand yt-dlp n’est plus à jour",
+      "updateCheckSub": "Cherche une nouvelle version de MellowDLP (au démarrage, puis toutes les 6 heures) et de yt-dlp (une fois par jour)",
       "sound": "Son de fin",
       "soundSub": "Un petit carillon quand un téléchargement finit"
     },
