@@ -22,6 +22,12 @@ DisableDirPage=no
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 UninstallDisplayIcon={app}\MellowDLP.exe
+; Signed when build_setup.py says how (/DSign and /Smellow=…, docs/WINDOWS_SIGNING.md): the setup and the
+; uninstaller it writes. The files inside are signed before
+#ifdef Sign
+SignTool=mellow
+SignedUninstaller=yes
+#endif
 
 [Tasks]
 Name: desktopicon; Description: "Create desktop shortcut"

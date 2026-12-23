@@ -22,7 +22,8 @@
         "installerIcon": "../assets/mellow.ico",
         "sidebarImage": "../assets/wizard_large.bmp",
         "displayLanguageSelector": false,
-        "template": "nsis/installer.nsi"
+        "template": "nsis/installer.nsi",
+        "installerHooks": "nsis/hooks.nsh"
       }
     },
     "linux": {
