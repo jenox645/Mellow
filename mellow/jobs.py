@@ -654,7 +654,7 @@ class JobManager:
             # Plain-language title/hint/action next to yt-dlp's raw message
             errors.annotate(event)
             if status == "item_failed":
-                _keep(report["failed"], {"message": event.get("message"), "url": event.get("url"),
+                _keep(report["failed"], {"item": event.get("item"), "message": event.get("message"), "url": event.get("url"),
                                          "title": event.get("title"), "hint": event.get("hint")})
             self._push(event)
         return _cb

@@ -109,11 +109,17 @@ const endPrimary = (s, appState) => ({
   ...s, primaryJob: null, dlState: null, appState, isPaused: false,
 });
 
+// A failure in words: which item, then what it was. yt-dlp's message (the line below the
+// explanation, or the only one) rarely says which item it is about
+const named = (f, text) => [f.item, text].filter(Boolean).join(': ');
+export const failedHint = f => (f.title ? named(f, f.title + ' — ' + f.hint) : '');
+export const failedLine = f => (f.title ? f.message || '' : named(f, f.message));
+
 function failure(data, jobId, now) {
   return {
-    title: data.message || t('notify.failed'),
+    title: failedLine(data) || t('notify.failed'),
     reason: data.code || data.reason || 'error',
-    hint: data.title ? data.title + ' — ' + data.hint : null,
+    hint: failedHint(data) || null,
     url: data.url || null,
     jobId,
     // A job's own `error` stands for the whole job (a sync of several
@@ -291,7 +297,7 @@ export function applyEvent(state, data, now = Date.now()) {
 
     case 'item_failed':
       s = { ...s, failedCount: s.failedCount + 1,
-        failedItems: [{ ...failure(data, jobId, now), title: data.message || t('notify.unknownItem') },
+        failedItems: [{ ...failure(data, jobId, now), title: failedLine(data) || t('notify.unknownItem') },
           ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) };
       break;
 
