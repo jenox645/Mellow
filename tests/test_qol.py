@@ -125,6 +125,15 @@ def test_failed_downloads_do_not_count_as_already_downloaded():
     assert analytics.find_previous_download(['https://youtu.be/aaaaaaaaaaa'], 'aaaaaaaaaaa') is None
 
 
+def test_a_plain_link_that_ends_alike_is_no_previous_download():
+    """"master-720p" is 11 characters, like a YouTube id, and the end of many links."""
+    from mellow import analytics
+    one, two = (f'https://cdn.example/{show}/master-720p.mp4' for show in ('one', 'two'))
+    analytics.record_download({'url': one, 'title': 'master-720p', 'file_path': '/tmp/a.mp4', 'status': 'success'})
+    assert analytics.find_previous_download([two, two], 'master-720p') is None
+    assert analytics.find_previous_download([one, one], 'master-720p')['title'] == 'master-720p'
+
+
 def test_download_warns_when_disk_is_low(client, tmp_dir):
     with patch('mellow.downloader.download_video'), patch('mellow.server._free_bytes_near', return_value=500 * 1024 ** 2):
         data = client.post('/api/download', json={'url': 'https://youtu.be/x', 'output_dir': tmp_dir}).get_json()

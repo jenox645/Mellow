@@ -832,7 +832,7 @@ def _archive_keys(folder: Path) -> set[str]:
         except OSError:
             continue
         for line in lines:
-            parts = line.split()
+            parts = line.strip().split(" ", 1)      # an id may have spaces of its own
             if len(parts) == 2:
                 keys.add(f"{parts[0].lower()} {parts[1]}")
     return keys
@@ -868,12 +868,16 @@ def sync_plan(folder: str, urls: list[str], request_opts: dict | None = None) ->
     for pl in lists:
         entries = [e for e in pl["entries"] if e]
         for item, entry in zip(downloader._flat_items(entries), entries):
-            key = archive_key(entry)
+            key, there = archive_key(entry), False
+            if key:
+                there = key in have_keys
+            elif link := downloader.plain_link_info(entry):     # a podcast's episode
+                key, there = downloader.plain_link_key(link), downloader.plain_link_in_archive(link, have_keys, p)
             if key and key in seen:
                 continue    # in two linked playlists: downloaded once
             if key:
                 seen.add(key)
-            (have if key in have_keys else new).append(item)
+            (have if there else new).append(item)
     return {
         "items": new,
         "have_items": have[:SYNC_PLAN_HAVE_LIST_MAX],
