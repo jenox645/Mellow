@@ -51,6 +51,8 @@ export const SCHEMA_TEXT = `-- downloads
   skipped INTEGER, errors INTEGER, duration_seconds INTEGER`;
 
 export function useSignalPage(props) {
+  const { showNotif } = props;
+  const failed = React.useCallback(e => showNotif(t('common.error'), e.message, 'error'), [showNotif]);
   const [sql, setSql] = React.useState(PRESET_QUERIES[0].sql);
   const [activePreset, setActivePreset] = React.useState(0);
   const [result, setResult] = React.useState(null);
@@ -67,8 +69,8 @@ export function useSignalPage(props) {
   const liveEsRef = React.useRef(null);
 
   React.useEffect(() => {
-    API.get('/api/webhooks').then(setWebhooks).catch(() => {});
-  }, []);
+    API.get('/api/webhooks').then(setWebhooks).catch(failed);
+  }, [failed]);
 
   React.useEffect(() => {
     if (!eventsOpen) {
@@ -104,13 +106,13 @@ export function useSignalPage(props) {
     setWhSaving(true);
     API.post('/api/webhooks', updated)
       .then(() => { setWebhooks(updated); setWhCompleteUrl(''); setWhErrorUrl(''); })
-      .catch(() => {})
+      .catch(failed)
       .finally(() => setWhSaving(false));
   };
 
   const removeWebhook = (type, url) => {
     const updated = { ...webhooks, [type]: webhooks[type].filter(u => u !== url) };
-    API.post('/api/webhooks', updated).then(() => setWebhooks(updated)).catch(() => {});
+    API.post('/api/webhooks', updated).then(() => setWebhooks(updated)).catch(failed);
   };
 
   const runQuery = React.useCallback(() => {

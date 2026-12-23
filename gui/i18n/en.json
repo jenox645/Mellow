@@ -403,7 +403,10 @@
       "cancelling": "Cancelling",
       "removed": "Removed",
       "requeued": "Re-queued",
-      "requeuedSome": "{ok} of {total} failed item(s)"
+      "requeuedSome": {
+        "one": "{ok} of {total} failed item",
+        "other": "{ok} of {total} failed items"
+      }
     }
   },
   "sync": {
@@ -412,7 +415,7 @@
       "queuedNote": " · the playlist is read when it starts",
       "name": "SYNC — {name}",
       "read": "✓ PLAYLIST READ · {total}",
-      "readHint": "The linked playlist(s) could be read",
+      "readHint": "The linked playlists could be read",
       "have": "✓ {count} ALREADY IN FOLDER",
       "haveHint": "Recorded in the folder's archive: the sync skips these",
       "new": "↓ {count} TO DOWNLOAD",
@@ -914,7 +917,7 @@
       "stats": "Stats & Budget",
       "link": "Link Playlist",
       "sync": "Sync",
-      "open": "Open in Explorer",
+      "open": "Open Folder",
       "rename": "Rename",
       "moveHint": "Move the folder somewhere else; its playlists, sync settings and history follow",
       "move": "Move to…",
@@ -929,7 +932,10 @@
       "retagHint": "Album, track numbers and artists for the songs in this folder",
       "retag": "♪ RE-TAG",
       "lyrics": "≡ LYRICS",
-      "lyricsHint": "Look up synced lyrics for the {count} song(s) here without any, and save them as .lrc files next to the songs. The names are sent to LRCLIB, a free lyrics site",
+      "lyricsHint": {
+        "one": "Look up synced lyrics for the {count} song here without any, and save them as .lrc files next to the songs. The names are sent to LRCLIB, a free lyrics site",
+        "other": "Look up synced lyrics for the {count} songs here without any, and save them as .lrc files next to the songs. The names are sent to LRCLIB, a free lyrics site"
+      },
       "lyricsRunning": "■ STOP · {done}/{total}",
       "lyricsStopHint": "Stop looking up lyrics; those found so far stay",
       "lyricsTag": "Has synced lyrics (.lrc)",
@@ -992,7 +998,7 @@
     "file": {
       "preview": "Preview in App",
       "player": "Open in Player",
-      "explorer": "Open in Explorer",
+      "explorer": "Open Folder",
       "delete": "Delete",
       "previewTitle": "PREVIEW — {name}"
     },
@@ -1022,7 +1028,10 @@
       "total": "Total Size",
       "average": "Avg File Size",
       "playlists": "Linked Playlists",
-      "playlistsValue": "{count} playlist(s)",
+      "playlistsValue": {
+        "one": "{count} playlist",
+        "other": "{count} playlists"
+      },
       "formats": "Formats",
       "largest": "Largest File",
       "smallest": "Smallest File",
@@ -1108,17 +1117,29 @@
       "playing": "Playing",
       "playingText": "{count} files opened in player",
       "deleted": "Deleted",
-      "deletedCount": "{count} file(s)",
+      "deletedCount": {
+        "one": "{count} file",
+        "other": "{count} files"
+      },
       "notDeleted": "Not Deleted",
-      "notDeletedText": "{count} file(s) could not be deleted (in use or read-only?)",
+      "notDeletedText": {
+        "one": "{count} file could not be deleted (in use or read-only?)",
+        "other": "{count} files could not be deleted (in use or read-only?)"
+      },
       "removed": "Removed",
       "moved": "Folder Moved",
       "notMoved": "Not Moved",
       "watchAdded": "Watch Folder Added",
       "archiveCreated": " · mellow_archive.txt created",
       "syncAllQueued": "Sync All Queued",
-      "foldersQueued": "{count} folder(s) queued",
-      "foldersQueuedThen": "{count} folder(s) queued. ",
+      "foldersQueued": {
+        "one": "{count} folder queued",
+        "other": "{count} folders queued"
+      },
+      "foldersQueuedThen": {
+        "one": "{count} folder queued. ",
+        "other": "{count} folders queued. "
+      },
       "nothingSynced": "Nothing Synced",
       "notFound": "{count} not found: is the drive plugged in?",
       "syncError": "Sync Error",
@@ -1162,7 +1183,10 @@
       "noUrlsText": "No valid URLs found in file (format: http... or \"youtube VIDEO_ID\")",
       "archive": "archive",
       "urlList": "URL list",
-      "importedText": "{count} URL(s) from {format}",
+      "importedText": {
+        "one": "{count} URL from {format}",
+        "other": "{count} URLs from {format}"
+      },
       "importFailed": "Import failed"
     },
     "sync": {
@@ -1187,7 +1211,10 @@
       "optionsNotSaved": "Options Not Saved",
       "noPlaylists": "No Playlists",
       "selectOne": "Select at least one playlist",
-      "label": "{name} — {count} playlist(s)",
+      "label": {
+        "one": "{name} — {count} playlist",
+        "other": "{name} — {count} playlists"
+      },
       "queued": "Sync Queued",
       "failed": "Sync failed",
       "previewFailed": "Preview failed"
@@ -1196,14 +1223,29 @@
       "title": "MIRROR DIFF — {name}",
       "applying": "APPLYING...",
       "apply": "APPLY MIRROR",
-      "add": "+ {count} new item(s) will be downloaded",
-      "delete": "− {count} item(s) will be deleted (not in any playlist)",
-      "same": "= {count} item(s) unchanged",
-      "unread": "⚠ {count} playlist(s) could not be read, so nothing will be deleted this time (their files would look orphaned). New items are still downloaded.",
+      "add": {
+        "one": "+ {count} new item will be downloaded",
+        "other": "+ {count} new items will be downloaded"
+      },
+      "delete": {
+        "one": "− {count} item will be deleted (not in any playlist)",
+        "other": "− {count} items will be deleted (not in any playlist)"
+      },
+      "same": {
+        "one": "= {count} item unchanged",
+        "other": "= {count} items unchanged"
+      },
+      "unread": {
+        "one": "⚠ {count} playlist could not be read, so nothing will be deleted this time (its files would look orphaned). New items are still downloaded.",
+        "other": "⚠ {count} playlists could not be read, so nothing will be deleted this time (their files would look orphaned). New items are still downloaded."
+      },
       "noChanges": "No changes — folder matches all linked playlists.",
       "label": "{name} — mirror sync",
       "done": "Mirror Done",
-      "doneText": "Deleted {count} file(s), syncing new items",
+      "doneText": {
+        "one": "Deleted {count} file, syncing new items",
+        "other": "Deleted {count} files, syncing new items"
+      },
       "failed": "Mirror failed"
     },
     "dupes": {
@@ -1212,7 +1254,10 @@
       "deleteAll": "DELETE ALL SMALLER COPIES ({size})",
       "scanning": "SCANNING VAULT FOLDERS...",
       "none": "NO DUPLICATES FOUND — every [videoID] appears only once.",
-      "summary": "{count} duplicated video(s) · {size} reclaimable",
+      "summary": {
+        "one": "{count} duplicated video · {size} reclaimable",
+        "other": "{count} duplicated videos · {size} reclaimable"
+      },
       "copies": "{count} copies · {size} wasted",
       "deleteSmaller": "DELETE SMALLER",
       "keep": "✓ KEEP ",
@@ -1250,7 +1295,7 @@
       "linkedText": "Playlist linked to {folder}",
       "nameRequired": "Name required",
       "added": "Added to VAULT",
-      "addedText": "{name} saved to library"
+      "addedText": "{name} saved to the Vault"
     }
   },
   "units": {
@@ -1376,7 +1421,10 @@
       "title": "RESUME PENDING DOWNLOADS?",
       "discard": "DISCARD",
       "resume": "RESUME ALL",
-      "intro": "{count} download(s) hadn't finished when the app last closed:",
+      "intro": {
+        "one": "{count} download hadn't finished when the app last closed:",
+        "other": "{count} downloads hadn't finished when the app last closed:"
+      },
       "more": "+{count} more"
     },
     "jobType": {
@@ -1421,7 +1469,10 @@
     "ytdlpFailed": "Update failed",
     "updateFailed": "Update Failed",
     "running": "Downloads Running",
-    "runningBody": "{count} download(s) will stop for the update and be offered again after the restart.",
+    "runningBody": {
+      "one": "{count} download will stop for the update and be offered again after the restart.",
+      "other": "{count} downloads will stop for the update and be offered again after the restart."
+    },
     "appAvailable": "MellowDLP {version} Available",
     "appCurrent": "You have {version}.",
     "ytdlpAvailable": "yt-dlp Update Available",
@@ -1429,7 +1480,10 @@
     "addedVault": "Added to VAULT",
     "playlistSaved": "Playlist saved",
     "restored": "Queue Restored",
-    "restoredBody": "{count} job(s) re-queued",
+    "restoredBody": {
+      "one": "{count} job re-queued",
+      "other": "{count} jobs re-queued"
+    },
     "syncDone": "Sync Complete",
     "syncDoneDesktop": "Sync complete",
     "syncUpToDate": "Sync: Up To Date",
@@ -1455,7 +1509,10 @@
     "queueDone": "Queue Finished",
     "queueDoneBody": "{count} downloads done",
     "allDone": "All downloads finished",
-    "allDoneBody": "{count} download(s) done",
+    "allDoneBody": {
+      "one": "{count} download done",
+      "other": "{count} downloads done"
+    },
     "headsUp": "Heads Up",
     "restartToFinish": "Restart To Finish",
     "updated": "Updated",
@@ -1780,7 +1837,7 @@
         },
         "vault-card-menu": {
           "title": "Folder menu",
-          "text": "⋮ on a card: Stats & Budget, Link Playlist, Sync, Open in Explorer, Rename, Generate Archive File, Remove from Vault (which only forgets the folder: your files stay).",
+          "text": "⋮ on a card: Stats & Budget, Link Playlist, Sync, Open Folder, Rename, Generate Archive File, Remove from Vault (which only forgets the folder: your files stay).",
           "missing": "Each folder card has a ⋮ menu in its corner.",
           "tip": "Stats & Budget sets a size limit. Past it, the card says OVER BUDGET and suggests which files to remove, oldest first.",
           "pairs": [
@@ -1862,7 +1919,7 @@
         },
         "vault-files": {
           "title": "Your files",
-          "text": "Click a file to play it in your usual player. ⋮ on a file: Preview in App, Open in Explorer, or Delete (its thumbnail, subtitles and history line go with it).",
+          "text": "Click a file to play it in your usual player. ⋮ on a file: Preview in App, Open Folder, or Delete (its thumbnail, subtitles and history line go with it).",
           "tip": "A deleted file stays listed in the archive file, so the next sync won't download it again."
         },
         "vault-retag": {
@@ -2151,7 +2208,7 @@
             "tip": "Handy after importing old downloads with + WATCH."
           },
           "vault-card-menu": {
-            "text": "⋮ on a bay: Stats & Budget, Link Playlist, Sync, Open in Explorer, Rename, Generate Archive File, Remove from Vault (which only forgets the folder: your files stay).",
+            "text": "⋮ on a bay: Stats & Budget, Link Playlist, Sync, Open Folder, Rename, Generate Archive File, Remove from Vault (which only forgets the folder: your files stay).",
             "missing": "Each bay has a ⋮ menu at its right end.",
             "tip": "Stats & Budget sets a size limit. Past it, the bay's lamp says OVER BUDGET and Stats suggests which files to remove, oldest first."
           }
@@ -2392,7 +2449,10 @@
     "noPlaylist": "No playlist linked",
     "noBudget": "No budget set for this folder",
     "noLink": "No playlist link",
-    "noKey": "No such key"
+    "noKey": "No such key",
+    "folderNotFound": "Folder not found",
+    "noDialogsLinux": "File dialogs unavailable: install zenity (or kdialog) or Python's tkinter",
+    "noDialogs": "File dialogs unavailable (tkinter missing)"
   },
   "tactical": {
     "feed": {

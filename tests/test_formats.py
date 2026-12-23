@@ -38,6 +38,33 @@ def test_the_frontend_offers_the_formats_the_backend_accepts():
     assert {e.lstrip('.') for e in constants.VIDEO_EXTS} <= {e.lstrip('.') for e in constants.MEDIA_EXTS}
 
 
+def test_the_choices_the_page_offers_are_the_backends(client):
+    """Lists each side keeps in its own words: one that drifts offers a choice the server ignores (#142)."""
+    from mellow import constants, downloader, music_tags
+    gui = Path(__file__).resolve().parent.parent / 'gui'
+    js = (gui / 'lib' / 'constants.js').read_text(encoding='utf-8')
+    config_page = (gui / 'pages' / 'config.jsx').read_text(encoding='utf-8')
+    dialogs = (gui / 'components' / 'vault-modals.jsx').read_text(encoding='utf-8')
+
+    def words(text):
+        return re.findall(r"'(\w+)'", text)
+    assert words(re.search(r'export const QUALITIES = \[(.*?)\]', js).group(1)) == list(downloader.QUALITY_MAP)
+    assert re.findall(r"\['(\w+)', '\w+'\]", re.search(r'export const AUDIO_QUALITIES = (.*)', js).group(1)) \
+        == list(downloader.AUDIO_QUALITY_MAP)
+    # RE-TAG counts the songs it can write to
+    taggable = {e.lstrip('.') for e in music_tags.TAGGABLE_EXTS & constants.MEDIA_EXTS}
+    assert set(words(re.search(r'export const TAGGABLE_AUDIO = (.*)', js).group(1))) == taggable
+    # How often a folder syncs: Config's default, and one folder's own (which may also follow it, or be off)
+    select = config_page[config_page.index("set('auto_sync_default_interval'"):]
+    assert set(re.findall(r'<option value="(\w+)"', select[:select.index('</select>')])) == set(constants.SYNC_INTERVALS)
+    pills = re.search(r"\{\[(\['default', 'scheduleDefault'\].*?)\]\.map", dialogs).group(1)
+    assert set(re.findall(r"\['(\w+)', 'schedule", pills)) == set(constants.SYNC_INTERVALS) | {'default', 'off'}
+    # The browsers whose cookies Config offers are ones yt-dlp reads
+    from yt_dlp.cookies import SUPPORTED_BROWSERS
+    browsers = words(re.search(r"\{(\['none'.*?\])\.map\(b", config_page).group(1))
+    assert browsers[0] == 'none' and set(browsers[1:]) <= set(SUPPORTED_BROWSERS)
+
+
 def test_every_toggle_reaches_downloads_syncs_and_library_entries(client, tmp_dir):
     on = {k: not d for k, d in formats.TOGGLES.items()}     # each one flipped from its default
     sync = vault.build_sync_opts(on, None, {}, tmp_dir)

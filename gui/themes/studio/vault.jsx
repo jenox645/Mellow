@@ -156,7 +156,7 @@ export function StudioVaultView(props) {
               {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
             </button>
           )}
-          <button type="button" className="st-text-btn" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>Open in Explorer</button>
+          <button type="button" className="st-text-btn" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>Open Folder</button>
           <button type="button" className="st-text-btn" data-tour="vault-move" title="Move this folder somewhere else; its playlists, sync settings and history follow"
             onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>Move…</button>
           <button type="button" className="st-text-btn" onClick={() => loadFolder(selectedFolder)}>Refresh</button>

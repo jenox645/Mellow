@@ -4,6 +4,7 @@
 'use strict';
 
 import { API, authHeaders, download } from '../lib/api.js';
+import { openFolder, pickFile, pickFolder } from '../lib/files.js';
 import { fmtBytes } from '../lib/util.js';
 import { DEFAULT_THEME, TEMPLATE_PREVIEW_DEBOUNCE_MS, THEMES } from '../lib/constants.js';
 import { LANGUAGES, LANGUAGE_AUTO, resolveLanguage, t } from '../lib/i18n.js';
@@ -115,12 +116,12 @@ export function useConfigPage(props) {
   };
 
   const browseFolder = () => {
-    API.post('/api/browse-folder', { initial: local.output_dir || '' }).then(d => {
-      if (!d.path) return;
-      set('output_dir', d.path);
+    pickFolder(local.output_dir || '').then(path => {
+      if (!path) return;
+      set('output_dir', path);
       // Saved at once, so the rest of the app (status bar OUT, the Feed's default folder) follows now
-      API.post('/api/config', { output_dir: d.path })
-        .then(() => setConfig(c => ({ ...c, output_dir: d.path })))
+      API.post('/api/config', { output_dir: path })
+        .then(() => setConfig(c => ({ ...c, output_dir: path })))
         .catch(e => showNotif(t('common.error'), e.message, 'error'));
     }).catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
@@ -166,8 +167,7 @@ export function useConfigPage(props) {
   };
 
   const browseCookies = () => {
-    API.post('/api/browse-file', { filter: '.txt', initial: local.cookies_file || '' })
-      .then(d => { if (d.path) set('cookies_file', d.path); });
+    pickFile('.txt', local.cookies_file || '').then(path => { if (path) set('cookies_file', path); });
   };
 
   const checkUpdate = () => {
@@ -244,13 +244,13 @@ export function useConfigPage(props) {
 
   // The buttons that only ask the server to do something
   const browseCookiesProfile = () => {
-    API.post('/api/browse-folder', {}).then(d => { if (d.path) set('cookies_browser_profile', d.path); });
+    pickFolder().then(path => { if (path) set('cookies_browser_profile', path); });
   };
 
   // Download Archive File: OPEN FOLDER opens the download folder typed here
   const openArchiveFolder = () => {
     const dir = local.output_dir;
-    if (dir) API.post('/api/open-folder', { path: dir }).catch(() => {});
+    if (dir) openFolder(dir);
     else showNotif(t('config.toast.noFolder'), t('config.toast.noFolderText'), 'info');
   };
 
