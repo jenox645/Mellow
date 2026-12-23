@@ -1034,14 +1034,17 @@ def delete_media_file(path: Path) -> None:
 
     Without the history rows going too, "you already have this" kept pointing
     at a deleted file. Raises OSError when the media file itself can't go.
+    The sidecars stay while another media file has the name ("Song.mp4" next
+    to "Song.mp3"): they are named alike, so they go with the last one.
     """
     _unlink(path)
-    for ext in _SIDECAR_EXTS:
-        with contextlib.suppress(OSError):
-            _unlink(path.with_suffix(ext), missing_ok=True)
-    for side in _subtitle_files(path):
-        with contextlib.suppress(OSError):
-            _unlink(side)
+    if not any(_is_media_name(e.name) and Path(e.name).stem.lower() == path.stem.lower() for e in _entries(path.parent)):
+        for ext in _SIDECAR_EXTS:
+            with contextlib.suppress(OSError):
+                _unlink(path.with_suffix(ext), missing_ok=True)
+        for side in _subtitle_files(path):
+            with contextlib.suppress(OSError):
+                _unlink(side)
     try:
         analytics.delete_history_by_path(str(path))
     except Exception as exc:
