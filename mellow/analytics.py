@@ -639,6 +639,19 @@ def sources_of(file_path: str) -> list[tuple[str, str | None]]:
         return []
 
 
+def downloads_of_id(folder: Path, video_id: str) -> list[tuple[str, str]]:
+    """(source URL, title) of the downloads in `folder` and below whose item had this id,
+    their files still there or not."""
+    prefix = str(folder).lower().replace("\\", "/").rstrip("/") + "/"
+    try:
+        with get_conn() as con:
+            return [(url or "", title or "") for url, title in con.execute(
+                "SELECT url, title FROM downloads WHERE status = 'success' AND video_id = ? "
+                "AND starts_with(replace(lower(file_path), '\\', '/'), ?)", [video_id, prefix]).fetchall()]
+    except Exception:
+        return []
+
+
 def is_recorded(file_path: str) -> bool:
     """Whether the history has a successful download saved as `file_path`."""
     with get_conn() as con:
