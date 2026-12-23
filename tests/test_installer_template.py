@@ -51,14 +51,29 @@ def test_plugin_folders_are_added_once_before_any_plugin_is_used():
     assert adding and max(adding) < first_include
 
 
-def test_an_update_clears_the_old_libraries_but_only_once_the_app_is_closed():
-    """Two yt_dlp-<version>.dist-info folders side by side: importlib.metadata reads the first by name."""
+def _hook(name: str) -> list[str]:
     nsis = json.loads((ROOT / "src-tauri" / "tauri.bundle.conf.json").read_text(encoding="utf-8"))["bundle"]["windows"]["nsis"]
     hooks = (ROOT / "src-tauri" / nsis["installerHooks"]).read_text(encoding="utf-8")
-    macro = hooks.split("!macro NSIS_HOOK_PREINSTALL", 1)[1].split("!macroend", 1)[0]
-    code = [line.strip() for line in macro.splitlines() if line.strip() and not line.strip().startswith(";")]
-    assert code == [r'!insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"',
-                    r'RMDir /r "$INSTDIR\backend\_internal"']
+    macro = hooks.split(f"!macro {name}\n", 1)[1].split("!macroend", 1)[0]
+    return [line.strip() for line in macro.splitlines() if line.strip() and not line.strip().startswith(";")]
+
+
+def test_an_update_clears_the_old_libraries_but_only_once_the_app_is_closed():
+    """Two yt_dlp-<version>.dist-info folders side by side: importlib.metadata reads the first by name."""
+    assert _hook("NSIS_HOOK_PREINSTALL") == ["!insertmacro CloseMellowDLP", r'RMDir /r "$INSTDIR\backend\_internal"']
     install = NSI.split("Section Install", 1)[1]
     assert install.index("NSIS_HOOK_PREINSTALL") < install.index('File "${MAINBINARYSRCPATH}"')
     assert "../dist/MellowDLP-backend/" in (ROOT / "src-tauri" / "tauri.bundle.conf.json").read_text(encoding="utf-8")
+
+
+def test_the_installer_waits_for_the_backend_not_only_the_window():
+    """Files of a backend still closing are locked: a silent update kept the old ones beside the new and
+    reported success, an uninstall left them behind."""
+    close = _hook("CloseMellowDLP")
+    assert close[0] == r'!insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"'
+    backend = re.search(r'BACKEND_EXE: &str = if cfg!\(windows\) \{ "([^"]+)"',
+                        (ROOT / "src-tauri" / "src" / "backend.rs").read_text(encoding="utf-8"))[1]
+    assert rf'Delete "$INSTDIR\backend\{backend}"' in close
+    assert any("${IfNotThen} ${FileExists}" in line and backend in line and "${ExitDo}" in line for line in close)
+    assert "Sleep 250" in close and "${DoWhile} $0 < 40" in close
+    assert _hook("NSIS_HOOK_PREUNINSTALL") == ["!insertmacro CloseMellowDLP"]
