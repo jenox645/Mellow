@@ -119,7 +119,11 @@ class _GeoBlockLogger:
             return
         self._seen.add(key)
         event = {"status": "item_failed", "reason": reason, "message": msg, "library_id": self._lid}
-        url = item_url_from_error(msg)
+        entry = self._tracker.get("entry") or {}
+        if entry.get("title") or entry.get("url"):
+            event["item"] = entry.get("title") or entry["url"]   # which one failed: the message rarely says
+        # Not a list in the list (a channel's part): it isn't one item to retry
+        url = entry.get("url") if entry.get("url") and not _names_a_list(entry["url"]) else item_url_from_error(msg)
         if url:
             event["url"] = url  # lets the Queue retry just this item
         self._cb(event)
@@ -1445,6 +1449,44 @@ def _name_visibly(ydl: yt_dlp.YoutubeDL) -> None:
     ydl._prepare_filename = prepare
 
 
+def _own_link(entry: dict, list_url: str | None) -> str | None:
+    """A playlist entry's own link, one that brings the same item when downloaded alone."""
+    if entry.get("_type", "video") not in ("url", "url_transparent"):
+        link = entry.get("webpage_url")     # extracted with its list: often the list's own page
+        return link if link and link != list_url else None
+    link, extra = yt_dlp.utils.unsmuggle_url(entry.get("url") or "", None)
+    # A podcast's episode has its id (in `extra`) and its name from the feed only: alone it would
+    # be another item, "default.mp3", next to the one the next sync downloads
+    if extra or (entry["_type"] == "url_transparent" and not entry.get("ie_key")):
+        return None
+    return link if link.startswith(("http://", "https://")) else None
+
+
+def _note_entries(ydl: yt_dlp.YoutubeDL, tracker: dict) -> None:
+    """Keep the playlist entry `ydl` is at in tracker["entry"] (its title and link), for the logger:
+    a refused or dropped download's error names no item, on any site."""
+    process = ydl.process_ie_result
+    inside: list[dict] = []     # the entries being processed, a list's in a list's
+
+    def noting(ie_result: dict, *args: Any, **kwargs: Any) -> dict:
+        about = kwargs.get("extra_info") or (args[1] if len(args) > 1 else None) or {}
+        if not about.get("playlist_index"):
+            return process(ie_result, *args, **kwargs)      # the playlist itself
+        key = (about.get("playlist_webpage_url"), about.get("playlist_id"), about["playlist_index"])
+        outer = inside[-1] if inside else {}
+        # The same entry comes again once its page is read: with its title, if the list had none
+        entry = outer if outer.get("key") == key else {
+            "key": key, "title": None, "url": _own_link(ie_result, key[0]) or outer.get("url")}
+        entry["title"] = entry["title"] or ie_result.get("title")
+        tracker["entry"] = entry    # stays after an exception: yt-dlp reports it further up
+        inside.append(entry)
+        try:
+            return process(ie_result, *args, **kwargs)
+        finally:
+            inside.pop()
+    ydl.process_ie_result = noting
+
+
 def default_file_name(ydl: yt_dlp.YoutubeDL, info: dict, template: str = "") -> str | None:
     """The name, without folders or extension, a download of `info` gets from
     the file name template: what the Feed's FILE NAME starts with."""
@@ -1868,6 +1910,7 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
         if current_item is not None:
             ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
         if logger is not None:
+            _note_entries(ydl, speed_tracker)
             ydl.add_post_processor(_StopBeforeNextPP(ydl, speed_tracker), when="before_dl")
         if record_item:
             ydl.add_post_processor(_ItemHistoryPP(ydl, record_item), when="after_video")

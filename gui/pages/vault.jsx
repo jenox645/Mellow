@@ -5,6 +5,7 @@
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../lib/util.js';
 import { language, t, tp } from '../lib/i18n.js';
+import { failedHint, failedLine } from '../lib/downloads.js';
 import { Ico } from '../components/icons.jsx';
 import { ListBlock, Modal, Mascot } from '../components/common.jsx';
 import { LyricsMark, MediaMark, SubfolderMark } from '../components/media-mark.jsx';
@@ -69,8 +70,8 @@ export function SyncReport({ report, onRetry }) {
             <div key={'f' + i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <span style={{ color: 'var(--danger)', minWidth: 52 }}>{t('vault.report.failedTag')}</span>
               <span style={{ flex: 1, minWidth: 0, color: 'var(--t2)' }} title={f.message}>
-                {f.title ? <span style={{ color: 'var(--t1)' }}>{f.title} — {f.hint} </span> : null}
-                <span style={{ color: f.title ? 'var(--t4)' : undefined }}>{f.message}</span>
+                {f.title ? <span style={{ color: 'var(--t1)' }}>{failedHint(f)} </span> : null}
+                <span style={{ color: f.title ? 'var(--t4)' : undefined }}>{failedLine(f)}</span>
               </span>
               {f.url && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 7px', fontSize: 9.5 }} onClick={() => onRetry(f.url)}>{t('vault.report.retry')}</button>}
             </div>
