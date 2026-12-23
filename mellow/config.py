@@ -78,7 +78,7 @@ _DEFAULTS: dict = {
     "global_shortcut": "Ctrl+Alt+D",  # desktop app: download the copied link from anywhere ("" = off)
     "vault_sync_schedule": {},        # per-folder interval overrides
     "vault_budgets": {},              # per-folder storage caps (bytes)
-    "update_check_on_launch": True,   # yt-dlp staleness toast on startup
+    "update_check_on_launch": True,   # look for a newer yt-dlp (at start, once a day) and MellowDLP (at start, every 6 h)
     "last_seen_version": "",          # What's new: the notes since this version show once
     "clipboard_watch": True,          # Feed banner when a media URL is copied
     "completion_sound": False,        # chime when a download finishes
