@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import logging
 import os
@@ -204,6 +205,7 @@ _DEFAULT_TEMPLATE = "%(title)s.%(ext)s"
 # playlist overwrote each other, and the archive then skipped both for good.
 DUP_FIELD = "mellow_dup"
 DUP_ID_MAX_CHARS = 20   # within NAME_FIELD_RESERVE, which _fit_template keeps for it
+DUP_LINK_HASH_CHARS = 8  # in its place when plain links share their id too (_id_is_from_the_link)
 
 
 def _single_file_format(quality: str) -> str:
@@ -845,7 +847,7 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
         self._clip = clip         # a clip under a typed name: its times, for when the name is taken
 
     def _take(self, info: dict, shared: bool = False) -> bool:
-        free = self._names.take(Path(self._downloader.prepare_filename(info)), str(info.get("id") or ""),
+        free = self._names.take(Path(self._downloader.prepare_filename(info)), _video_key(info),
                                 shared=shared, own=partial(_own_leftover, own_since=self._own_since))
         if self._cancelled():
             raise yt_dlp.utils.DownloadCancelled()
@@ -867,6 +869,9 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
             return [], info
         vid = str(info.get("id") or "")
         info[DUP_FIELD] = f" {self._clip}" if self._clip else f" [{vid[:DUP_ID_MAX_CHARS]}]" if vid else ""
+        if _id_is_from_the_link(info) and not self._clip and not (self._take(info) and not self._taken(info)):
+            # A third link that ends alike: " [master]" is the second one's
+            info[DUP_FIELD] = f" [{hashlib.sha256(_video_key(info).encode()).hexdigest()[:DUP_LINK_HASH_CHARS]}]"
         self._take(info, shared=True)
         self.to_screen(f"another video already has this name: saving as ...{info[DUP_FIELD]}")
         return [], info
@@ -904,10 +909,25 @@ def _media_named(path: Path) -> list[Path]:
     return [f for f in (path.parent / (stem + ext) for ext in MEDIA_EXTS) if f.is_file()]
 
 
+def _id_is_from_the_link(info: dict) -> bool:
+    """A plain link or a page yt-dlp has no extractor for: its id is only the last part of the
+    address, so every ".../master.m3u8" is "master"."""
+    return info.get("extractor_key") == "Generic"
+
+
+def _video_key(info: dict) -> str:
+    """What tells two running downloads' videos apart: the id, with the link where the id alone says little."""
+    vid = str(info.get("id") or "")
+    return f"{vid} {info.get('webpage_url') or ''}" if _id_is_from_the_link(info) else vid
+
+
 def _is_this_video(sources: list[tuple[str, str | None]], info: dict) -> bool:
     """Whether a file's history rows (analytics.sources_of) say it is the video `info`."""
     vid = str(info.get("id") or "")
     urls = {u for u in (info.get("webpage_url"), info.get("original_url")) if u}
+    if _id_is_from_the_link(info):
+        # Several videos of one page share its link: the id has to agree too, where the history has it
+        return any(url in urls and video_id in (vid, None, "") for url, video_id in sources)
     return any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources)
 
 

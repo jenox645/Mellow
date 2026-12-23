@@ -649,18 +649,21 @@ def is_recorded(file_path: str) -> bool:
 def find_previous_download(urls: list[str], video_id: str | None = None) -> dict | None:
     """Latest successful download of the same video, or None.
 
-    Matches any of the given URLs exactly; for an 11-character (YouTube-style)
-    id also any history URL that contains it, since the same video arrives as
-    watch?v=, youtu.be/ or a playlist entry URL.
+    Matches any of the given URLs exactly; for a YouTube id also any history URL
+    that contains it, since the same video arrives as watch?v=, youtu.be/ or a
+    playlist entry URL. (Only YouTube's: a plain link's id is its last part, and
+    ".../master-720p.mp4" is 11 characters too.)
     """
     urls = [u for u in urls if u]
     if not urls and not video_id:
         return None
     conditions = ["url = ?"] * len(urls)
     params: list[Any] = list(urls)
-    if video_id and len(video_id) == 11:
+    if video_id and len(video_id) == 11 and any("youtu" in u for u in urls):
         conditions.append("url LIKE ?")
         params.append(f"%{video_id}%")
+    if not conditions:
+        return None
     with get_conn() as con:
         row = con.execute(f"""
             SELECT title, file_path, timestamp FROM downloads
