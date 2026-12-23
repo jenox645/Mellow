@@ -49,3 +49,16 @@ def test_plugin_folders_are_added_once_before_any_plugin_is_used():
               if "!addplugindir" in line and set(re.findall(r"\$\{(\w+)\}", line)) <= defined]
     first_include = next(i for i, line in enumerate(CODE) if line.startswith("!include"))
     assert adding and max(adding) < first_include
+
+
+def test_an_update_clears_the_old_libraries_but_only_once_the_app_is_closed():
+    """Two yt_dlp-<version>.dist-info folders side by side: importlib.metadata reads the first by name."""
+    nsis = json.loads((ROOT / "src-tauri" / "tauri.bundle.conf.json").read_text(encoding="utf-8"))["bundle"]["windows"]["nsis"]
+    hooks = (ROOT / "src-tauri" / nsis["installerHooks"]).read_text(encoding="utf-8")
+    macro = hooks.split("!macro NSIS_HOOK_PREINSTALL", 1)[1].split("!macroend", 1)[0]
+    code = [line.strip() for line in macro.splitlines() if line.strip() and not line.strip().startswith(";")]
+    assert code == [r'!insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"',
+                    r'RMDir /r "$INSTDIR\backend\_internal"']
+    install = NSI.split("Section Install", 1)[1]
+    assert install.index("NSIS_HOOK_PREINSTALL") < install.index('File "${MAINBINARYSRCPATH}"')
+    assert "../dist/MellowDLP-backend/" in (ROOT / "src-tauri" / "tauri.bundle.conf.json").read_text(encoding="utf-8")
