@@ -956,6 +956,14 @@ def api_download() -> Response:
     return jsonify(resp)
 
 
+def _picked(data: dict) -> list[dict]:
+    """The items ticked in the Feed: [{idx, id, url, title}]."""
+    items = data.get("picked")
+    return [{"idx": i["idx"], **{k: _text(i, k) for k in ("id", "url", "title")}}
+            for i in (items if isinstance(items, list) else [])
+            if isinstance(i, dict) and type(i.get("idx")) is int and i["idx"] > 0]
+
+
 def _download_opts(data: dict, cfg: dict) -> dict:
     """A download's options from a request (the Feed's, or /api/v1's narrower one)."""
     return {
@@ -976,6 +984,8 @@ def _download_opts(data: dict, cfg: dict) -> dict:
         "playlist_start": data.get("playlist_start"),
         "playlist_end": data.get("playlist_end"),
         "playlist_items": data.get("playlist_items", ""),
+        # The items those positions were at ANALYZE: the list may have changed when it starts (jobs.run_job)
+        "picked": _picked(data),
         # What ANALYZE found the link to be (absent: not analyzed): one dead item doesn't stop a
         # list, and its items can be skipped (downloader._is_playlist_like)
         **({"is_playlist": data["is_playlist"]} if isinstance(data.get("is_playlist"), bool) else {}),

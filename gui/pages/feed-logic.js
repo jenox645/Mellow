@@ -370,7 +370,7 @@ export function useFeedPage(props) {
 
   const startDownload = React.useCallback((extra) => {
     setSubmitting(true);
-    let playlistItemsParam = undefined;
+    let ticked = undefined;     // when some are left out: their positions, and which items those are
     if (playlistItems && info && info.is_playlist) {
       // Items removed with ✕ are gone from the list: compare with the whole playlist
       const selected = playlistItems.filter(i => i.selected !== false);
@@ -380,7 +380,8 @@ export function useFeedPage(props) {
         setSubmitting(false);
         return;
       }
-      if (selected.length < whole) playlistItemsParam = idxRanges(selected.map(i => i.idx));
+      if (selected.length < whole) ticked = { playlist_items: idxRanges(selected.map(i => i.idx)),
+        picked: selected.map(({ idx, id, url: link, title }) => ({ idx, id, url: link, title })) };
     }
     API.post('/api/download', {
       url: url.trim(),
@@ -394,7 +395,7 @@ export function useFeedPage(props) {
       end_time: endTime,
       custom_format: customFmt,
       ...(downloadPath ? { output_dir: downloadPath } : {}),
-      ...(playlistItemsParam ? { playlist_items: playlistItemsParam } : {}),
+      ...ticked,
       // What the link turned out to be: its text alone doesn't tell (a SoundCloud set, a channel)
       ...(info ? { is_playlist: !!info.is_playlist } : {}),
       ...(chosenChapters.length ? { chapters: chosenChapters } : {}),

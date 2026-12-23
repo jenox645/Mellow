@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import logging
 import os
@@ -13,6 +14,7 @@ from contextlib import contextmanager
 from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
+from urllib.parse import unquote, urlsplit
 
 import yt_dlp
 
@@ -119,7 +121,11 @@ class _GeoBlockLogger:
             return
         self._seen.add(key)
         event = {"status": "item_failed", "reason": reason, "message": msg, "library_id": self._lid}
-        url = item_url_from_error(msg)
+        entry = self._tracker.get("entry") or {}
+        if entry.get("title") or entry.get("url"):
+            event["item"] = entry.get("title") or entry["url"]   # which one failed: the message rarely says
+        # Not a list in the list (a channel's part): it isn't one item to retry
+        url = entry.get("url") if entry.get("url") and not _names_a_list(entry["url"]) else item_url_from_error(msg)
         if url:
             event["url"] = url  # lets the Queue retry just this item
         self._cb(event)
@@ -204,6 +210,7 @@ _DEFAULT_TEMPLATE = "%(title)s.%(ext)s"
 # playlist overwrote each other, and the archive then skipped both for good.
 DUP_FIELD = "mellow_dup"
 DUP_ID_MAX_CHARS = 20   # within NAME_FIELD_RESERVE, which _fit_template keeps for it
+DUP_LINK_HASH_CHARS = 8  # in its place when plain links share their id too (_id_is_from_the_link)
 
 
 def _single_file_format(quality: str) -> str:
@@ -311,7 +318,7 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
             samples = speed_tracker["samples"]
             start_idx = speed_tracker.get("item_sample_start", 0)
             item_samples = samples[start_idx:]
-            vid = info_dict.get("id")
+            vid = _item_id(info_dict)
             # A merged download finishes once per stream (video, then audio);
             # only the first counts as the item being done.
             first_stream = not vid or vid not in speed_tracker.setdefault("items", {})
@@ -845,7 +852,7 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
         self._clip = clip         # a clip under a typed name: its times, for when the name is taken
 
     def _take(self, info: dict, shared: bool = False) -> bool:
-        free = self._names.take(Path(self._downloader.prepare_filename(info)), str(info.get("id") or ""),
+        free = self._names.take(Path(self._downloader.prepare_filename(info)), _video_key(info),
                                 shared=shared, own=partial(_own_leftover, own_since=self._own_since))
         if self._cancelled():
             raise yt_dlp.utils.DownloadCancelled()
@@ -867,6 +874,9 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
             return [], info
         vid = str(info.get("id") or "")
         info[DUP_FIELD] = f" {self._clip}" if self._clip else f" [{vid[:DUP_ID_MAX_CHARS]}]" if vid else ""
+        if _id_is_from_the_link(info) and not self._clip and not (self._take(info) and not self._taken(info)):
+            # A third link that ends alike: " [master]" is the second one's
+            info[DUP_FIELD] = f" [{hashlib.sha256(_video_key(info).encode()).hexdigest()[:DUP_LINK_HASH_CHARS]}]"
         self._take(info, shared=True)
         self.to_screen(f"another video already has this name: saving as ...{info[DUP_FIELD]}")
         return [], info
@@ -904,10 +914,118 @@ def _media_named(path: Path) -> list[Path]:
     return [f for f in (path.parent / (stem + ext) for ext in MEDIA_EXTS) if f.is_file()]
 
 
+def _id_is_from_the_link(info: dict) -> bool:
+    """A plain link or a page yt-dlp has no extractor for: its id is only the last part of the
+    address, so every ".../master.m3u8" is "master"."""
+    return info.get("extractor_key") == "Generic"
+
+
+def _video_key(info: dict) -> str:
+    """What tells two running downloads' videos apart: the id, with the link where the id alone says little."""
+    vid = str(info.get("id") or "")
+    return f"{vid} {info.get('webpage_url') or ''}" if _id_is_from_the_link(info) else vid
+
+
+def _end_of_link(url: str) -> str:
+    """The id yt-dlp gives a plain link."""
+    return unquote(os.path.splitext(url.rstrip("/").split("/")[-1])[0])
+
+
+def _end_of_link_id(info: dict) -> bool:
+    """Whether the id is nothing but the end of the link. (A podcast's <guid>, or "page-2" for a
+    page's second video, is one of its own.)"""
+    return (_id_is_from_the_link(info) and bool(info.get("webpage_url"))
+            and info.get("id") == _end_of_link(info["webpage_url"]))
+
+
+def _own_title(title: str | None, vid: str) -> str:
+    """The item's title, "" when it is only the end of its link again."""
+    return title if title and title != vid else ""
+
+
+def _link_path(url: str) -> str:
+    """The link without its "?token=...", which may change from one day to the next."""
+    parts = urlsplit(url)
+    return parts.netloc + parts.path
+
+
+def _item_id(info: dict) -> str | None:
+    """The item's id; for one that is only the end of its link, "default#<hash of its link and title>"."""
+    if not _end_of_link_id(info):
+        return info.get("id")
+    vid = info["id"]
+    what = f"{_link_path(info['webpage_url'])}\n{_own_title(info.get('title'), vid)}"
+    return f"{vid}#{hashlib.sha256(what.encode()).hexdigest()[:DUP_LINK_HASH_CHARS]}"
+
+
+def _same_item(info: dict, url: str, title: str) -> bool:
+    """Whether the history's download of `url`, whose item had the same end-of-link id, is this item.
+    Its link may have moved (a signed address) or its title been edited, not both."""
+    link, own, theirs = info["webpage_url"], _own_title(info.get("title"), info["id"]), _own_title(title, info["id"])
+    if url == link or (own and own == theirs):
+        return True
+    # "get.mp3?ep=1" and "?ep=2" are two episodes when their titles differ
+    return _link_path(url) == _link_path(link) and not (own and theirs)
+
+
+def plain_link_info(entry: dict) -> dict | None:
+    """What yt-dlp will make of a flat playlist entry that names no extractor (a podcast's episode),
+    if it is a plain link: its id is the feed's <guid>, else the end of the link."""
+    if entry.get("extractor_key") or entry.get("ie_key") or not entry.get("url"):
+        return None
+    link, extra = yt_dlp.utils.unsmuggle_url(entry["url"], {})
+    return {"extractor_key": "Generic", "webpage_url": link, "title": entry.get("title"),
+            "id": extra.get("force_videoid") or _end_of_link(link)}
+
+
+def plain_link_key(info: dict) -> str:
+    """The archive's own line for a plain link."""
+    return f"generic {_item_id(info)}"
+
+
+def plain_link_in_archive(info: dict, lines: set[str], folder: Path) -> bool:
+    """Whether the archive of `folder` (its `lines`) has this plain link (_archive_tells_links_apart)."""
+    line = f"generic {info['id']}"
+    if line not in lines or not _end_of_link_id(info):
+        return line in lines
+    if plain_link_key(info) in lines:
+        return True
+    saved = analytics.downloads_of_id(folder, info["id"])
+    if saved:
+        return any(_same_item(info, url, title) for url, title in saved)
+    return not any(other.startswith(f"{line}#") for other in lines)
+
+
+def _archive_tells_links_apart(ydl: yt_dlp.YoutubeDL, folder: Path) -> None:
+    """Have the folder's archive tell plain links that end alike apart.
+
+    A podcast without episode ids, its files all named ".../default.mp3", had one line for all of
+    them ("generic default"): the first episode was saved and every other one skipped for good. Each
+    now gets a line of its own next to it (_item_id). Without that one, the history says whose the
+    old line is; when it doesn't know, the line is believed."""
+    recorded, record = ydl.in_download_archive, ydl.record_download_archive
+
+    def in_archive(info: dict) -> bool:
+        return plain_link_in_archive(info, ydl.archive, folder) if _end_of_link_id(info) else recorded(info)
+
+    def keep(info: dict) -> None:
+        if not _end_of_link_id(info):
+            record(info)
+            return
+        if not recorded(info):
+            record(info)
+        record({**info, "id": _item_id(info)})
+
+    ydl.in_download_archive, ydl.record_download_archive = in_archive, keep
+
+
 def _is_this_video(sources: list[tuple[str, str | None]], info: dict) -> bool:
     """Whether a file's history rows (analytics.sources_of) say it is the video `info`."""
     vid = str(info.get("id") or "")
     urls = {u for u in (info.get("webpage_url"), info.get("original_url")) if u}
+    if _id_is_from_the_link(info):
+        # Several videos of one page share its link: the id has to agree too, where the history has it
+        return any(url in urls and video_id in (vid, None, "") for url, video_id in sources)
     return any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources)
 
 
@@ -1445,6 +1563,44 @@ def _name_visibly(ydl: yt_dlp.YoutubeDL) -> None:
     ydl._prepare_filename = prepare
 
 
+def _own_link(entry: dict, list_url: str | None) -> str | None:
+    """A playlist entry's own link, one that brings the same item when downloaded alone."""
+    if entry.get("_type", "video") not in ("url", "url_transparent"):
+        link = entry.get("webpage_url")     # extracted with its list: often the list's own page
+        return link if link and link != list_url else None
+    link, extra = yt_dlp.utils.unsmuggle_url(entry.get("url") or "", None)
+    # A podcast's episode has its id (in `extra`) and its name from the feed only: alone it would
+    # be another item, "default.mp3", next to the one the next sync downloads
+    if extra or (entry["_type"] == "url_transparent" and not entry.get("ie_key")):
+        return None
+    return link if link.startswith(("http://", "https://")) else None
+
+
+def _note_entries(ydl: yt_dlp.YoutubeDL, tracker: dict) -> None:
+    """Keep the playlist entry `ydl` is at in tracker["entry"] (its title and link), for the logger:
+    a refused or dropped download's error names no item, on any site."""
+    process = ydl.process_ie_result
+    inside: list[dict] = []     # the entries being processed, a list's in a list's
+
+    def noting(ie_result: dict, *args: Any, **kwargs: Any) -> dict:
+        about = kwargs.get("extra_info") or (args[1] if len(args) > 1 else None) or {}
+        if not about.get("playlist_index"):
+            return process(ie_result, *args, **kwargs)      # the playlist itself
+        key = (about.get("playlist_webpage_url"), about.get("playlist_id"), about["playlist_index"])
+        outer = inside[-1] if inside else {}
+        # The same entry comes again once its page is read: with its title, if the list had none
+        entry = outer if outer.get("key") == key else {
+            "key": key, "title": None, "url": _own_link(ie_result, key[0]) or outer.get("url")}
+        entry["title"] = entry["title"] or ie_result.get("title")
+        tracker["entry"] = entry    # stays after an exception: yt-dlp reports it further up
+        inside.append(entry)
+        try:
+            return process(ie_result, *args, **kwargs)
+        finally:
+            inside.pop()
+    ydl.process_ie_result = noting
+
+
 def default_file_name(ydl: yt_dlp.YoutubeDL, info: dict, template: str = "") -> str | None:
     """The name, without folders or extension, a download of `info` gets from
     the file name template: what the Feed's FILE NAME starts with."""
@@ -1815,7 +1971,7 @@ def _entry_record(entry: dict, base: dict, item_stats: dict, wanted_ext: str,
         _save_thumbnail_sidecar(fp, thumb)
     # Per-item timing captured by the progress hook — the playlist totals
     # would otherwise corrupt speed/duration stats.
-    per_item = item_stats.get(entry.get("id"), {})
+    per_item = item_stats.get(_item_id(entry), {})
     return {
         **base,
         "_found_there": not req[0].get("__real_download"),
@@ -1865,9 +2021,12 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
     """
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         _name_visibly(ydl)
+        if ydl_opts.get("download_archive"):
+            _archive_tells_links_apart(ydl, Path(ydl_opts["download_archive"]).parent)
         if current_item is not None:
             ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
         if logger is not None:
+            _note_entries(ydl, speed_tracker)
             ydl.add_post_processor(_StopBeforeNextPP(ydl, speed_tracker), when="before_dl")
         if record_item:
             ydl.add_post_processor(_ItemHistoryPP(ydl, record_item), when="after_video")
@@ -2563,7 +2722,8 @@ def _size_estimates(ydl: yt_dlp.YoutubeDL, info: dict) -> dict | None:
 
 
 def get_playlist_items(url: str, cookie_opts: dict | None = None,
-                       stop: threading.Event | None = None) -> list[dict]:
+                       stop: threading.Event | None = None, positions: str = "") -> list[dict]:
+    """The list's items (`positions`: only those, as yt-dlp's playlist_items; their `idx` then counts from 1)."""
     ydl_opts = {
         "quiet": True,
         "no_warnings": True,
@@ -2571,6 +2731,8 @@ def get_playlist_items(url: str, cookie_opts: dict | None = None,
         "skip_download": True,
         "noplaylist": False,
     }
+    if positions:
+        ydl_opts["playlist_items"] = positions
     if cookie_opts:
         _apply_cookie_opts(ydl_opts, cookie_opts)
         _apply_network_opts(ydl_opts, cookie_opts)
@@ -2579,6 +2741,46 @@ def get_playlist_items(url: str, cookie_opts: dict | None = None,
     if not info:
         return []
     return _flat_items(info.get("entries") or [])
+
+
+def find_picked(url: str, picked: list[dict], cookie_opts: dict,
+                stop: threading.Event | None = None) -> tuple[str, list[dict]]:
+    """Where the items ticked in the Feed are in the list now: (their positions, as yt-dlp's
+    playlist_items; the ones that left the list). Between ANALYZE and the download's start (LATER, a
+    queue, a restart) a channel gets new videos on top, and the positions of then are other videos'."""
+    picked = sorted(picked, key=lambda i: i["idx"])
+    before = ",".join(str(i["idx"]) for i in picked)
+
+    def same(item: dict, pick: dict) -> bool:
+        return item["url"] == pick["url"] if pick["url"] else item["id"] == pick["id"]
+
+    def by_id(item: dict) -> tuple[str, str]:
+        # With the link, without its "?token=…": a page's own videos have ids that are positions ("mix-2")
+        return item["id"], str(item["url"]).split("?")[0]
+
+    try:
+        there = get_playlist_items(url, cookie_opts, stop, positions=before)
+        if len(there) == len(picked) and all(map(same, there, picked)):
+            return before, []       # as it was: a long channel isn't read to its end
+        now = get_playlist_items(url, cookie_opts, stop)
+    except AnalysisStoppedError:
+        raise
+    except Exception as exc:
+        log.warning(f"couldn't look for the ticked items in {url}: {errors.printable(str(exc))}")
+        return before, []           # the download reads the list too, and says what is wrong
+    at = {i["idx"]: i for i in now}
+    links = {i["url"]: i["idx"] for i in reversed(now) if i["url"]}
+    ids = {by_id(i): i["idx"] for i in reversed(now) if i["id"]}
+    found, gone = set(), []
+    for pick in picked:
+        idx = pick["idx"]
+        if idx not in at or not same(at[idx], pick):
+            idx = links.get(pick["url"]) or ids.get(by_id(pick))
+        if idx:
+            found.add(idx)
+        else:
+            gone.append(pick)
+    return ",".join(map(str, sorted(found))), gone
 
 
 def search(query: str, cookie_opts: dict | None = None,

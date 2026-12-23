@@ -39,7 +39,8 @@ walk through every case below are `tests/test_daily_sync_life.py` (a fake clock)
 ## Where to look
 
 - **The folder's sync report** (open the folder in the Vault): what the last sync added, skipped and
-  couldn't get, with a RETRY per failed item.
+  couldn't get: which item, why, and a RETRY. (A podcast's episode has no RETRY: its name and id are only in the
+  feed, so the next sync gets it.)
 - **The folder card**: when it last synced, and `⚠ LAST N SYNCS FAILED · RETRY IN …` while syncs fail.
 - **The log** (`~/.mellow_dlp.log`): every auto-sync queued, every wait (a drive unplugged, a wake,
   a full drive) with the reason.
