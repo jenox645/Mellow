@@ -922,11 +922,16 @@ def _video_key(info: dict) -> str:
     return f"{vid} {info.get('webpage_url') or ''}" if _id_is_from_the_link(info) else vid
 
 
+def _end_of_link(url: str) -> str:
+    """The id yt-dlp gives a plain link."""
+    return unquote(os.path.splitext(url.rstrip("/").split("/")[-1])[0])
+
+
 def _end_of_link_id(info: dict) -> bool:
     """Whether the id is nothing but the end of the link. (A podcast's <guid>, or "page-2" for a
     page's second video, is one of its own.)"""
     return (_id_is_from_the_link(info) and bool(info.get("webpage_url"))
-            and info.get("id") == unquote(os.path.splitext(info["webpage_url"].rstrip("/").split("/")[-1])[0]))
+            and info.get("id") == _end_of_link(info["webpage_url"]))
 
 
 def _own_title(title: str | None, vid: str) -> str:
@@ -959,6 +964,34 @@ def _same_item(info: dict, url: str, title: str) -> bool:
     return _link_path(url) == _link_path(link) and not (own and theirs)
 
 
+def plain_link_info(entry: dict) -> dict | None:
+    """What yt-dlp will make of a flat playlist entry that names no extractor (a podcast's episode),
+    if it is a plain link: its id is the feed's <guid>, else the end of the link."""
+    if entry.get("extractor_key") or entry.get("ie_key") or not entry.get("url"):
+        return None
+    link, extra = yt_dlp.utils.unsmuggle_url(entry["url"], {})
+    return {"extractor_key": "Generic", "webpage_url": link, "title": entry.get("title"),
+            "id": extra.get("force_videoid") or _end_of_link(link)}
+
+
+def plain_link_key(info: dict) -> str:
+    """The archive's own line for a plain link."""
+    return f"generic {_item_id(info)}"
+
+
+def plain_link_in_archive(info: dict, lines: set[str], folder: Path) -> bool:
+    """Whether the archive of `folder` (its `lines`) has this plain link (_archive_tells_links_apart)."""
+    line = f"generic {info['id']}"
+    if line not in lines or not _end_of_link_id(info):
+        return line in lines
+    if plain_link_key(info) in lines:
+        return True
+    saved = analytics.downloads_of_id(folder, info["id"])
+    if saved:
+        return any(_same_item(info, url, title) for url, title in saved)
+    return not any(other.startswith(f"{line}#") for other in lines)
+
+
 def _archive_tells_links_apart(ydl: yt_dlp.YoutubeDL, folder: Path) -> None:
     """Have the folder's archive tell plain links that end alike apart.
 
@@ -969,14 +1002,7 @@ def _archive_tells_links_apart(ydl: yt_dlp.YoutubeDL, folder: Path) -> None:
     recorded, record = ydl.in_download_archive, ydl.record_download_archive
 
     def in_archive(info: dict) -> bool:
-        if not _end_of_link_id(info) or not recorded(info):
-            return recorded(info)
-        if recorded({**info, "id": _item_id(info)}):
-            return True
-        saved = analytics.downloads_of_id(folder, info["id"])
-        if saved:
-            return any(_same_item(info, url, title) for url, title in saved)
-        return not any(line.startswith(f"generic {info['id']}#") for line in ydl.archive)
+        return plain_link_in_archive(info, ydl.archive, folder) if _end_of_link_id(info) else recorded(info)
 
     def keep(info: dict) -> None:
         if not _end_of_link_id(info):

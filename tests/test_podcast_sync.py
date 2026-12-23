@@ -131,3 +131,25 @@ def test_a_feed_with_ids_keeps_its_archive_as_it_was(podcast, folder):
     podcast.episodes = [("Ep 1", "/one/default.mp4", "id-1"), ("Ep 2", "/two/default.mp4", "id-2")]
     assert _sync(podcast, folder) == (["Ep 1.mp4", "Ep 2.mp4"], 2)
     assert (folder / vault.ARCHIVE_NAME).read_text(encoding="utf-8").split("\n") == ["generic id-1", "generic id-2", ""]
+
+
+@pytest.mark.parametrize("ids", [("", "", ""), ("id-1", "https://pod.example/?p=2", "id 3")], ids=["no ids", "ids"])
+def test_the_banner_says_what_a_sync_will_download(podcast, folder, ids):
+    """It announced every episode of a podcast at every sync."""
+    def plan():
+        found = vault.sync_plan(str(folder), [podcast.url])
+        return [item["title"] for item in found["items"]], found["new"], found["have"], found["total"]
+    podcast.episodes = [(title, path, guid) for (title, path, _), guid in zip(podcast.episodes, ids)]
+    assert plan() == (["Ep 1", "Ep 2", "Ep 3"], 3, 0, 3)
+    assert _sync(podcast, folder) == (ALL, 3)
+    assert plan() == ([], 0, 3, 3)
+    podcast.episodes.append(("Ep 4", "/four/default.mp4", ids[0] and "id-4"))
+    assert plan() == (["Ep 4"], 1, 3, 4)
+
+
+def test_the_banner_for_a_folder_that_missed_episodes(podcast, folder):
+    (folder / vault.ARCHIVE_NAME).write_text("generic default\n", encoding="utf-8")
+    assert vault.sync_plan(str(folder), [podcast.url])["new"] == 0      # nothing says whose the line is: believed
+    analytics.record_download({"url": f"{podcast.base}/one/default.mp4", "video_id": "default", "title": "Ep 1",
+                               "file_path": str(folder / "Ep 1.mp4"), "status": "success"})
+    assert [i["title"] for i in vault.sync_plan(str(folder), [podcast.url])["items"]] == ["Ep 2", "Ep 3"]
