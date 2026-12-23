@@ -40,6 +40,7 @@ mod system;
 mod theme;
 mod tray;
 mod update;
+mod words;
 
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
@@ -58,6 +59,7 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use backend::{Backend, Launch};
 use channel::{Event, Line, State};
+use words::Text;
 use links::{backend_origin, follow, is_backend_page, is_local, permission, route, route_new_window};
 
 const WINDOW_LABEL: &str = "main";
@@ -73,9 +75,8 @@ const TRAY_RELEASE_AFTER: Duration = Duration::from_secs(10 * 60);
 const RESTART_AFTER: Duration = Duration::from_secs(60);
 /// The bundled start page's address (on Windows a custom scheme is a host name)
 const START_PAGE: &str = if cfg!(windows) { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" };
-const TRAY_NOTICE_TITLE: &str = "MellowDLP is still running";
-const TRAY_NOTICE_BODY: &str =
-    "Downloads and the daily sync go on from the tray. Right-click its icon to quit; Config → Run in the background changes this.";
+/// The backend's log (mellow/applog.py), where an error sends the reader
+const BACKEND_LOG: &str = "~/.mellow_dlp.log";
 
 /// What the shell knows and decides (Tauri state).
 #[derive(Default)]
@@ -96,7 +97,7 @@ struct Shell {
     /// Where mellowdlp:// links go (deliver_link)
     links: Mutex<LinkRoute>,
     /// Why there is no backend, for the start page
-    error: Mutex<Option<String>>,
+    error: Mutex<Option<Text>>,
 }
 
 /// Until the backend we started is ready, links wait: it may find another MellowDLP
@@ -134,15 +135,22 @@ fn send(app: &AppHandle, cmd: &str, extra: Value) {
     app.state::<Backend>().send(&channel::command(cmd, extra));
 }
 
+/// A notification in the app's language: `note` is one of shell.notes (words.rs), `values` what it names.
+fn notify(app: &AppHandle, note: &str, values: Value) {
+    let (title, body) = words::current().note(note, values.as_object().unwrap_or(&serde_json::Map::new()));
+    system::notify(app, &title, &body, show_main);
+}
+
 /// There is no backend: say why on the start page, which has a button to start it again (the
 /// page the window shows is the dead backend's), and by notification when no window is up.
-fn show_error(app: &AppHandle, text: &str) {
-    eprintln!("MellowDLP shell: {text}");
+fn show_error(app: &AppHandle, text: Text) {
+    eprintln!("MellowDLP shell: {}", text.logged());
     let shell = app.state::<Shell>();
-    *shell.error.lock().unwrap() = Some(text.to_owned());
+    let why = text.shown();
+    *shell.error.lock().unwrap() = Some(text);
     let window = app.get_webview_window(WINDOW_LABEL);
     if window.is_none() || shell.in_tray.load(SeqCst) {
-        system::notify(app, "MellowDLP stopped", text, show_main);
+        notify(app, "stopped", json!({ "why": why }));
     }
     let Some(window) = window else { return };
     if window.url().is_ok_and(|url| url.as_str() == START_PAGE) {
@@ -153,8 +161,14 @@ fn show_error(app: &AppHandle, text: &str) {
 }
 
 fn show_pending_error(app: &AppHandle, window: &WebviewWindow) {
-    if let Some(text) = app.state::<Shell>().error.lock().unwrap().as_deref() {
-        let _ = window.eval(format!("window.mellowShellError && window.mellowShellError({})", json!(text)));
+    if let Some(text) = app.state::<Shell>().error.lock().unwrap().as_ref() {
+        let words = json!({
+            "again": words::t("shell.startPage.again", &[]),
+            "minimize": words::t("chrome.window.minimize", &[]),
+            "close": words::t("chrome.window.close", &[]),
+        });
+        let _ = window.eval(format!(
+            "window.mellowShellError && window.mellowShellError({}, {words})", json!(text.shown())));
     }
 }
 
@@ -294,7 +308,7 @@ fn show_main(app: &AppHandle) {
         // a new one prints a fresh link, to that copy or to itself
         Ok(_) => {
             if let Err(e) = start_backend(&app, false) {
-                show_error(&app, &e);
+                show_error(&app, e);
             }
         }
         Err(e) => eprintln!("MellowDLP shell: couldn't open the window: {e}"),
@@ -323,7 +337,7 @@ fn close_to_tray(app: &AppHandle) -> bool {
     // Its page stays connected, but nobody sees it: the backend notifies through us
     send(app, "window", json!({ "visible": false }));
     if !state.tray_notice_seen && !shell.notice_shown.swap(true, SeqCst) {
-        system::notify(app, TRAY_NOTICE_TITLE, TRAY_NOTICE_BODY, show_main);
+        notify(app, "inTray", json!({}));
         send(app, "tray_notice_seen", json!({ "value": true }));
     }
     // Still hidden after a while: close it for real, WebView2 frees its memory
@@ -389,7 +403,9 @@ fn dialog(app: &AppHandle, id: u64, kind: String, initial: Option<String>, exten
             picker.pick_folder()
         } else {
             if let Some(ext) = extension.as_deref().map(|e| e.trim_start_matches('.')).filter(|e| !e.is_empty()) {
-                picker = picker.add_filter(format!("{} files", ext.to_uppercase()), &[ext]).add_filter("All files", &["*"]);
+                picker = picker
+                    .add_filter(words::t("shell.dialog.files", &[("type", &ext.to_uppercase())]), &[ext])
+                    .add_filter(words::t("shell.dialog.all", &[]), &["*"]);
             }
             picker.pick_file()
         };
@@ -424,8 +440,11 @@ fn apply_state(app: &AppHandle, new: State) {
     let shell = app.state::<Shell>();
     let first = !shell.got_state.swap(true, SeqCst);
     let old = std::mem::replace(&mut *shell.state.lock().unwrap(), new.clone());
+    if !new.ui_language.is_empty() {
+        words::follow(&new.ui_language);
+    }
     if let Some(icon) = app.tray_by_id(tray::TRAY_ID) {
-        let _ = icon.set_tooltip(Some(tray::tooltip(&new)));
+        let _ = icon.set_tooltip(Some(tray::tooltip(&new, words::current())));
         let picture = (tray::shown_pct(&new), new.phase == "paused");
         let mut shown = shell.tray_picture.lock().unwrap();
         if *shown != picture {
@@ -434,10 +453,7 @@ fn apply_state(app: &AppHandle, new: State) {
         }
     }
     if let Some(menu) = shell.menu.lock().unwrap().as_ref() {
-        let (text, enabled) = tray::pause_item(&new);
-        let _ = menu.pause.set_text(text);
-        let _ = menu.pause.set_enabled(enabled);
-        let _ = menu.sync.set_enabled(new.linked_folders > 0);
+        menu.apply(&new, words::current());
     }
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
         show_progress(&window, &new);
@@ -464,7 +480,7 @@ fn set_global_shortcut(app: &AppHandle, old: &str, new: &str) {
     }
     if let Err(e) = shortcuts.register(new.trim()) {
         eprintln!("MellowDLP shell: shortcut {new}: {e}");
-        system::notify(app, "Shortcut not set", &format!("{new} can't be used ({e}). Config → In the background."), show_main);
+        notify(app, "shortcut", json!({ "shortcut": new, "error": e.to_string() }));
     }
 }
 
@@ -501,8 +517,7 @@ fn deliver_link(app: &AppHandle, url: String) {
 /// clipboard, which its Feed offers when the window is focused, and a notification says so.
 fn hand_over_link(app: &AppHandle, url: &str) {
     let copied = arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(url.to_owned())).is_ok();
-    let body = if copied { "The link is on the clipboard: paste it in the Feed." } else { url };
-    system::notify(app, "MellowDLP was already open", body, show_main);
+    notify(app, if copied { "alreadyOpen" } else { "alreadyOpenLink" }, json!({ "url": url }));
 }
 
 // ── The backend ─────────────────────────────────────────────────────────────
@@ -510,7 +525,7 @@ fn hand_over_link(app: &AppHandle, url: &str) {
 fn go_to(app: &AppHandle, url: &str) {
     let Ok(url) = Url::parse(url) else { return };
     if !(is_local(&url) && backend_origin(&url).is_some()) {
-        show_error(app, &format!("unexpected sign-in link: {url}"));
+        show_error(app, Text::new("shell.backend.badLink", &[("url", url.as_str())]));
         return;
     }
     *app.state::<Backend>().origin.lock().unwrap() = backend_origin(&url);
@@ -542,12 +557,12 @@ fn backend_ended(app: &AppHandle, ready_at: Option<Instant>) {
     if ready_at.is_some_and(|at| at.elapsed() >= RESTART_AFTER) {
         eprintln!("MellowDLP shell: the backend stopped: starting it again");
         if let Err(e) = start_backend(app, shell.in_tray.load(SeqCst)) {
-            show_error(app, &e);
+            show_error(app, e);
         }
     } else if ready_at.is_some() {
-        show_error(app, "The MellowDLP backend stopped: see ~/.mellow_dlp.log");
+        show_error(app, Text::new("shell.backend.stopped", &[("log", BACKEND_LOG)]));
     } else {
-        show_error(app, "The MellowDLP backend stopped before it was ready: see ~/.mellow_dlp.log");
+        show_error(app, Text::new("shell.backend.stoppedEarly", &[("log", BACKEND_LOG)]));
     }
 }
 
@@ -559,12 +574,12 @@ fn start_again(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         if let Err(e) = start_backend(&app, false) {
-            show_error(&app, &e);
+            show_error(&app, e);
         }
     });
 }
 
-fn start_backend(app: &AppHandle, background: bool) -> Result<(), String> {
+fn start_backend(app: &AppHandle, background: bool) -> Result<(), Text> {
     app.state::<Shell>().error.lock().unwrap().take();
     let resources = app.path().resource_dir().ok();
     let launch = Launch::resolve(|name| std::env::var_os(name), resources.as_deref(), &checkout());
@@ -609,7 +624,7 @@ fn start_backend(app: &AppHandle, background: bool) -> Result<(), String> {
                     }
                 }
                 Line::Event(Event::State(state)) => apply_state(&app, state),
-                Line::Event(Event::Notify { title, body }) => system::notify(&app, &title, &body, show_main),
+                Line::Event(Event::Notify { note, values }) => notify(&app, &note, Value::Object(values)),
                 Line::Event(Event::Launch { url }) => go_to(&app, &url),
                 Line::Event(Event::WindowOp { op }) => window_op(&app, &op),
                 Line::Event(Event::Dialog { id, kind, initial, extension }) => {
@@ -642,6 +657,7 @@ fn main() {
     let context = tauri::generate_context!();
     #[cfg(target_os = "linux")]
     system::set_app_id(context.config().product_name.as_deref().unwrap_or(WINDOW_TITLE));
+    words::follow(&theme::saved_setting("ui_language").unwrap_or_default());
     let app = tauri::Builder::default()
         // First: a second launch shows this window instead of starting another backend;
         // the system starting it at login while it already runs shows nothing
@@ -697,7 +713,7 @@ fn main() {
                 build_window(&handle)?;
             }
             if let Err(e) = start_backend(&handle, background) {
-                show_error(&handle, &e);
+                show_error(&handle, e);
             }
             // Started by a mellowdlp:// link: once the backend listens (the command waits in its pipe)
             if let (Ok(Some(links)), false) = (app.deep_link().get_current(), updated) {

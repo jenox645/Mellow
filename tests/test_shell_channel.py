@@ -11,7 +11,7 @@ import pytest
 
 from mellow import jobs, shell
 from mellow.config import load_config, update_config
-from mellow.constants import SHELL_TITLE_MAX_CHARS
+from mellow.constants import SHELL_NOTIFY_BODY_MAX_CHARS, SHELL_TITLE_MAX_CHARS
 
 
 @pytest.fixture
@@ -45,9 +45,8 @@ def test_without_a_shell_nothing_is_sent():
 
 
 def test_each_message_is_one_line(channel):
-    assert shell.send("notify", title="Done", body="two\nlines")
-    msgs = [m for m in sent(channel) if m["type"] == "notify"]
-    assert msgs == [{"type": "notify", "title": "Done", "body": "two\nlines"}]
+    assert shell.send("notify", note="failed", values={"error_title": "two\nlines"})
+    assert _notes(channel) == [{"type": "notify", "note": "failed", "values": {"error_title": "two\nlines"}}]
 
 
 def test_a_broken_pipe_detaches_the_shell():
@@ -158,8 +157,10 @@ def _notes(out):
 def test_a_background_sync_that_found_items_notifies(channel):
     shell.observe({"status": "complete", "job_id": "s", "job_type": "sync",
                    "job_label": "Sync — Lo-fi (2 playlist(s))", "sync_summary": {"new": 3}, "auto": True})
-    assert _notes(channel) == [{"type": "notify", "title": "3 new items in Lo-fi",
-                                "body": "Synced in the background."}]
+    assert _notes(channel) == [{"type": "notify", "note": "syncedAlone", "values": {"count": 3, "folder": "Lo-fi"}}]
+    shell.observe({"status": "complete", "job_id": "s", "job_type": "sync",
+                   "job_label": "Sync — Lo-fi (1 playlist(s))", "sync_summary": {"new": 1}})
+    assert _notes(channel)[-1] == {"type": "notify", "note": "synced", "values": {"count": 1, "folder": "Lo-fi"}}
 
 
 def test_quiet_when_nothing_new_a_page_is_open_or_notifications_are_off(channel):
@@ -181,7 +182,7 @@ def test_a_window_hidden_in_the_tray_lets_the_shell_notify(channel):
         shell.dispatch('{"cmd": "window", "visible": true}')
         assert wait_for(lambda: shell._window_visible.is_set())
         shell.observe({"status": "error", "job_id": "e", "title": "y"})
-    assert [n["title"] for n in _notes(channel)] == ["Download failed", "Downloads finished"]
+    assert [n["note"] for n in _notes(channel)] == ["failed", "finished"]
 
 
 def test_started_with_no_window_the_shell_notifies_at_once():
@@ -197,8 +198,10 @@ def test_started_with_no_window_the_shell_notifies_at_once():
 def test_a_failed_download_notifies_with_its_hint(channel):
     shell.observe({"status": "error", "job_id": "e", "title": "Video unavailable",
                    "hint": "It was removed or made private."})
-    assert _notes(channel)[-1] == {"type": "notify", "title": "Download failed",
-                                   "body": "Video unavailable — It was removed or made private."}
+    assert _notes(channel)[-1] == {"type": "notify", "note": "failed", "values": {
+        "error_title": "Video unavailable", "error_hint": "It was removed or made private."}}
+    shell.observe({"status": "error", "job_id": "e", "title": "x" * 999})      # not explained: the video's title
+    assert _notes(channel)[-1]["values"] == {"error_title": "x" * SHELL_NOTIFY_BODY_MAX_CHARS}
 
 
 def test_the_queue_running_dry_says_what_the_downloads_saved(channel):
@@ -206,13 +209,15 @@ def test_the_queue_running_dry_says_what_the_downloads_saved(channel):
     assert _notes(channel) == []                    # a sync already said what it found
     shell.queue_finished([{"type": "feed"}, {"type": "sync"}, {"type": "feed"}], open_pages=0)
     shell.queue_finished([{"type": "feed"}], open_pages=1)
-    assert _notes(channel) == [{"type": "notify", "title": "Downloads finished", "body": "2 downloads saved."}]
+    assert _notes(channel) == [{"type": "notify", "note": "finished", "values": {"count": 2}}]
 
 
 @pytest.mark.parametrize("label, name", [
     ("Sync — Lo-fi (2 playlist(s))", "Lo-fi"),
     ("Sync — A (b) (1 playlist(s))", "A (b)"),
-    ("", "a vault folder"),
+    ("Library sync — Lo-fi (live)", "Lo-fi (live)"),
+    ("Sync —  (1 playlist(s))", ""),      # a drive's own folder has no name
+    ("", ""),
 ])
 def test_a_sync_is_named_after_its_folder(label, name):
     assert shell.sync_folder_name(label) == name
@@ -234,7 +239,8 @@ def test_download_the_copied_link_queues_it_with_the_feeds_defaults(channel):
     url, folder, opts = dl.call_args.args[:3]
     assert url == "https://example.com/watch?v=1" and opts["mode"] == "audio" and opts["audio_format"] == "m4a"
     assert folder.endswith("MellowDLP")
-    assert _notes(channel)[0] == {"type": "notify", "title": "Downloading", "body": "https://example.com/watch?v=1"}
+    assert _notes(channel)[0] == {"type": "notify", "note": "downloading",
+                                   "values": {"url": "https://example.com/watch?v=1"}}
 
 
 @pytest.mark.parametrize("text", ["", "hello there", "ftp://x/y", "javascript:alert(1)", "https://x y"])
@@ -242,7 +248,7 @@ def test_a_clipboard_without_a_link_says_so(channel, text):
     with patch("mellow.server._enqueue_job") as enqueue:
         _run("download", url=text)
     enqueue.assert_not_called()
-    assert _notes(channel)[0]["title"] == "No link to download"
+    assert _notes(channel)[0]["note"] == "noLink"
 
 
 def test_pause_and_resume_from_the_tray():
@@ -262,7 +268,7 @@ def test_sync_all_from_the_tray(channel):
     with patch("mellow.server._enqueue_vault_sync", return_value=None) as enqueue:
         _run("sync_all")
     enqueue.assert_not_called()
-    assert _notes(channel)[0]["title"] == "Nothing to sync"
+    assert _notes(channel)[0]["note"] == "nothingToSync"
     update_config(lambda c: c.update(vault_playlists={"/music/A": ["https://x/pl"], "/music/B": []}))
     with patch("mellow.server._enqueue_vault_sync", return_value={"id": "j"}) as enqueue:
         _run("sync_all")
@@ -385,6 +391,13 @@ def test_a_mellowdlp_link_waits_for_the_window_to_connect(channel):
 def test_the_shell_gets_the_global_shortcut(channel):
     update_config(lambda c: c.update(global_shortcut="Ctrl+Alt+M"))
     assert shell.state({"jobs": []}, paused=False)["global_shortcut"] == "Ctrl+Alt+M"
+
+
+def test_the_shell_follows_config_language(client, channel):
+    """Its tray speaks it (src-tauri/src/words.rs): it hears of a change at once."""
+    assert wait_for(lambda: any(m["type"] == "state" and m["ui_language"] == "auto" for m in sent(channel)))
+    assert client.post("/api/config", json={"ui_language": "fr"}).status_code == 200
+    assert wait_for(lambda: any(m["type"] == "state" and m["ui_language"] == "fr" for m in sent(channel)))
 
 
 def test_the_window_opens_in_the_saved_themes_colour_and_plays_its_loading_screen(anon_client):

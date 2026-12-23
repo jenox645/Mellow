@@ -40,8 +40,11 @@
     document.documentElement.classList.toggle('light', !!light);
   };
   document.querySelector('.again').addEventListener('click', function () { document.body.classList.remove('error'); });
-  // …and, when there is no backend, what went wrong
-  window.mellowShellError = function (text) {
+  // …and, when there is no backend, what went wrong, with the buttons' names in the app's language
+  window.mellowShellError = function (text, words) {
+    document.querySelector('.again').textContent = words.again;
+    document.querySelector('.bar a').title = words.minimize;
+    document.querySelector('.bar .close').title = words.close;
     document.getElementById('message').textContent = text;
     document.body.classList.add('error');
   };

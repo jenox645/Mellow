@@ -3137,5 +3137,125 @@
       "skipAnywhere": "CLIQUEZ POUR PASSER",
       "linkTo": "LIEN {host}"
     }
+  },
+  "shell": {
+    "tray": {
+      "show": "Afficher MellowDLP",
+      "pause": "Mettre les téléchargements en pause",
+      "resume": "Reprendre les téléchargements",
+      "paste": "Télécharger le lien copié",
+      "sync": "Synchroniser tous les dossiers",
+      "folder": "Ouvrir le dossier de téléchargement",
+      "quit": "Quitter MellowDLP"
+    },
+    "tip": {
+      "processing": "Traitement en cours",
+      "processingItem": "Traitement : {title}",
+      "starting": "Un téléchargement démarre",
+      "paused": "En pause",
+      "pausedAt": "En pause à {pct}",
+      "running": "{count} en cours",
+      "waiting": "{count} en attente",
+      "later": {
+        "one": "{count} téléchargement à {when}",
+        "other": "{count} téléchargements, le premier à {when}"
+      },
+      "dailySync": "Synchro du jour à {time}",
+      "autoSync": "Synchro auto activée"
+    },
+    "startPage": {
+      "again": "Relancer"
+    },
+    "dialog": {
+      "files": "Fichiers {type}",
+      "all": "Tous les fichiers"
+    },
+    "backend": {
+      "stopped": "Le moteur de MellowDLP s’est arrêté : voir {log}",
+      "stoppedEarly": "Le moteur de MellowDLP s’est arrêté avant d’être prêt : voir {log}",
+      "notStarted": "Impossible de lancer {what} : {error}",
+      "badLink": "Lien de connexion inattendu : {url}"
+    },
+    "update": {
+      "unreadable": "Impossible de lire la mise à jour : {error}",
+      "none": "Aucune version plus récente que la {version} n’est publiée.",
+      "unverified": "Le téléchargement n’a pas pu être vérifié : {error}",
+      "notInstalled": "La mise à jour n’a pas pu être installée : {error}"
+    },
+    "someFolder": "un dossier du Vault",
+    "notes": {
+      "inTray": {
+        "title": "MellowDLP tourne toujours",
+        "body": "Les téléchargements et la synchro du jour continuent depuis la zone de notification. Clic droit sur l’icône pour quitter ; pour changer cela : Config → Tourner en arrière-plan."
+      },
+      "stopped": {
+        "title": "MellowDLP s’est arrêté",
+        "body": "{why}"
+      },
+      "shortcut": {
+        "title": "Raccourci non activé",
+        "body": "{shortcut} ne peut pas servir ({error}). Config → En arrière-plan."
+      },
+      "alreadyOpen": {
+        "title": "MellowDLP était déjà ouvert",
+        "body": "Le lien est dans le presse-papiers : collez-le dans le Feed."
+      },
+      "alreadyOpenLink": {
+        "title": "MellowDLP était déjà ouvert",
+        "body": "{url}"
+      },
+      "notUpdated": {
+        "title": "MellowDLP n’a pas été mis à jour",
+        "body": "{why}"
+      },
+      "syncedAlone": {
+        "title": {
+          "one": "{count} nouveauté dans {folder}",
+          "other": "{count} nouveautés dans {folder}"
+        },
+        "body": "Synchro faite en arrière-plan."
+      },
+      "synced": {
+        "title": {
+          "one": "{count} nouveauté dans {folder}",
+          "other": "{count} nouveautés dans {folder}"
+        },
+        "body": "Synchro terminée."
+      },
+      "failed": {
+        "title": "Téléchargement échoué",
+        "body": "{why}"
+      },
+      "finished": {
+        "title": "Téléchargements terminés",
+        "body": {
+          "one": "{count} téléchargement enregistré.",
+          "other": "{count} téléchargements enregistrés."
+        }
+      },
+      "noLink": {
+        "title": "Aucun lien à télécharger",
+        "body": "Copiez le lien d’une vidéo ou d’une playlist, puis réessayez."
+      },
+      "downloading": {
+        "title": "Téléchargement",
+        "body": "{url}"
+      },
+      "nothingSynced": {
+        "title": "Rien de synchronisé",
+        "body": "Introuvable : {folders}. Rebranchez le disque, puis TOUT SYNCHRO."
+      },
+      "nothingToSync": {
+        "title": "Rien à synchroniser",
+        "body": "Liez d’abord une playlist à un dossier du Vault (Vault → un dossier → SYNCHRONISER)."
+      },
+      "resumed": {
+        "title": "Téléchargements repris",
+        "body": {
+          "one": "{count} téléchargement inachevé remis en file.",
+          "other": "{count} téléchargements inachevés remis en file."
+        }
+      }
+    }
   }
 }

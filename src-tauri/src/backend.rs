@@ -25,6 +25,8 @@ use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::words::Text;
+
 /// The folder of the bundle's resources the backend is in.
 pub const BACKEND_DIR: &str = "backend";
 /// The backend's exe in BACKEND_DIR (build_setup.py names the one-folder build's exe so).
@@ -228,14 +230,16 @@ impl Backend {
 
     /// Start the backend; returns its stdout, where the ready line comes, and its run.
     /// background: the system started the app at login (main.py --background).
-    pub fn spawn(&self, launch: &Launch, background: bool) -> Result<(ChildStdout, u64), String> {
+    pub fn spawn(&self, launch: &Launch, background: bool) -> Result<(ChildStdout, u64), Text> {
         let mut cmd = launch.command();
         if background {
             cmd.arg("--background");
         }
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
         tree::configure(&mut cmd);
-        let mut child = cmd.spawn().map_err(|e| format!("couldn't start {}: {e}", launch.describe()))?;
+        let mut child = cmd.spawn().map_err(|e| {
+            Text::new("shell.backend.notStarted", &[("what", &launch.describe()), ("error", &e.to_string())])
+        })?;
         let tree = tree::Tree::adopt(&child);
         let stdout = child.stdout.take().expect("piped stdout");
         *self.stdin.lock().unwrap() = child.stdin.take();

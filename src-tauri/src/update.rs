@@ -13,7 +13,8 @@ use tauri::{AppHandle, Manager, Url};
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::backend::Backend;
-use crate::{send, start_backend, system, show_main, Shell};
+use crate::words::Text;
+use crate::{notify, send, start_backend, Shell};
 
 /// The test identity's identifier (tauri.test-identity.conf.json): the only build that takes
 /// the test-only settings below
@@ -48,16 +49,16 @@ pub fn install(app: &AppHandle, version: String) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = run(&app, &version).await {
-            eprintln!("MellowDLP shell: update failed: {e}");
+            eprintln!("MellowDLP shell: update failed: {}", e.logged());
             let _ = marker(&app).map(std::fs::remove_file);
             app.state::<Shell>().quitting.store(false, SeqCst);
             if app.state::<Backend>().is_alive() {
-                report(&app, "error", json!({ "message": e }));
+                report(&app, "error", json!({ "message": e.shown() }));
             } else {
                 // Windows: stopped for the installer, which then didn't start
-                system::notify(&app, "MellowDLP wasn't updated", &e, show_main);
+                notify(&app, "notUpdated", json!({ "why": e.shown() }));
                 if let Err(e) = start_backend(&app, false) {
-                    crate::show_error(&app, &e);
+                    crate::show_error(&app, e);
                 }
             }
         }
@@ -80,11 +81,16 @@ fn stop_backend(app: &AppHandle) {
     app.state::<Backend>().shut_down();
 }
 
-async fn run(app: &AppHandle, offered: &str) -> Result<(), String> {
+/// `key` with what the updater said
+fn failed(key: &'static str, error: impl std::fmt::Display) -> Text {
+    Text::new(key, &[("error", &error.to_string())])
+}
+
+async fn run(app: &AppHandle, offered: &str) -> Result<(), Text> {
     let test = app.config().identifier == TEST_IDENTIFIER;
     let mut builder = app.updater_builder();
     if let Some(manifest) = test_manifest(&app.config().identifier, std::env::var(FEED_ENV).ok().as_deref()) {
-        builder = builder.endpoints(vec![manifest]).map_err(|e| e.to_string())?;
+        builder = builder.endpoints(vec![manifest]).map_err(|e| failed("shell.update.unreadable", e))?;
         if let Ok(key) = std::env::var(PUBKEY_ENV) {
             builder = builder.pubkey(key);
         }
@@ -92,12 +98,12 @@ async fn run(app: &AppHandle, offered: &str) -> Result<(), String> {
     // Windows: the installer replaces the files once this process has exited
     let quit = app.clone();
     builder = builder.on_before_exit(move || stop_backend(&quit));
-    let updater = builder.build().map_err(|e| e.to_string())?;
+    let updater = builder.build().map_err(|e| failed("shell.update.unreadable", e))?;
     let update = updater
         .check()
         .await
-        .map_err(|e| format!("Couldn't read the update: {e}"))?
-        .ok_or_else(|| format!("No newer version than {} is published.", app.package_info().version))?;
+        .map_err(|e| failed("shell.update.unreadable", e))?
+        .ok_or_else(|| Text::new("shell.update.none", &[("version", &app.package_info().version.to_string())]))?;
     if update.version != offered {
         eprintln!("MellowDLP shell: offered {offered}, the manifest has {}", update.version);
     }
@@ -117,10 +123,10 @@ async fn run(app: &AppHandle, offered: &str) -> Result<(), String> {
         )
         .await
         // The signature is checked here: a bundle the key didn't sign never installs
-        .map_err(|e| format!("The download couldn't be verified: {e}"))?;
+        .map_err(|e| failed("shell.update.unverified", e))?;
     if test && std::env::var_os(DRY_RUN_ENV).is_some() {
         eprintln!("MellowDLP shell: update {version} downloaded and verified ({} bytes), dry run", bytes.len());
-        return Err(format!("Dry run: {version} downloaded and its signature verified; nothing installed."));
+        return Err(Text::plain(&format!("Dry run: {version} downloaded and its signature verified; nothing installed.")));
     }
     report(app, "installing", json!({ "version": version }));
     report(app, "restarting", json!({ "version": version }));
@@ -130,7 +136,7 @@ async fn run(app: &AppHandle, offered: &str) -> Result<(), String> {
     }
     // The AppImage first, then the backend: one that can't be replaced (a folder that isn't the
     // user's) left the page waiting for a restart, with no backend to say so
-    update.install(bytes).map_err(|e| format!("The update couldn't be installed: {e}"))?;
+    update.install(bytes).map_err(|e| failed("shell.update.notInstalled", e))?;
     stop_backend(app);
     // Windows doesn't get here (the installer runs and this process exits); the AppImage
     // is replaced in place: start it again

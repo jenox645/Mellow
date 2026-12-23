@@ -34,6 +34,7 @@ from . import (
     scheduler,
     session,
     shell,
+    words,
     ytdlp_update,
 )
 from . import backup as _backup
@@ -308,13 +309,13 @@ def _shell_download(message: dict) -> None:
     shortcut) with the Feed's defaults into the download folder."""
     url = _link(message.get("url", ""))
     if url is None:
-        shell.notify("No link to download", "Copy a video or playlist link, then try again.")
+        shell.notify("noLink")
         return
     cfg = load_config()
     _enqueue_job(url, download_root(cfg), _download_opts(_feed_defaults(url, cfg), cfg),
                  job_type="feed", label=url)
     log.info(f"download queued from the desktop shell: {url}")
-    shell.notify("Downloading", url)
+    shell.notify("downloading", url=url)
 
 
 def _sync_folders(paths: list[str]) -> tuple[list[str], list[str]]:
@@ -332,14 +333,13 @@ def _shell_sync_all(_message: dict) -> None:
     linked = [path for path, urls in (load_config().get("vault_playlists") or {}).items() if urls]
     queued, missing = _sync_folders(linked)
     if missing and not queued:
-        shell.notify("Nothing synced", f"{_folders_not_found(missing)}. Plug the drive back in, then SYNC ALL.")
+        shell.notify("nothingSynced", folders=_folder_names(missing))
     elif not queued:
-        shell.notify("Nothing to sync", "Link a playlist to a vault folder first (Vault → a folder → SYNC).")
+        shell.notify("nothingToSync")
 
 
-def _folders_not_found(paths: list[str]) -> str:
-    names = ", ".join(Path(p).name for p in paths[:3]) + ("…" if len(paths) > 3 else "")
-    return f"Not found: {names}"
+def _folder_names(paths: list[str]) -> str:
+    return ", ".join(Path(p).name for p in paths[:3]) + ("…" if len(paths) > 3 else "")
 
 
 def _shell_open_vault(_message: dict) -> None:
@@ -567,11 +567,11 @@ def _api_error(exc: Exception) -> Response | HTTPException:
 
 # ── Static ────────────────────────────────────────────────────────────────────
 
-_LAUNCH_REFUSED_PAGE = (
-    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MellowDLP</title></head>'
-    '<body style="font-family:sans-serif;background:#07090F;color:#D8ECF5;padding:40px">'
-    "<h2>This link has already been used or has expired</h2>"
-    "<p>Open MellowDLP from its icon: it opens a new window for you.</p></body></html>")
+def _launch_refused_page() -> str:
+    return (
+        f'<!DOCTYPE html><html lang="{words.language()}"><head><meta charset="utf-8"><title>MellowDLP</title></head>'
+        '<body style="font-family:sans-serif;background:#07090F;color:#D8ECF5;padding:40px">'
+        f"<h2>{words.say('link_used')}</h2><p>{words.say('link_used_text')}</p></body></html>")
 
 
 @app.route("/launch")
@@ -579,7 +579,7 @@ def launch() -> Response:
     """Sign a window in with a one-time launch token (session.py)."""
     signed = session.redeem(request.args.get("t", ""))
     if signed is None:
-        resp = Response(_LAUNCH_REFUSED_PAGE, 403, mimetype="text/html")
+        resp = Response(_launch_refused_page(), 403, mimetype="text/html")
     else:
         sid, token = signed
         resp = Response(session.signed_in_page(token, str(load_config().get("ui_theme") or "")),
