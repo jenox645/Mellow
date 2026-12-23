@@ -109,8 +109,8 @@ def test_the_tray_s_sync_all_says_the_folder_isn_t_there(drive):
             patch("mellow.downloader.download_video", side_effect=lambda *a, **k: pytest.fail("synced")):
         server._shell_sync_all({})
         jobs.manager.wait_idle()
-    title, body = notify.call_args.args
-    assert title == "Nothing synced" and "Music" in body and not drive.exists()
+    assert notify.call_args.args == ("nothingSynced",) and notify.call_args.kwargs == {"folders": "Music"}
+    assert not drive.exists()
 
 
 def test_the_folder_s_own_sync_now_still_makes_it(drive, client):

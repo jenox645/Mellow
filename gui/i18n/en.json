@@ -2930,5 +2930,125 @@
       "skipAnywhere": "CLICK ANYWHERE TO SKIP",
       "linkTo": "LINK {host}"
     }
+  },
+  "shell": {
+    "tray": {
+      "show": "Show MellowDLP",
+      "pause": "Pause all downloads",
+      "resume": "Resume all downloads",
+      "paste": "Download the copied link",
+      "sync": "Sync all folders now",
+      "folder": "Open the download folder",
+      "quit": "Quit MellowDLP"
+    },
+    "tip": {
+      "processing": "Processing",
+      "processingItem": "Processing {title}",
+      "starting": "Starting a download",
+      "paused": "Paused",
+      "pausedAt": "Paused at {pct}",
+      "running": "{count} running",
+      "waiting": "{count} waiting",
+      "later": {
+        "one": "{count} download at {when}",
+        "other": "{count} downloads, first at {when}"
+      },
+      "dailySync": "Daily sync at {time}",
+      "autoSync": "Auto-sync on"
+    },
+    "startPage": {
+      "again": "Start again"
+    },
+    "dialog": {
+      "files": "{type} files",
+      "all": "All files"
+    },
+    "backend": {
+      "stopped": "The MellowDLP backend stopped: see {log}",
+      "stoppedEarly": "The MellowDLP backend stopped before it was ready: see {log}",
+      "notStarted": "couldn't start {what}: {error}",
+      "badLink": "unexpected sign-in link: {url}"
+    },
+    "update": {
+      "unreadable": "Couldn't read the update: {error}",
+      "none": "No newer version than {version} is published.",
+      "unverified": "The download couldn't be verified: {error}",
+      "notInstalled": "The update couldn't be installed: {error}"
+    },
+    "someFolder": "a vault folder",
+    "notes": {
+      "inTray": {
+        "title": "MellowDLP is still running",
+        "body": "Downloads and the daily sync go on from the tray. Right-click its icon to quit; Config → Run in the background changes this."
+      },
+      "stopped": {
+        "title": "MellowDLP stopped",
+        "body": "{why}"
+      },
+      "shortcut": {
+        "title": "Shortcut not set",
+        "body": "{shortcut} can't be used ({error}). Config → In the background."
+      },
+      "alreadyOpen": {
+        "title": "MellowDLP was already open",
+        "body": "The link is on the clipboard: paste it in the Feed."
+      },
+      "alreadyOpenLink": {
+        "title": "MellowDLP was already open",
+        "body": "{url}"
+      },
+      "notUpdated": {
+        "title": "MellowDLP wasn't updated",
+        "body": "{why}"
+      },
+      "syncedAlone": {
+        "title": {
+          "one": "{count} new item in {folder}",
+          "other": "{count} new items in {folder}"
+        },
+        "body": "Synced in the background."
+      },
+      "synced": {
+        "title": {
+          "one": "{count} new item in {folder}",
+          "other": "{count} new items in {folder}"
+        },
+        "body": "Sync finished."
+      },
+      "failed": {
+        "title": "Download failed",
+        "body": "{why}"
+      },
+      "finished": {
+        "title": "Downloads finished",
+        "body": {
+          "one": "{count} download saved.",
+          "other": "{count} downloads saved."
+        }
+      },
+      "noLink": {
+        "title": "No link to download",
+        "body": "Copy a video or playlist link, then try again."
+      },
+      "downloading": {
+        "title": "Downloading",
+        "body": "{url}"
+      },
+      "nothingSynced": {
+        "title": "Nothing synced",
+        "body": "Not found: {folders}. Plug the drive back in, then SYNC ALL."
+      },
+      "nothingToSync": {
+        "title": "Nothing to sync",
+        "body": "Link a playlist to a vault folder first (Vault → a folder → SYNC)."
+      },
+      "resumed": {
+        "title": "Downloads resumed",
+        "body": {
+          "one": "{count} unfinished download queued again.",
+          "other": "{count} unfinished downloads queued again."
+        }
+      }
+    }
   }
 }

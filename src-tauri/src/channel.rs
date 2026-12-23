@@ -7,7 +7,7 @@
 //! JSON object per line, `{"cmd": ...}`.
 
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 pub const READY_PREFIX: &str = "MELLOW_READY ";
 pub const EVENT_PREFIX: &str = "MELLOW_EVENT ";
@@ -26,11 +26,11 @@ pub enum Line {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
     State(State),
+    /// A notification: which one (words.rs, shell.notes.<note>) and what it names
     Notify {
+        note: String,
         #[serde(default)]
-        title: String,
-        #[serde(default)]
-        body: String,
+        values: Map<String, Value>,
     },
     Launch {
         url: String,
@@ -89,6 +89,8 @@ pub struct State {
     pub keep_running: bool,
     /// Config's key combination for "download the copied link" ("" = none)
     pub global_shortcut: String,
+    /// Config's language: "auto" or an id (words.rs)
+    pub ui_language: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -160,8 +162,11 @@ mod tests {
     #[test]
     fn notify_and_launch() {
         assert_eq!(
-            parse(r#"MELLOW_EVENT {"type":"notify","title":"3 new items in Lo-fi","body":"Synced in the background."}"#),
-            Line::Event(Event::Notify { title: "3 new items in Lo-fi".into(), body: "Synced in the background.".into() })
+            parse(r#"MELLOW_EVENT {"type":"notify","note":"synced","values":{"count":3,"folder":"Lo-fi"}}"#),
+            Line::Event(Event::Notify {
+                note: "synced".into(),
+                values: json!({"count": 3, "folder": "Lo-fi"}).as_object().unwrap().clone()
+            })
         );
         assert_eq!(
             parse(r#"MELLOW_EVENT {"type":"launch","url":"http://127.0.0.1:5123/launch?t=new"}"#),

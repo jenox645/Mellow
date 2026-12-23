@@ -40,10 +40,10 @@ pub fn background_of(id: Option<&str>) -> Background {
     Background { rgb, light }
 }
 
-/// `ui_theme` from the config file's text (config.load_config's file), if it has one.
-pub fn theme_in(config: &str) -> Option<String> {
+/// A text setting (`ui_theme`, `ui_language`) from the config file's text (config.load_config's file), if it has one.
+pub fn setting_in(config: &str, key: &str) -> Option<String> {
     let saved: Value = serde_json::from_str(config).ok()?;
-    saved.get("ui_theme")?.as_str().map(str::to_owned)
+    saved.get(key)?.as_str().map(str::to_owned)
 }
 
 /// The config file the backend reads: `~/.mellow_dlp.json` (Python's `Path.home()`).
@@ -52,10 +52,15 @@ fn config_path() -> Option<PathBuf> {
     home.filter(|h| !h.is_empty()).map(|h| Path::new(&h).join(".mellow_dlp.json"))
 }
 
+/// A text setting as the config file has it now.
+pub fn saved_setting(key: &str) -> Option<String> {
+    let text = config_path().and_then(|path| std::fs::read_to_string(path).ok())?;
+    setting_in(&text, key)
+}
+
 /// The saved theme's background (Classic's without a config file or a theme in it).
 pub fn saved() -> Background {
-    let text = config_path().and_then(|path| std::fs::read_to_string(path).ok());
-    background_of(text.as_deref().and_then(theme_in).as_deref())
+    background_of(saved_setting("ui_theme").as_deref())
 }
 
 #[cfg(test)]
@@ -79,9 +84,9 @@ mod tests {
 
     #[test]
     fn the_theme_from_the_config_file() {
-        assert_eq!(theme_in(r#"{"ui_theme": "tactical", "download_workers": 2}"#).as_deref(), Some("tactical"));
-        assert_eq!(theme_in(r#"{"download_workers": 2}"#), None);
-        assert_eq!(theme_in(r#"{"ui_theme": 3}"#), None);
-        assert_eq!(theme_in("not json"), None);
+        assert_eq!(setting_in(r#"{"ui_theme": "tactical", "download_workers": 2}"#, "ui_theme").as_deref(), Some("tactical"));
+        assert_eq!(setting_in(r#"{"download_workers": 2}"#, "ui_theme"), None);
+        assert_eq!(setting_in(r#"{"ui_theme": 3}"#, "ui_theme"), None);
+        assert_eq!(setting_in("not json", "ui_theme"), None);
     }
 }

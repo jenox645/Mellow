@@ -212,7 +212,7 @@ def _run_shell(flask_app, port: int, stdin=None, background: bool = False) -> No
     if background and jobs.manager.restorable:
         resumed = jobs.manager.restore_pending()
         log.info(f"started in the background: {len(resumed)} unfinished download(s) queued again")
-        shell.notify("Downloads resumed", f"{len(resumed)} unfinished download(s) queued again.")
+        shell.notify("resumed", count=len(resumed))
     server.serve_forever()
 
 

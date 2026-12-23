@@ -363,7 +363,7 @@ def test_started_in_the_background_it_queues_the_unfinished_downloads_again():
     # At login (the shell's tray only) nobody sees the "resume pending downloads?" prompt
     restore, notify = _run_shell_quietly(True, [{'url': 'https://x/1'}, {'url': 'https://x/2'}])
     restore.assert_called_once()
-    assert '2 unfinished' in notify.call_args.args[1]
+    assert notify.call_args.args == ('resumed',) and notify.call_args.kwargs == {'count': 2}
     # With a window the prompt asks, as before
     restore, notify = _run_shell_quietly(False, [{'url': 'https://x/1'}])
     restore.assert_not_called()
