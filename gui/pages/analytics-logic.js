@@ -4,7 +4,8 @@
 'use strict';
 
 import { API, download } from '../lib/api.js';
-import { HISTORY_LIMIT, HISTORY_SEARCH_DEBOUNCE_MS } from '../lib/constants.js';
+import { openFile } from '../lib/files.js';
+import { AUDIO_FORMATS, CONTAINERS, HISTORY_LIMIT, HISTORY_SEARCH_DEBOUNCE_MS } from '../lib/constants.js';
 import { t } from '../lib/i18n.js';
 
 // Per-day counts with the days that had none filled in as 0. The query only
@@ -25,6 +26,14 @@ export function dailySeries(rows, range) {
   return out.length ? out : rows.map(r => ({ x: r.day, y: r.count }));
 }
 
+// Download a history row's link again as it was: an Opus file came back as MP3, an MKV as MP4
+export function redownloadBody(row) {
+  const audio = row.format === 'audio';
+  const [key, known] = audio ? ['audio_format', AUDIO_FORMATS] : ['container', CONTAINERS];
+  return { url: row.url, mode: audio ? 'audio' : 'video', quality: row.quality || 'best',
+    ...(known.includes(row.container) && { [key]: row.container }) };
+}
+
 // The History Browser: one page of the download history, searched and filtered
 function useHistory({ showNotif, refreshStats }) {
   const [rows, setRows] = React.useState([]);
@@ -39,9 +48,9 @@ function useHistory({ showNotif, refreshStats }) {
     if (search.trim()) params.set('search', search.trim());
     API.get('/api/history?' + params.toString())
       .then(d => setRows(Array.isArray(d) ? d : []))
-      .catch(() => {})
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setLoading(false));
-  }, [search, typeFilter, offset]);
+  }, [search, typeFilter, offset, showNotif]);
 
   React.useEffect(() => {
     const t = setTimeout(load, HISTORY_SEARCH_DEBOUNCE_MS);
@@ -49,14 +58,12 @@ function useHistory({ showNotif, refreshStats }) {
   }, [load]);
 
   const redownload = (r) => {
-    API.post('/api/download', { url: r.url, mode: r.format === 'audio' ? 'audio' : 'video', quality: r.quality || 'best' })
+    API.post('/api/download', redownloadBody(r))
       .then(() => showNotif(t('analytics.toast.requeued'), r.title || r.url))
       .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
-  const openFile = (r) => {
-    API.post('/api/vault/open-file', { path: r.file_path }).catch(() => {});
-  };
+  const openRow = (r) => openFile(r.file_path);
 
   const deleteRow = (r) => {
     API.del('/api/history', { ids: [r.id] })
@@ -72,7 +79,7 @@ function useHistory({ showNotif, refreshStats }) {
     filterHistoryType: type => { setTypeFilter(type); setOffset(0); },
     historyPrev: () => setOffset(o => Math.max(0, o - HISTORY_LIMIT)),
     historyNext: () => setOffset(o => o + HISTORY_LIMIT),
-    redownloadHistoryRow: redownload, openHistoryFile: openFile, deleteHistoryRow: deleteRow,
+    redownloadHistoryRow: redownload, openHistoryFile: openRow, deleteHistoryRow: deleteRow,
   };
 }
 
@@ -127,8 +134,8 @@ export function useAnalyticsPage(props) {
   const saveOverride = React.useCallback((key, val) => {
     const update = { [key]: val };
     setOverrides(o => ({ ...o, ...update }));
-    API.post('/api/analytics/overrides', update).catch(() => {});
-  }, []);
+    API.post('/api/analytics/overrides', update).catch(e => showNotif(t('common.error'), e.message, 'error'));
+  }, [showNotif]);
 
   // Use override value if present, else computed value
   const statVal = (key, computed) => (key in overrides && overrides[key] !== '' && overrides[key] !== null) ? overrides[key] : computed;

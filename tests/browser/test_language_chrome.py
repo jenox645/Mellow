@@ -39,7 +39,7 @@ WORDS = {
     "victory": {"en": ["PLAYLIST COMPLETE", "3 ITEMS DOWNLOADED", "click anywhere"],
                 "fr": ["PLAYLIST TERMINÉE", "3 ÉLÉMENTS TÉLÉCHARGÉS", "cliquez n’importe où"]},
     "shortcuts": {"en": ["KEYBOARD SHORTCUTS", "Close dialogs"], "fr": ["RACCOURCIS CLAVIER", "Fermer les fenêtres"]},
-    "resume": {"en": ["RESUME PENDING DOWNLOADS?", "10 download(s) hadn't finished", "+2 more", "RESUME ALL"],
+    "resume": {"en": ["RESUME PENDING DOWNLOADS?", "10 downloads hadn't finished", "+2 more", "RESUME ALL"],
                "fr": ["REPRENDRE LES TÉLÉCHARGEMENTS ?", "10 téléchargements n’étaient pas finis", "+2 autres", "TOUT REPRENDRE"]},
     "whats-new": {"en": ["WHAT'S NEW", "THIS VERSION", "NICE"], "fr": ["NOUVEAUTÉS", "CETTE VERSION", "PARFAIT"]},
     "updating": {"en": ["UPDATING TO v9.9.9", "DOWNLOADING"], "fr": ["MISE À JOUR VERS v9.9.9", "TÉLÉCHARGEMENT"]},

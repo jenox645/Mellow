@@ -5,6 +5,7 @@
 'use strict';
 
 import { API } from '../lib/api.js';
+import { openFile, openFolder, pickFolder } from '../lib/files.js';
 import { fmtBytes } from '../lib/util.js';
 import {
   MOSAIC_PRELOAD_MARGIN, TAGGABLE_AUDIO, VIDEO_EXTS, PROGRESSIVE_FILES_FIRST, PROGRESSIVE_FILES_CHUNK,
@@ -122,9 +123,9 @@ export function useVaultPage(props) {
           .then(r => setThumbsFor({ folder, thumbs: r.thumbs || {} }))
           .catch(() => setThumbsFor({ folder, thumbs: {} }));
       })
-      .catch(() => {})
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [showNotif]);
 
   // Reloaded when the folder changes on disk too: a sync (or a move) that
   // finished while it was open refreshes the vault, and its counts with it
@@ -366,6 +367,7 @@ export function useVaultPage(props) {
       .then(results => {
         const deleted = new Set(results.filter(Boolean));
         setFiles(f => f.filter(x => !deleted.has(x.path)));
+        if (deleted.size) deletedHere.current = true;
         const failed = paths.length - deleted.size;
         if (deleted.size) showNotif(t('vault.toast.deleted'), t('vault.toast.deletedCount', { count: deleted.size }));
         if (failed) showNotif(t('vault.toast.notDeleted'), t('vault.toast.notDeletedText', { count: failed }), 'error');
@@ -375,12 +377,21 @@ export function useVaultPage(props) {
       });
   }, [selectedFiles, showNotif]);
 
+  // Files deleted in the open folder: its card counts them again once the folder is left (at once, the
+  // open folder would be read again under the reader)
+  const deletedHere = React.useRef(false);
+  React.useEffect(() => () => {
+    if (!deletedHere.current) return;
+    deletedHere.current = false;
+    onRefreshVault && onRefreshVault();
+  }, [selectedFolder, onRefreshVault]);
+
   const handleOpenFile = React.useCallback((path) => {
-    API.post('/api/vault/open-file', { path }).catch(() => {});
+    openFile(path);
   }, []);
 
   const handleOpenFolder = React.useCallback((path) => {
-    API.post('/api/open-folder', { path }).catch(() => {});
+    openFolder(path);
   }, []);
 
   const handleDeleteFile = React.useCallback((file) => {
@@ -393,11 +404,15 @@ export function useVaultPage(props) {
     API.del('/api/vault/file', { path: deleteConfirm.path })
       .then(() => {
         setFiles(f => f.filter(x => x.path !== deleteConfirm.path));
+        setSelectedFiles(sel => new Set([...sel].filter(path => path !== deleteConfirm.path)));
         showNotif(t('vault.toast.deleted'), deleteConfirm.name);
+        // One of a folder's cleanup candidates: the next ones, and its card's new size
+        if (folderStatsModal) { loadCleanupCandidates(folderStatsModal.path); onRefreshVault && onRefreshVault(); }
+        else deletedHere.current = true;
       })
       .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setDeleteConfirm(null));
-  }, [deleteConfirm, showNotif]);
+  }, [deleteConfirm, showNotif, folderStatsModal, loadCleanupCandidates, onRefreshVault]);
 
   React.useEffect(() => {
     const close = () => { setCtxMenu(null); setCardMenuData(null); };
@@ -433,9 +448,7 @@ export function useVaultPage(props) {
   const pickMoveTarget = React.useCallback((folder) => {
     setCardMenuData(null);
     const parent = folder.path.replace(/[\\/][^\\/]+[\\/]?$/, '');
-    API.post('/api/browse-folder', { initial: parent })
-      .then(d => { if (d.path) setMoveModal({ folder, into: d.path }); })
-      .catch(() => {});
+    pickFolder(parent).then(path => { if (path) setMoveModal({ folder, into: path }); });
   }, []);
 
   const handleMove = React.useCallback(() => {
@@ -455,10 +468,7 @@ export function useVaultPage(props) {
 
 
   const handleWatchFolder = React.useCallback(() => {
-    API.post('/api/browse-folder', {}).then(d => {
-      if (!d.path) return;
-      setWatchArchivePrompt({ path: d.path });
-    }).catch(() => {});
+    pickFolder().then(path => { if (path) setWatchArchivePrompt({ path }); });
   }, []);
 
   const confirmWatchFolder = React.useCallback((folderPath, createArchive) => {
@@ -549,11 +559,8 @@ export function useVaultPage(props) {
   }, [showNotif]);
 
   // One of the cleanup candidates (oldest files of a folder over its budget)
-  const deleteCleanupCandidate = React.useCallback((f) => {
-    API.del('/api/vault/file', { path: f.path })
-      .then(() => { showNotif(t('vault.toast.deleted'), f.name); loadCleanupCandidates(folderStatsModal.path); onRefreshVault && onRefreshVault(); })
-      .catch(e => showNotif(t('common.error'), e.message, 'error'));
-  }, [showNotif, loadCleanupCandidates, folderStatsModal, onRefreshVault]);
+  // asks first, as every other delete does
+  const deleteCleanupCandidate = setDeleteConfirm;
 
   // A failed item of the last sync, into this folder in the format it syncs with
   const retrySyncItem = React.useCallback((url) => API.post('/api/vault/retry-item', { path: selectedFolder, url })

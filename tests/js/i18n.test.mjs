@@ -151,6 +151,14 @@ test('no English in the toasts, labels and titles the code writes', () => {
   for (const path of IN_CODE) assert.deepEqual(englishInCode(read(path)), [], path);
 });
 
+test('counts are words, not "file(s)" (#142)', () => {
+  // A sync job's name is the server's own label, and "(s)" alone is seconds
+  const asWritten = key => key.startsWith('server.') || key === 'app.jobName.sync';
+  for (const [id, dictionary] of Object.entries(dictionaries)) {
+    assert.deepEqual(keysOf(dictionary).filter(key => !asWritten(key) && /[a-z]\((?:s|x|es)\)/.test(JSON.stringify(valueAt(dictionary, key)))), [], id);
+  }
+});
+
 test('the French is written with ’, never the typewriter\'s \'', () => {
   assert.deepEqual(keysOf(dictionaries.fr).filter(key => JSON.stringify(valueAt(dictionaries.fr, key)).includes("'")), []);
 });

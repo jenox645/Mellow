@@ -971,7 +971,10 @@
       "retagHint": "Album, numéros de piste et artistes pour les morceaux de ce dossier",
       "retag": "♪ RETAGUER",
       "lyrics": "≡ PAROLES",
-      "lyricsHint": "Chercher les paroles synchronisées des {count} morceau(x) d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit",
+      "lyricsHint": {
+        "one": "Chercher les paroles synchronisées du {count} morceau d’ici qui n’en a pas, et les enregistrer en .lrc à côté. Son nom est envoyé à LRCLIB, un site de paroles gratuit",
+        "other": "Chercher les paroles synchronisées des {count} morceaux d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit"
+      },
       "lyricsRunning": "■ ARRÊTER · {done}/{total}",
       "lyricsStopHint": "Arrêter la recherche de paroles ; celles déjà trouvées restent",
       "lyricsTag": "A des paroles synchronisées (.lrc)",
@@ -1373,7 +1376,7 @@
       "linkedText": "Playlist liée à {folder}",
       "nameRequired": "Il faut un nom",
       "added": "Ajoutée au VAULT",
-      "addedText": "{name} gardée dans la bibliothèque"
+      "addedText": "{name} gardée dans le Vault"
     }
   },
   "units": {
@@ -2545,7 +2548,10 @@
     "noPlaylist": "Aucune playlist liée",
     "noBudget": "Pas de budget fixé pour ce dossier",
     "noLink": "Aucun lien de playlist",
-    "noKey": "Cette clé n’existe pas"
+    "noKey": "Cette clé n’existe pas",
+    "folderNotFound": "Dossier introuvable",
+    "noDialogsLinux": "Aucune fenêtre de choix de fichiers disponible : installez zenity (ou kdialog), ou le tkinter de Python",
+    "noDialogs": "Aucune fenêtre de choix de fichiers disponible (tkinter manque)"
   },
   "tactical": {
     "feed": {
