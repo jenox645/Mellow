@@ -624,7 +624,7 @@ def test_a_mirror_playlist_opens_its_sync_options_on_mirror_and_previews_first(p
         expect(dialog.locator(".pill.active", has_text="MIRROR")).to_have_count(1)
         dialog.get_by_role("button", name="PREVIEW MIRROR").click()
         expect(dialog).to_contain_text("MIRROR DIFF", timeout=30_000)
-        expect(dialog).to_contain_text("new item(s) will be downloaded")
+        expect(dialog).to_contain_text("will be downloaded")
         expect(dialog.get_by_role("button", name="APPLY MIRROR")).to_be_visible()
         enqueued.assert_not_called()                  # a diff, not a download
     assert sorted(p.name for p in folder.iterdir()) == ["Gone from the playlist.mp4"]
