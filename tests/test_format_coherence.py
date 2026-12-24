@@ -208,6 +208,45 @@ def test_mirror_deletes_nothing_when_a_playlist_failed_to_load(tmp_dir):
     assert risky['to_delete'] == [] and risky['fetch_errors'] == ['pl2']
 
 
+def _mirror_of(folder, **playlists):
+    """A preview of whole flat entries, as yt-dlp lists them. playlists: name -> entries."""
+    lists = [{'title': name, 'entries': entries} for name, entries in playlists.items()]
+    links = [f'https://www.youtube.com/playlist?list={name}' if name.startswith('yt') else f'https://tunes.example/{name}'
+             for name in playlists]
+    with patch('mellow.vault._read_playlists', return_value=(lists, [])):
+        return vault.get_mirror_preview(folder, links)
+
+
+def test_mirror_says_why_another_sites_playlist_offers_no_deletions(tmp_dir):
+    """Files are matched by YouTube id only: a file that left another site's playlist
+    was never offered, and the preview said nothing about it."""
+    tube = {'id': 'aaaaaaaaaaa', 'ie_key': 'Youtube', 'url': 'https://www.youtube.com/watch?v=aaaaaaaaaaa'}
+    tune = {'id': '1', 'ie_key': 'Soundcloud', 'url': 'https://tunes.example/1'}
+    episode = {'title': 'Episode 1', 'url': 'https://tunes.example/1.mp3'}      # a podcast's: no id, no site
+    _touch(tmp_dir, 'left the playlist.mp3')
+    for playlists in ({'set': [tune]}, {'feed': [episode]}, {'emptied': []}, {'yt': [tube], 'set': [tune]}):
+        preview = _mirror_of(tmp_dir, **playlists)
+        assert preview['to_delete'] == [] and preview['no_deletions_reason'] == 'not_youtube', playlists
+    # A YouTube video in none of the playlists is offered as before: nothing to explain
+    _touch(tmp_dir, 'gone [bbbbbbbbbbb].mp3')
+    preview = _mirror_of(tmp_dir, yt=[tube], set=[tune])
+    assert [f['name'] for f in preview['to_delete']] == ['gone [bbbbbbbbbbb].mp3']
+    assert 'no_deletions_reason' not in preview
+
+
+def test_mirror_of_youtube_playlists_answers_as_before(tmp_dir):
+    tube = [{'id': c * 11, 'ie_key': 'Youtube', 'url': f'https://www.youtube.com/watch?v={c * 11}'} for c in 'ab']
+    _touch(tmp_dir, 'one [aaaaaaaaaaa].mp3', 'two [bbbbbbbbbbb].mp3')
+    same = {'to_delete': [], 'to_add_count': 0, 'unchanged_count': 2, 'playlist_count': 1,
+            'playlist_ids_found': 2, 'fetch_errors': []}
+    assert _mirror_of(tmp_dir, yt=tube) == same
+    assert _mirror_of(tmp_dir, yt=[]) == {**same, 'unchanged_count': 0, 'playlist_ids_found': 0}
+    one_left = _mirror_of(tmp_dir, yt=tube[:1])
+    assert [f['name'] for f in one_left.pop('to_delete')] == ['two [bbbbbbbbbbb].mp3']
+    assert one_left == {'to_add_count': 0, 'unchanged_count': 1, 'playlist_count': 1,
+                        'playlist_ids_found': 1, 'fetch_errors': []}
+
+
 def test_mirror_finds_files_named_without_an_id(tmp_dir):
     """Default names are just the title; the id comes from the history."""
     from mellow import analytics

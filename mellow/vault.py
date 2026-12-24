@@ -779,8 +779,18 @@ def mirror_may_delete(path: str, files: list[str]) -> list[str]:
     return allowed
 
 
+def _off_youtube(entry: dict) -> bool:
+    """A playlist entry known to be another site's (one that says nothing of its site isn't)."""
+    site, url = entry.get("ie_key") or entry.get("extractor_key") or "", entry.get("url") or ""
+    return bool(site or url) and not site.lower().startswith("youtube") and "youtu" not in url
+
+
 def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = None) -> dict:
-    """Return local files not present in any linked playlist."""
+    """Return local files not present in any linked playlist.
+
+    `no_deletions_reason` is there only when nothing is offered because of the site:
+    "not_youtube", files are matched to their playlist by YouTube id alone.
+    """
     lists, fetch_errors = _read_playlists(vp, request_opts)
     playlist_ids = {e["id"] for pl in lists for e in pl["entries"] if e.get("id")}
 
@@ -812,7 +822,7 @@ def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = Non
                     "size": f_path.stat().st_size, "video_id": vid_id,
                 })
     known_ids = set(file_ids) | archive_ids
-    return {
+    preview = {
         "to_delete": to_delete,
         "to_add_count": len(playlist_ids - known_ids),
         "unchanged_count": len(playlist_ids & known_ids),
@@ -820,6 +830,11 @@ def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = Non
         "playlist_ids_found": len(playlist_ids),
         "fetch_errors": fetch_errors,
     }
+    # With every playlist read, `lists` follows `vp`; an empty one is judged by its own link
+    if not to_delete and not fetch_errors and any(
+            _off_youtube(e) for url, pl in zip(vp, lists) for e in pl["entries"] or [{"url": url}]):
+        preview["no_deletions_reason"] = "not_youtube"
+    return preview
 
 
 def _archive_keys(folder: Path) -> set[str]:
