@@ -2,7 +2,8 @@
 
 yt-dlp has to keep up with the sites, and the packaged app can't replace the
 copy frozen inside it. An update therefore downloads yt-dlp's official
-release zipapp (checked against the release's SHA2-256SUMS) to OVERLAY_PATH,
+release zipapp (checked against the release's SHA2-256SUMS) to OVERLAY_PATH
+(or, while yt-dlp runs from that very file, to a second one next to it),
 and the next start loads yt_dlp from that zip, ahead of the bundled copy, as
 long as it is the newer of the two (activate_overlay, called by main.py
 before anything imports yt_dlp). Running from source works the same way.
@@ -53,10 +54,31 @@ def parse_version(v: str) -> tuple:
 
 # ── Which yt-dlp runs ─────────────────────────────────────────────────────────
 
-def overlay_version(path: Path | None = None) -> str | None:
+# The download this process runs yt-dlp from, if any (activate_overlay). Never replaced while it
+# runs: yt-dlp loads a site's code at its first use, from the places noted at the start
+_in_use: Path | None = None
+
+
+def _slots() -> tuple[Path, Path]:
+    """Where a download can be: an update goes to the one not in use."""
+    return OVERLAY_PATH, OVERLAY_PATH.with_name(f"{OVERLAY_PATH.stem}_2{OVERLAY_PATH.suffix}")
+
+
+def _downloads() -> list[tuple[str, Path]]:
+    """(version, file) of each usable download, the newest first."""
+    found = [(version, path) for path in _slots() if (version := _version_in(path))]
+    return sorted(found, key=lambda d: parse_version(d[0]), reverse=True)
+
+
+def overlay_version() -> str | None:
+    """The newest downloaded yt-dlp's version, or None."""
+    return next((version for version, _ in _downloads()), None)
+
+
+def _version_in(path: Path) -> str | None:
     """The version inside a downloaded yt-dlp zipapp, or None if it isn't one."""
     try:
-        with zipfile.ZipFile(path or OVERLAY_PATH) as zf:
+        with zipfile.ZipFile(path) as zf:
             m = _VERSION_RE.search(zf.read("yt_dlp/version.py").decode("utf-8", "replace"))
         return m.group(1) if m else None
     except (OSError, KeyError, zipfile.BadZipFile):
@@ -110,27 +132,34 @@ def activate_overlay() -> str | None:
     Call before anything imports yt_dlp. Returns the version now in use from
     the download, or None (no download, an older one, or one that won't load).
     """
-    version = overlay_version()
-    if not version:
-        return None
     bundled = bundled_version()
-    if parse_version(version) <= parse_version(bundled):
-        log.info(f"yt-dlp {bundled} bundled is not older than the downloaded {version}: using it")
-        return None
-    finder = _OverlayFinder(OVERLAY_PATH)
+    for version, path in _downloads():
+        if parse_version(version) <= parse_version(bundled):
+            log.info(f"yt-dlp {bundled} bundled is not older than the downloaded {version}: using it")
+            return None
+        if _load(version, path):
+            log.info(f"using downloaded yt-dlp {version} (bundled: {bundled})")
+            return version
+    return None
+
+
+def _load(version: str, path: Path) -> bool:
+    """Import yt_dlp from the download at `path`; False, and nothing changed, when it won't."""
+    global _in_use
+    finder = _OverlayFinder(path)
     sys.meta_path.insert(0, finder)
     _forget_yt_dlp()
     try:
         import yt_dlp
-        if not str(getattr(yt_dlp, "__file__", "")).startswith(str(OVERLAY_PATH)):
+        if not str(getattr(yt_dlp, "__file__", "")).startswith(str(path)):
             raise ImportError(f"yt_dlp came from {yt_dlp.__file__}")
     except Exception as exc:
-        log.warning(f"downloaded yt-dlp {version} won't load ({exc}); using the bundled {bundled}")
+        log.warning(f"downloaded yt-dlp {version} won't load ({exc}); trying an older one")
         sys.meta_path.remove(finder)
         _forget_yt_dlp()
-        return None
-    log.info(f"using downloaded yt-dlp {version} (bundled: {bundled})")
-    return version
+        return False
+    _in_use = path
+    return True
 
 
 def running_version() -> str:
@@ -170,10 +199,10 @@ def _fetch(url: str) -> bytes:
 
 
 def download_latest() -> str:
-    """Download the latest yt-dlp zipapp to OVERLAY_PATH; returns its version.
+    """Download the latest yt-dlp zipapp; returns its version.
 
     Checked against the release's SHA2-256SUMS and opened as a zip before it
-    replaces the previous download.
+    replaces an earlier download, never the one in use.
     """
     sums = _fetch(RELEASE_URL + "SHA2-256SUMS").decode("utf-8", "replace")
     expected = next((line.split()[0].lower() for line in sums.splitlines()
@@ -185,11 +214,11 @@ def download_latest() -> str:
         raise RuntimeError("The downloaded yt-dlp doesn't match its published checksum")
     tmp = OVERLAY_PATH.with_name(OVERLAY_PATH.name + ".download")
     tmp.write_bytes(data)
-    version = overlay_version(tmp)
+    version = _version_in(tmp)
     if not version:
         tmp.unlink(missing_ok=True)
         raise RuntimeError("The downloaded file isn't a yt-dlp zipapp")
-    tmp.replace(OVERLAY_PATH)
+    tmp.replace(next(path for path in _slots() if path != _in_use))
     return version
 
 
