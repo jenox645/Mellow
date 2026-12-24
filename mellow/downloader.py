@@ -86,16 +86,23 @@ _FILTERED_RE = re.compile(r"\[download\] (.+?) does not pass filter")
 _NEXT_ITEM_RE = re.compile(r"\[download\] Downloading item \d+ of \d+")
 
 
-def stops_the_run(message: str | None) -> bool:
-    """An item's failure that every later item would repeat: the drive is full.
-    A playlist or sync then stops there (_RunStopped) instead of starting each
-    remaining item, and every other link of its job (jobs.run_job)."""
-    return (errors.explain(message) or {}).get("code") == "disk_full"
+# The folder a run (or a job waiting for its turn) had isn't there any more; errors.py explains it
+FOLDER_GONE = "The download folder is gone"
+
+
+def stops_the_run(message: str | None, folder: str | None = None) -> bool:
+    """An item's failure that every later item would repeat: the drive is full,
+    or `folder` went away (a file that did inside a folder still there says the
+    same). A playlist or sync then stops there (_RunStopped) instead of starting
+    each remaining item, and every other link of its job (jobs.run_job)."""
+    code = (errors.explain(message) or {}).get("code")
+    return code == "disk_full" or (code == "folder_gone" and folder is not None and not os.path.isdir(folder))
 
 
 class _RunStopped(yt_dlp.utils.DownloadCancelled):
     """Ends a playlist-like run (ignoreerrors) the way CANCEL does, as an error,
-    once an item failed in a way the rest would too (stops_the_run): raised by
+    once an item failed in a way the rest would too (stops_the_run) or its
+    folder went away (_never_make_again): raised by
     _StopBeforeNextPP before the next item downloads. A subclass of yt-dlp's
     DownloadCancelled, which its ignoreerrors handling lets through."""
 
@@ -2006,7 +2013,37 @@ class _ItemHistoryPP(yt_dlp.postprocessor.PostProcessor):
         return [], info
 
 
-def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bool,
+def _never_make_again(ydl, folder: Path) -> None:
+    """yt-dlp makes a missing folder for every file it writes. Once `folder` was there, a missing one
+    is an unplugged drive, a lost share or a folder moved away: made again, the rest of a playlist went
+    to wherever its path now led (the system drive, under an empty mount point)."""
+    make = ydl._ensure_dir_exists
+
+    def ensure(path):
+        if not folder.is_dir():
+            raise _RunStopped(FOLDER_GONE)
+        return make(path)
+    ydl._ensure_dir_exists = ensure
+
+
+def _finish_whole_parts(ydl) -> None:
+    """A .part that is the whole file (its folder went away, or another program held it, when it was
+    to get its name) has nothing left to resume: HTTP 416. yt-dlp then asks again without the range to
+    compare the lengths, but both its requests share one headers object, so the range stayed in and
+    the item failed at every later run."""
+    urlopen = ydl.urlopen
+
+    def opened(req):
+        try:
+            return urlopen(req)
+        except yt_dlp.networking.exceptions.HTTPError as exc:
+            if exc.status == 416 and isinstance(req, yt_dlp.networking.Request):
+                req.headers.pop("Range", None)
+            raise
+    ydl.urlopen = opened
+
+
+def _run_ydl(url: str, ydl_opts: dict, *, out_dir: Path, normalize_audio: bool, embed_thumb: bool,
              speed_tracker: dict, logger: _GeoBlockLogger | None,
              unique_name: Callable[..., _UniqueNamePP],
              tag_music: bool = False, save_lyrics: bool = False,
@@ -2021,6 +2058,8 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
     """
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         _name_visibly(ydl)
+        _never_make_again(ydl, out_dir)
+        _finish_whole_parts(ydl)
         if ydl_opts.get("download_archive"):
             _archive_tells_links_apart(ydl, Path(ydl_opts["download_archive"]).parent)
         if current_item is not None:
@@ -2205,7 +2244,7 @@ def _download_video(
         # yt-dlp's ffmpeg (a clip, a merge, a conversion) stops on CANCEL too
         with ffmpeg_watch.watching(cancel_event, _make_ffmpeg_progress(
                 progress_cb, library_id, speed_tracker, current_item), pause_event):
-            run = partial(_run_ydl, url, ydl_opts, normalize_audio=normalize_audio,
+            run = partial(_run_ydl, url, ydl_opts, out_dir=out_dir, normalize_audio=normalize_audio,
                           embed_thumb=embed_thumb, speed_tracker=speed_tracker, logger=logger,
                           unique_name=partial(_UniqueNamePP, names=names, cancelled=cancel_event.is_set,
                                               clip=_clip_mark(opts) if _opt_str(opts, "file_name") else ""),
@@ -2232,6 +2271,8 @@ def _download_video(
         if speed_tracker.get("stop") and not cancel_event.is_set():
             # The drive filled at the last item to download: no next item raised it
             raise _RunStopped(speed_tracker["stop"])
+        if not cancel_event.is_set() and not out_dir.is_dir():
+            raise _RunStopped(FOLDER_GONE)      # it went away at the last item
         saved = _saved_file(info)
         if "download_ranges" in ydl_opts and saved["made"] and saved["path"] and Path(saved["path"]).is_file() \
                 and saved["size"] < EMPTY_CLIP_MAX_BYTES:
@@ -2265,8 +2306,8 @@ def _download_video(
         return "success"
 
     except _RunStopped as exc:
-        # Stopped at the next item after one filled the drive: the run's error is that
-        # item's (already an item_failed), and the items left aren't tried
+        # Stopped at the next item after one filled the drive (the run's error is that
+        # item's, already an item_failed) or its folder went away: the items left aren't tried
         msg = errors.printable(str(exc.msg or exc))
         log.info(f"stopped before the next item: {msg}")
         progress_cb({"status": "error", "message": msg, "url": url, "library_id": library_id})
