@@ -333,7 +333,8 @@ def test_install_replaces_the_binary_and_restarts_it(tmp_path, monkeypatch):
     events, handed = _install('linux-binary', target, _github('linux-binary'), monkeypatch)
 
     assert target.read_bytes() == PAYLOAD and os.access(target, os.X_OK)
-    assert [p.name for p in tmp_path.iterdir()] == ['MellowDLP']    # nothing left behind
+    # The old build stays until the new one has started (tests/test_app_update_stress.py)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ['MellowDLP', 'MellowDLP.before-update']
     stages = [e['stage'] for e in events]
     assert stages[0] == 'downloading' and stages[-2:] == ['installing', 'restarting']
     pcts = [e['pct'] for e in events if e['stage'] == 'downloading']
