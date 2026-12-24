@@ -222,7 +222,8 @@ def test_mirror_says_why_another_sites_playlist_offers_no_deletions(tmp_dir):
     was never offered, and the preview said nothing about it."""
     tube = {'id': 'aaaaaaaaaaa', 'ie_key': 'Youtube', 'url': 'https://www.youtube.com/watch?v=aaaaaaaaaaa'}
     tune = {'id': '1', 'ie_key': 'Soundcloud', 'url': 'https://tunes.example/1'}
-    episode = {'title': 'Episode 1', 'url': 'https://tunes.example/1.mp3'}      # a podcast's: no id, no site
+    # A podcast's, as yt-dlp lists it: no id, no site, and its own mark on the link
+    episode = {'title': 'Episode 1', 'url': 'https://tunes.example/1.mp3#__youtubedl_smuggle=%7B%22force_videoid%22'}
     _touch(tmp_dir, 'left the playlist.mp3')
     for playlists in ({'set': [tune]}, {'feed': [episode]}, {'emptied': []}, {'yt': [tube], 'set': [tune]}):
         preview = _mirror_of(tmp_dir, **playlists)
@@ -240,6 +241,8 @@ def test_mirror_of_youtube_playlists_answers_as_before(tmp_dir):
     same = {'to_delete': [], 'to_add_count': 0, 'unchanged_count': 2, 'playlist_count': 1,
             'playlist_ids_found': 2, 'fetch_errors': []}
     assert _mirror_of(tmp_dir, yt=tube) == same
+    links = [{'id': v['id'], 'url': v['url']} for v in tube]       # a page of links to YouTube names no site
+    assert _mirror_of(tmp_dir, page=links) == same
     assert _mirror_of(tmp_dir, yt=[]) == {**same, 'unchanged_count': 0, 'playlist_ids_found': 0}
     one_left = _mirror_of(tmp_dir, yt=tube[:1])
     assert [f['name'] for f in one_left.pop('to_delete')] == ['two [bbbbbbbbbbb].mp3']

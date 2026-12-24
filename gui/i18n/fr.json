@@ -1317,9 +1317,9 @@
         "one": "⚠ {count} playlist n’a pas pu être lue : rien ne sera supprimé cette fois (ses fichiers auraient l’air orphelins). Les nouveautés sont quand même téléchargées.",
         "other": "⚠ {count} playlists n’ont pas pu être lues : rien ne sera supprimé cette fois (leurs fichiers auraient l’air orphelins). Les nouveautés sont quand même téléchargées."
       },
-      "notYoutube": "⚠ Rien ne sera supprimé : le miroir ne reconnaît que les vidéos de YouTube, pas celles des autres sites.",
       "noChanges": "Rien à changer — le dossier correspond à toutes ses playlists.",
       "label": "{name} — synchro miroir",
+      "notYoutube": "⚠ Rien ne sera supprimé : le miroir ne reconnaît que les vidéos de YouTube, pas celles des autres sites.",
       "done": "Miroir appliqué",
       "doneText": {
         "one": "{count} fichier supprimé, les nouveautés arrivent",

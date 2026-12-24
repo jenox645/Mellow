@@ -779,10 +779,14 @@ def mirror_may_delete(path: str, files: list[str]) -> list[str]:
     return allowed
 
 
+# Its host only: yt-dlp ends a feed's links with "#__youtubedl_smuggle=…"
+_YT_HOST_RE = _re.compile(r'(?:\w+://)?[^/?#]*youtu', _re.I)
+
+
 def _off_youtube(entry: dict) -> bool:
     """A playlist entry known to be another site's (one that says nothing of its site isn't)."""
     site, url = entry.get("ie_key") or entry.get("extractor_key") or "", entry.get("url") or ""
-    return bool(site or url) and not site.lower().startswith("youtube") and "youtu" not in url
+    return bool(site or url) and not site.lower().startswith("youtube") and not _YT_HOST_RE.match(url)
 
 
 def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = None) -> dict:

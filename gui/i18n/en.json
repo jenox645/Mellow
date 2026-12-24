@@ -1200,9 +1200,9 @@
       "delete": "− {count} item(s) will be deleted (not in any playlist)",
       "same": "= {count} item(s) unchanged",
       "unread": "⚠ {count} playlist(s) could not be read, so nothing will be deleted this time (their files would look orphaned). New items are still downloaded.",
-      "notYoutube": "⚠ Nothing will be deleted: mirror only recognises videos from YouTube, not from other sites.",
       "noChanges": "No changes — folder matches all linked playlists.",
       "label": "{name} — mirror sync",
+      "notYoutube": "⚠ Nothing will be deleted: mirror only recognises videos from YouTube, not from other sites.",
       "done": "Mirror Done",
       "doneText": "Deleted {count} file(s), syncing new items",
       "failed": "Mirror failed"

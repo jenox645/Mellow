@@ -42,6 +42,6 @@ def test_mirror_preview_says_why_nothing_is_offered(page, app_url, downloads, mo
     expect(dialog).not_to_contain_text("Nothing will be deleted")
     listed.remove(two)
     dialog = _preview(page, folder, "https://www.youtube.com/playlist?list=PLmix")
-    expect(dialog).to_contain_text("1 item(s) will be deleted")
+    expect(dialog).to_contain_text("will be deleted (not in any playlist)")
     expect(dialog).to_contain_text(f"Song [{two['id']}].mp4")
     expect(dialog).not_to_contain_text("Nothing will be deleted")
