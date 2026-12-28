@@ -170,12 +170,14 @@
     },
     "ffmpeg": {
       "downloading": "Downloading {pct}%",
+      "waiting": "No connection at {pct}% — trying again…",
       "installing": "Installing…",
       "byApp": "Installed by MellowDLP",
       "found": "Found",
       "wontStart": "Won't start — {path}: {reason}",
       "missing": "Missing — needed to merge, convert and trim",
-      "get": "GET FFMPEG"
+      "get": "GET FFMPEG",
+      "cancel": "CANCEL"
     },
     "app": {
       "name": "MellowDLP Version",
@@ -1342,7 +1344,7 @@
         "other": "+{count} JOBS"
       },
       "moreJobsHint": "{count} downloads running: the Queue lists them",
-      "ffmpegGetting": "Downloading and checking FFmpeg",
+      "ffmpegGetting": "Downloading and checking FFmpeg. Click for Config, where it can be cancelled",
       "ffmpegInstalling": "FFMPEG INSTALLING…",
       "ffmpegGet": "FFMPEG MISSING — GET IT",
       "ffmpegGetHint": "FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)",
@@ -1369,7 +1371,8 @@
       "diskHint": "Free space on the download drive (the ruler: 0.1 GB · 1 GB · 10 GB · 100 GB · 1 TB)",
       "out": "OUT",
       "outHint": "Open the download folder: {folder}",
-      "ffmpegPct": "FFMPEG {pct}%"
+      "ffmpegPct": "FFMPEG {pct}%",
+      "ffmpegWaiting": "FFMPEG {pct}% · NO CONNECTION"
     }
   },
   "app": {
@@ -2372,6 +2375,8 @@
     "templatePath": "Use a path relative to the download folder.",
     "diskFree": "Only {size} GB free on the download drive.",
     "fetchShort": "The download stopped early ({done} of {size} bytes)",
+    "fetchDisk": "The download couldn't be saved: {reason}",
+    "fetchLost": "The connection was lost and didn't come back. Try again when you're online.",
     "ffmpegPackage": "No ready-made ffmpeg for this system: install it with your package manager.",
     "ffmpegBrew": "Install it with Homebrew: brew install ffmpeg",
     "ffmpegMove": "Windows wouldn't let MellowDLP move ffmpeg into place (an antivirus scan?). Try GET FFMPEG again in a minute.",
@@ -2900,7 +2905,8 @@
       "standby": "STANDBY",
       "health": "yt-dlp {ytdlp} · FFmpeg {ffmpeg}",
       "healthMissing": "missing",
-      "ffmpegGetting": "Downloading and checking FFmpeg",
+      "ffmpegGetting": "Downloading and checking FFmpeg. Click for Config, where it can be cancelled",
+      "noConnection": "NO CONNECTION",
       "installing": "INSTALLING…",
       "ffmpegGetHint": "FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)",
       "ffmpegGet": "⚠ FFMPEG MISSING — GET IT",

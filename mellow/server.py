@@ -754,6 +754,12 @@ def api_ffmpeg_install() -> Response:
     return jsonify({"status": "installing"})
 
 
+@app.route("/api/ffmpeg/install/cancel", methods=["POST"])
+def api_ffmpeg_install_cancel() -> Response:
+    """CANCEL while GET FFMPEG downloads (its last event is stage `cancelled`)."""
+    return jsonify({"cancelled": ffmpeg_install.cancel()})
+
+
 @app.route("/api/open-log", methods=["POST"])
 def api_open_log() -> Response:
     """Open the log file (Config → About) — what to attach to a bug report."""

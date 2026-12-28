@@ -140,6 +140,13 @@ test('GET FFMPEG: progress, then done (refresh) or a failure with retry; warning
   let s = run([{ status: 'ffmpeg_install', stage: 'downloading', pct: 0, version: '9.0' },
     { status: 'ffmpeg_install', stage: 'downloading', pct: 63, version: '9.0' }]);
   assert.deepEqual(s.ffmpegInstall, { stage: 'downloading', pct: 63, version: '9.0' });
+  // The connection is away for a moment, then back; CANCEL puts the button back without a word
+  s = run([{ status: 'ffmpeg_install', stage: 'downloading', pct: 63, version: '9.0', waiting: true }], s);
+  assert.equal(s.ffmpegInstall.waiting, true);
+  const cancelled = run([{ status: 'ffmpeg_install', stage: 'cancelled' }], s);
+  assert.deepEqual([cancelled.ffmpegInstall, types(cancelled)], [null, []]);
+  s = run([{ status: 'ffmpeg_install', stage: 'downloading', pct: 64, version: '9.0' }], s);
+  assert.equal(s.ffmpegInstall.waiting, undefined);
   s = run([{ status: 'ffmpeg_install', stage: 'installing', version: '9.0' }], s);
   assert.equal(s.ffmpegInstall.stage, 'installing');
   const done = run([{ status: 'ffmpeg_install', stage: 'done', version: '9.0', detail: 'ffmpeg version n9.0.2' }], s);

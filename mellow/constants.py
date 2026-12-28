@@ -247,7 +247,9 @@ TAURI_UPDATE_BUNDLES: dict = {"windows-x86_64": "windows-app-setup", "linux-x86_
 # The updater's manifest (scripts/updater_manifest.py writes it; src-tauri's tauri.bundle.conf.json
 # points the shell at the latest release's copy)
 TAURI_UPDATE_MANIFEST: str = "latest.json"
-DOWNLOAD_READ_TIMEOUT_SECS: int = 60    # per read while downloading an update or ffmpeg
+DOWNLOAD_READ_TIMEOUT_SECS: int = 20    # per read while downloading an update or ffmpeg
+FETCH_RETRIES: int = 3                  # after a lost connection (RETRY_WAIT_SECS: about 14 s in all)
+FETCH_CANCEL_POLL_SECS: float = 0.2
 DOWNLOAD_CHUNK_BYTES: int = 256 * 1024
 APP_UPDATE_EXIT_DELAY_SECS: float = 1.0  # lets the "restarting" event reach the page
 DIALOG_TIMEOUT_SECS: int = 120       # how long a native file/folder dialog may stay open

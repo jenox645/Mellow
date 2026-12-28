@@ -33,7 +33,7 @@ export function initialDownloads() {
     playlistJobId: null,       // the job the pending list belongs to (✕ skips its items)
     syncPlan: null,            // the running sync's plan: {jobId, name, total, have, new, haveItems, failed}
     appUpdate: null,           // MellowDLP updating itself: {stage, pct, version}
-    ffmpegInstall: null,       // GET FFMPEG running: {stage, pct, version}
+    ffmpegInstall: null,       // GET FFMPEG running: {stage, pct, version, waiting}
     resyncPending: [],         // shown as running, but ended or missing in the last job list
     endedJobs: [],             // jobs whose terminal event was applied (a late duplicate is ignored)
     effects: [],               // side effects waiting for the App (see applyEvent)
@@ -382,7 +382,8 @@ export function applyEvent(state, data, now = Date.now()) {
       break;
 
     case 'ffmpeg_install':
-      // downloading (pct) → installing → done | error; the status bar shows it
+      // downloading (pct, waiting: no connection for now) → installing → done | error | cancelled;
+      // the status bar shows it
       if (data.stage === 'done') {
         s = { ...s, ffmpegInstall: null };
         fx.push({ type: 'notify', title: t('notify.ffmpegInstalled'), body: data.detail || ('ffmpeg ' + (data.version || '')), kind: 'success' });
@@ -390,8 +391,10 @@ export function applyEvent(state, data, now = Date.now()) {
       } else if (data.stage === 'error') {
         s = { ...s, ffmpegInstall: null };
         fx.push({ type: 'notify', title: t('notify.ffmpegFailed'), body: data.message || '', kind: 'error', action: 'get_ffmpeg' });
+      } else if (data.stage === 'cancelled') {
+        s = { ...s, ffmpegInstall: null };
       } else {
-        s = { ...s, ffmpegInstall: { stage: data.stage, pct: data.pct || 0, version: data.version || '' } };
+        s = { ...s, ffmpegInstall: { stage: data.stage, pct: data.pct || 0, version: data.version || '', ...(data.waiting && { waiting: true }) } };
       }
       break;
 

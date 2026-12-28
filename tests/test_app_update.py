@@ -39,6 +39,8 @@ def _asset_entry(name, size, prefix=APP_DOWNLOADS_PREFIX):
 
 
 class _Resp(io.BytesIO):
+    status = 200
+
     def __init__(self, data, url=''):
         super().__init__(data)
         self.headers = {'Content-Length': str(len(data))}

@@ -57,6 +57,9 @@ Files saved short before that stay in their folder, and its archive has them as 
 ### A connection gone between two items of a playlist
 The waiting above only helped a file being downloaded. With the connection away for 6 seconds while a sync asked for its next item, 8 of 12 episodes failed in under two seconds, and the sync counted as done until the next day. A run now waits while it reads its links too (`downloader._wait_out_drops`). If the playlist's own link doesn't answer after that, the run and its job stop as failed, so auto-sync tries again after an hour. One address that is dead doesn't stop the other items, and is waited for once.
 
+### The connection gone during GET FFMPEG
+Any drop, however short, ended GET FFMPEG at once and threw away what it had; at the checksum list the message was Python's own ("Remote end closed connection without response"), and nothing could stop the 65-200 MB download. `fetch.py` now waits a lost connection out (3 retries, about 14 seconds) and goes on from the byte it had, for MellowDLP's own updates too. The status bar and Config say NO CONNECTION meanwhile, and Config's FFmpeg row has a CANCEL. A longer outage ends with a clear error whose GET FFMPEG button starts again from the beginning. The download is only unpacked once its checksum fits, and what a killed install left goes at the next start (`ffmpeg_install.tidy`).
+
 ### Killed mid-conversion (#158)
 The real app was killed (SIGKILL, as a power cut) right after queueing, mid-download and mid-conversion of an mp3, then restarted and resumed. Killed mid-conversion, it ended with three files:
 - a cut-short `long.mp3`: ffmpeg wrote the final name from its start
@@ -109,6 +112,7 @@ Each marker below is described in `pyproject.toml`.
 | `tests/test_garbage_in.py` (#155) | — | every route fuzzed; wrong-typed settings; history deletes |
 | `tests/browser/test_faults.py` (#156) | `browser` | folder deleted, dropped connections, read-only and full drives (the last two need root to mount, and skip otherwise) |
 | `tests/browser/test_network_drop.py` | `browser` | the connection away for seconds, or for good, or one piece gone, on a video in pieces; CANCEL during the wait |
+| `tests/test_fetch_drops.py`, `tests/browser/test_get_ffmpeg.py` | unit, `browser` | GET FFMPEG with the connection away for seconds or for good, closed or silent; a newer build published meanwhile; a full disk; CANCEL; a killed install |
 | `tests/browser/test_drop_between_items.py` | `browser` | the connection away between two items of a sync, for seconds or for good; one dead address; CANCEL during the wait |
 | `tests/browser/test_short_files.py` | `browser` | a 14 s file recorded as done for a 40 s video: named, fetched again next to it, in every theme |
 | `tests/browser/test_switch_stress.py` | `browser` | theme and page switching during a download |

@@ -153,7 +153,8 @@ def main() -> None:
     ytdlp_update.activate_overlay()
     from mellow.server import init_app
     flask_app = init_app()
-    from mellow import js_runtime
+    from mellow import ffmpeg_install, js_runtime
+    ffmpeg_install.tidy()
     threading.Thread(target=js_runtime.log_found, daemon=True).start()
     port = _choose_port()
     LEGACY_PORT_FILE.unlink(missing_ok=True)

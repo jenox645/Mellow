@@ -170,12 +170,14 @@
     },
     "ffmpeg": {
       "downloading": "Téléchargement {pct} %",
+      "waiting": "Pas de connexion à {pct} % — nouvel essai…",
       "installing": "Installation…",
       "byApp": "Installé par MellowDLP",
       "found": "Trouvé",
       "wontStart": "Ne démarre pas — {path} : {reason}",
       "missing": "Absent — il sert à assembler, convertir et couper",
-      "get": "INSTALLER FFMPEG"
+      "get": "INSTALLER FFMPEG",
+      "cancel": "ANNULER"
     },
     "app": {
       "name": "Version de MellowDLP",
@@ -1465,7 +1467,7 @@
         "other": "+{count} TÂCHES"
       },
       "moreJobsHint": "{count} téléchargements en cours : la File les montre",
-      "ffmpegGetting": "Téléchargement et vérification de FFmpeg",
+      "ffmpegGetting": "Téléchargement et vérification de FFmpeg. Cliquez pour l’annuler dans Config",
       "ffmpegInstalling": "FFMPEG : INSTALLATION…",
       "ffmpegGet": "FFMPEG ABSENT — INSTALLER",
       "ffmpegGetHint": "FFmpeg assemble, convertit et coupe. Cliquez pour le télécharger dans MellowDLP (vérifié avec son empreinte publiée)",
@@ -1492,7 +1494,8 @@
       "diskHint": "Espace libre sur le disque des téléchargements (la règle : 0,1 Go · 1 Go · 10 Go · 100 Go · 1 To)",
       "out": "DEST.",
       "outHint": "Ouvrir le dossier de téléchargement : {folder}",
-      "ffmpegPct": "FFMPEG {pct} %"
+      "ffmpegPct": "FFMPEG {pct} %",
+      "ffmpegWaiting": "FFMPEG {pct} % · PAS DE CONNEXION"
     }
   },
   "app": {
@@ -2525,6 +2528,8 @@
     "templatePath": "Écrivez un chemin à partir du dossier de téléchargement.",
     "diskFree": "Il ne reste que {size} Go sur le disque des téléchargements.",
     "fetchShort": "Le téléchargement s’est arrêté trop tôt ({done} octets sur {size})",
+    "fetchDisk": "Le téléchargement n’a pas pu être enregistré : {reason}",
+    "fetchLost": "La connexion a été perdue et n’est pas revenue. Réessayez une fois en ligne.",
     "ffmpegPackage": "Pas de ffmpeg tout prêt pour ce système : installez-le avec votre gestionnaire de paquets.",
     "ffmpegBrew": "Installez-le avec Homebrew : brew install ffmpeg",
     "ffmpegMove": "Windows a empêché MellowDLP de mettre ffmpeg en place (une analyse antivirus ?). Réessayez INSTALLER FFMPEG dans une minute.",
@@ -3107,7 +3112,8 @@
       "standby": "EN VEILLE",
       "health": "yt-dlp {ytdlp} · FFmpeg {ffmpeg}",
       "healthMissing": "absent",
-      "ffmpegGetting": "Téléchargement et vérification de FFmpeg",
+      "ffmpegGetting": "Téléchargement et vérification de FFmpeg. Cliquez pour l’annuler dans Config",
+      "noConnection": "PAS DE CONNEXION",
       "installing": "INSTALLATION…",
       "ffmpegGetHint": "FFmpeg assemble, convertit et coupe. Cliquez pour le télécharger dans MellowDLP (vérifié avec son empreinte publiée)",
       "ffmpegGet": "⚠ FFMPEG ABSENT — L’OBTENIR",
