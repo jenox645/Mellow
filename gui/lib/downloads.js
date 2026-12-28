@@ -399,12 +399,12 @@ export function applyEvent(state, data, now = Date.now()) {
       break;
 
     case 'app_update':
-      // downloading (pct) → installing → restarting; the app then closes
+      // downloading (pct, waiting: no connection for now) → installing → restarting; the app then closes
       if (data.stage === 'error') {
         s = { ...s, appUpdate: null };
         fx.push({ type: 'notify', title: t('notify.updateFailed'), body: data.message || '', kind: 'error', action: 'open_release' });
       } else {
-        s = { ...s, appUpdate: { stage: data.stage, pct: data.pct || 0, version: data.version || '' } };
+        s = { ...s, appUpdate: { stage: data.stage, pct: data.pct || 0, version: data.version || '', ...(data.waiting && { waiting: true }) } };
       }
       break;
 

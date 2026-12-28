@@ -1422,6 +1422,7 @@
     "update": {
       "title": "UPDATING TO v{version}",
       "downloading": "DOWNLOADING",
+      "waiting": "NO CONNECTION — TRYING AGAIN…",
       "installing": "INSTALLING",
       "restarting": "RESTARTING",
       "closes": "MellowDLP closes now and opens again on the new version. Unfinished downloads are offered again.",

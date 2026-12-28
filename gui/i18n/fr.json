@@ -1554,6 +1554,7 @@
     "update": {
       "title": "MISE À JOUR VERS v{version}",
       "downloading": "TÉLÉCHARGEMENT",
+      "waiting": "PAS DE CONNEXION — NOUVEL ESSAI…",
       "installing": "INSTALLATION",
       "restarting": "REDÉMARRAGE",
       "closes": "MellowDLP se ferme et se rouvre sur la nouvelle version. Les téléchargements inachevés seront proposés à nouveau.",

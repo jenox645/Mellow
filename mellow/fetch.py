@@ -1,4 +1,4 @@
-"""Downloading files the app installs (its own updates, ffmpeg).
+"""Downloading files the app installs (its own updates, yt-dlp's, ffmpeg).
 
 Each download streams to disk with progress and comes back with its SHA-256,
 to be compared with the checksum list its publisher puts next to it. A lost
@@ -87,12 +87,9 @@ def _or_cancelled(cancel: threading.Event | None, call: Callable[[], Any]) -> An
     raise CancelledError
 
 
-def text(url: str, timeout: float, cancel: threading.Event | None = None,
-         on_wait: Callable[[], None] = lambda: None) -> str:
-    def ask() -> str:
-        with urlopen(Request(url, headers=HEADERS), timeout=timeout) as resp:
-            return resp.read().decode("utf-8", "replace")
-
+def patiently(ask: Callable[[], Any], cancel: threading.Event | None = None,
+              on_wait: Callable[[], None] = lambda: None) -> Any:
+    """ask(), again after each wait while the connection is away (`on_wait` is told)."""
     n = 0
     while True:
         try:
@@ -104,6 +101,21 @@ def text(url: str, timeout: float, cancel: threading.Event | None = None,
         on_wait()
         _wait_or_give_up(n, failure, cancel)
         n += 1
+
+
+def read(url: str, timeout: float, cancel: threading.Event | None = None,
+         on_wait: Callable[[], None] = lambda: None) -> bytes:
+    """A small file, whole."""
+    def ask() -> bytes:
+        with urlopen(Request(url, headers=HEADERS), timeout=timeout) as resp:
+            return resp.read()
+
+    return patiently(ask, cancel, on_wait)
+
+
+def text(url: str, timeout: float, cancel: threading.Event | None = None,
+         on_wait: Callable[[], None] = lambda: None) -> str:
+    return read(url, timeout, cancel, on_wait).decode("utf-8", "replace")
 
 
 def checksum_for(sums: str, name: str) -> str | None:
