@@ -385,7 +385,6 @@ def install(push: Callable[[dict], None]) -> None:
     if not _installing.acquire(blocking=False):
         push({"status": "app_update", "stage": "error", "message": "An update is already running."})
         return
-    staged: Path | None = None
     at = {"status": "app_update", "stage": "downloading", "pct": 0, "version": ""}
 
     def waiting() -> None:
@@ -395,6 +394,7 @@ def install(push: Callable[[dict], None]) -> None:
         at["pct"] = pct
         push(dict(at))
 
+    staged: Path | None = None
     try:
         kind, note = install_kind()
         if not kind:
