@@ -51,6 +51,8 @@ from .constants import (
     OWN_FILE_SLACK_SECS,
     PAUSE_POLL_SECS,
     PROGRESS_EVENT_MIN_SECS,
+    RETRY_WAIT_MAX_SECS,
+    RETRY_WAIT_SECS,
     SEARCH_QUERY_MAX_LEN,
     SEARCH_RESULTS,
     SOCKET_TIMEOUT_SECS,
@@ -1767,7 +1769,19 @@ def _apply_tuning_opts(ydl_opts: dict, opts: dict) -> None:
         ydl_opts["sleep_interval"] = sleep_i
     retries = _safe_int(opts.get("retries"))
     if retries is not None:
-        ydl_opts["retries"] = retries
+        ydl_opts["retries"] = ydl_opts["fragment_retries"] = retries
+    # A video that comes in pieces (HLS, DASH) is whole or an error: yt-dlp leaves
+    # out a piece it didn't get and calls the shorter file finished
+    ydl_opts["skip_unavailable_fragments"] = False
+
+
+def _retry_wait(cancel_event: threading.Event, n: int) -> float:
+    """yt-dlp's retry_sleep_functions: wait before retry `n` (from 0). Without one
+    every retry is over within milliseconds, long before a connection is back.
+    It waits here, where CANCEL ends it, and leaves yt-dlp nothing to sleep."""
+    if cancel_event.wait(min(RETRY_WAIT_SECS * 2 ** n, RETRY_WAIT_MAX_SECS)):
+        raise yt_dlp.utils.DownloadCancelled()
+    return 0
 
 
 def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_time: str,
@@ -2171,6 +2185,8 @@ def _download_video(
         save_sidecar=not embed_thumb, rate_limit=ydl_opts.get("ratelimit"))]
     names = OutputNames(cancel_event.is_set)
     ydl_opts["post_hooks"] = [_make_saved_hook(progress_cb, library_id, names)]
+    wait = partial(_retry_wait, cancel_event)
+    ydl_opts["retry_sleep_functions"] = {"http": wait, "fragment": wait}
     logger: _GeoBlockLogger | None = None
     if ydl_opts.get("ignoreerrors"):
         # With ignoreerrors yt-dlp only logs failures; the logger turns them

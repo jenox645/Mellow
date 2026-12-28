@@ -155,6 +155,10 @@ FFMPEG_WATCH_POLL_SECS: float = 0.25
 # its length if more) didn't come out whole (downloader._ClipLengthPP)
 CLIP_SHORT_TOLERANCE_SECS: float = 2.0
 CLIP_SHORT_TOLERANCE_FRAC: float = 0.05
+# Before a download asks again for what it didn't get, it waits this long, twice as long each
+# time up to the most: Config's 3 retries outlast a connection gone for about 14 seconds
+RETRY_WAIT_SECS: float = 2.0
+RETRY_WAIT_MAX_SECS: float = 30.0
 # Rate Limit is the whole app's: all downloads together may run this far
 # ahead of it (in seconds of the limit) before their threads wait
 RATE_LIMIT_BURST_SECS: float = 0.5

@@ -47,6 +47,11 @@ The owner found the clip trimmer, the chapter picker and CANCEL broken in real u
 
 All three are now explained, with a title and a hint. A full drive already was. One dropped connection is retried to a whole file.
 
+### A connection gone for a few seconds, on a video in pieces
+Many sites send a video in pieces (HLS, DASH). With the connection away for 6 seconds, a 40-second video ended as "complete" with a 6 or 14 s file, or as "[Errno 2] No such file or directory". yt-dlp leaves out a piece it didn't get, and its retries were over within milliseconds. In a sync, the short file also counted as done for good.
+
+Each retry now waits first (2, 4, 8… seconds, 30 at most; CANCEL ends the wait), and a piece that never comes fails the download, explained. RETRY goes on from the pieces already there.
+
 ### Killed mid-conversion (#158)
 The real app was killed (SIGKILL, as a power cut) right after queueing, mid-download and mid-conversion of an mp3, then restarted and resumed. Killed mid-conversion, it ended with three files:
 - a cut-short `long.mp3`: ffmpeg wrote the final name from its start
@@ -98,6 +103,7 @@ Each marker below is described in `pyproject.toml`.
 | `tests/browser/test_analyze.py` (#154) | `browser` | late answers for an edited link, STOP (Classic and Tactical) |
 | `tests/test_garbage_in.py` (#155) | — | every route fuzzed; wrong-typed settings; history deletes |
 | `tests/browser/test_faults.py` (#156) | `browser` | folder deleted, dropped connections, read-only and full drives (the last two need root to mount, and skip otherwise) |
+| `tests/browser/test_network_drop.py` | `browser` | the connection away for seconds, or for good, or one piece gone, on a video in pieces; CANCEL during the wait |
 | `tests/browser/test_switch_stress.py` | `browser` | theme and page switching during a download |
 | `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, mid-download, mid-conversion of an mp3 (#158) and mid-merge (#170), restarted and resumed |
 | `tests/browser/test_crash_random.py` (#158) | `slow` | ten SIGKILLs at random moments (`MELLOW_CRASH_SEED` picks other moments) |
