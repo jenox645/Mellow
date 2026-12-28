@@ -193,7 +193,7 @@ export function ArchiveVaultView(props) {
                   {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
                 </Slant>
               )}
-              <Slant as="button" type="button" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>OPEN IN EXPLORER</Slant>
+              <Slant as="button" type="button" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>OPEN FOLDER</Slant>
               <Slant as="button" type="button" data-tour="vault-move" title="Move this folder somewhere else; its playlists, sync settings and history follow"
                 onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>⇄ MOVE</Slant>
               <Slant as="button" type="button" title="Read the folder again" onClick={() => loadFolder(selectedFolder)}>↻ REFRESH</Slant>

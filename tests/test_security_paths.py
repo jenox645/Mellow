@@ -68,10 +68,19 @@ def test_open_folder_shows_a_gone_files_folder_and_says_when_there_is_none(clien
         assert client.post("/api/open-folder", json={"path": str(tmp_path / "gone.mp3")}).status_code == 200
         assert thread.call_args.kwargs["args"] == (str(tmp_path / "gone.mp3"),)
         thread.reset_mock()
-        for path in (str(tmp_path / "no" / "gone.mp3"), ""):
+        for path in (str(tmp_path / "no" / "gone.mp3"), str(tmp_path / "no" / "New") + "/", "gone.mp3", ""):
             r = client.post("/api/open-folder", json={"path": path})
             assert r.status_code == 404 and r.get_json() == {"error": "Folder not found"}
         thread.assert_not_called()
+
+
+def test_open_folder_on_a_folder_not_made_yet_shows_its_parent(client, tmp_path):
+    """The download folder before the first download. Config keeps the "/" it was typed with, and that
+    path's own folder was then the missing folder itself: "Folder not found"."""
+    with patch("mellow.server.threading.Thread") as thread:
+        for path in (str(tmp_path / "New"), str(tmp_path / "New") + "/"):
+            assert client.post("/api/open-folder", json={"path": path}).status_code == 200, path
+            assert thread.call_args.kwargs["args"] == (path,)
 
 
 # ── PLAY (a player's command line) ───────────────────────────────────────────
