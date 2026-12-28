@@ -34,11 +34,11 @@ from . import (
     scheduler,
     session,
     shell,
-    short_files,
     ytdlp_update,
 )
 from . import backup as _backup
 from . import library as _library
+from . import short_files as _short_files
 from . import thumbs as _thumbs
 from . import vault as _vault
 from .config import (
@@ -1667,8 +1667,8 @@ def api_vault_short_files() -> Response:
     if not path or not os.path.isabs(path) or not os.path.isdir(path):
         return jsonify({"error": "Invalid path"}), 400
     try:
-        return jsonify(short_files.check_folder(Path(path), _text(data, "after"), LENGTH_CHECK_BUDGET_SECS))
-    except short_files.CheckError as exc:
+        return jsonify(_short_files.check_folder(Path(path), _text(data, "after"), LENGTH_CHECK_BUDGET_SECS))
+    except _short_files.CheckError as exc:
         return jsonify({"error": str(exc)}), 409
 
 

@@ -659,11 +659,12 @@ export function VaultRootDialogs(v) {
 
 export function VaultFolderDialogs(v) {
   const {
+    shortFound, setShortFound, fetchShortFiles,
     selectedFolder, showNotif, onRefreshVault, isDownloading, onSyncStart, dropModal, setDropModal, syncModal,
     setSyncModal, canSync, taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
     handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, setDeleteConfirm, confirmDelete, ctxMenu,
     setCtxMenu, ctxMenuRef, previewFile, setPreviewFile, selectedFiles, deleteManyConfirm, setDeleteManyConfirm,
-    handleDeleteSelected, shortFound, setShortFound, fetchShortFiles
+    handleDeleteSelected
   } = v;
   // A word the RE-TAG dialog puts in bold (or italics) inside its sentence
   const retagWord = (key, Tag = 'b') => <Tag key={key}>{t('vault.retag.' + key + 'Word')}</Tag>;
