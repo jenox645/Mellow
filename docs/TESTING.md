@@ -54,6 +54,9 @@ Each retry now waits first (2, 4, 8… seconds, 30 at most; CANCEL ends the wait
 
 Files saved short before that stay in their folder, and its archive has them as done. The Vault's CHECK LENGTHS (`mellow/short_files.py`) compares each file with the length the history has and names the short ones; FETCH AGAIN saves a whole copy next to them. Whole files, clips, SponsorBlock cuts and unknown lengths aren't named. One limit: MellowDLP up to 2.17.0 noted the whole video's length for a clip, so an old clip can be named when it is the folder's only file of a video its archive has.
 
+### A connection gone between two items of a playlist
+The waiting above only helped a file being downloaded. With the connection away for 6 seconds while a sync asked for its next item, 8 of 12 episodes failed in under two seconds, and the sync counted as done until the next day. A run now waits while it reads its links too (`downloader._wait_out_drops`). If the playlist's own link doesn't answer after that, the run and its job stop as failed, so auto-sync tries again after an hour. One address that is dead doesn't stop the other items, and is waited for once.
+
 ### Killed mid-conversion (#158)
 The real app was killed (SIGKILL, as a power cut) right after queueing, mid-download and mid-conversion of an mp3, then restarted and resumed. Killed mid-conversion, it ended with three files:
 - a cut-short `long.mp3`: ffmpeg wrote the final name from its start
@@ -106,6 +109,7 @@ Each marker below is described in `pyproject.toml`.
 | `tests/test_garbage_in.py` (#155) | — | every route fuzzed; wrong-typed settings; history deletes |
 | `tests/browser/test_faults.py` (#156) | `browser` | folder deleted, dropped connections, read-only and full drives (the last two need root to mount, and skip otherwise) |
 | `tests/browser/test_network_drop.py` | `browser` | the connection away for seconds, or for good, or one piece gone, on a video in pieces; CANCEL during the wait |
+| `tests/browser/test_drop_between_items.py` | `browser` | the connection away between two items of a sync, for seconds or for good; one dead address; CANCEL during the wait |
 | `tests/browser/test_short_files.py` | `browser` | a 14 s file recorded as done for a 40 s video: named, fetched again next to it, in every theme |
 | `tests/browser/test_switch_stress.py` | `browser` | theme and page switching during a download |
 | `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, mid-download, mid-conversion of an mp3 (#158) and mid-merge (#170), restarted and resumed |

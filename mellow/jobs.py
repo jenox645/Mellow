@@ -563,7 +563,7 @@ class JobManager:
         # (url, result, terminal event, whether the run already reported item_failed)
         outcomes: list[tuple[str, str, dict, bool]] = []
         for url in urls:
-            if cancel_event.is_set():
+            if cancel_event.is_set() or (outcomes and downloader.connection_lost(outcomes[-1][2])):
                 break
             if url in removed:
                 push({"status": "item_skipped", "reason": "removed", "title": url})
@@ -596,6 +596,7 @@ class JobManager:
             push({"status": "cancelled"})
             return "cancelled"
         failed = [(url, t, reported) for url, r, t, reported in outcomes if r == "error"]
+        job["stopped"] = job.get("stopped") or next((t for _, t, _ in failed if downloader.connection_lost(t)), None)
         if job.get("stopped"):
             # Stopped part-way (the drive is full): an error whatever the links before
             # it saved, so a sync isn't stamped as done and tries again (scheduler.hold_off)

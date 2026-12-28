@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import itertools
 import json
 import logging
 import os
@@ -1797,6 +1798,76 @@ def _retry_wait(cancel_event: threading.Event, n: int) -> float:
     return 0
 
 
+# A run (or a sync's whole job, connection_lost) that lost the network; errors.py explains it
+CONNECTION_LOST = "The connection was lost"
+
+
+def connection_lost(terminal: dict) -> bool:
+    """Whether a run's terminal event says it stopped because nothing answered any more."""
+    return (terminal.get("message") or "").startswith(CONNECTION_LOST)
+
+
+def _wait_out_drops(ydl: yt_dlp.YoutubeDL, link: str) -> None:
+    """Have the run wait for a lost connection while it reads its links too.
+
+    A download has yt-dlp's retries (_retry_wait); an item's page or address was asked for
+    once. A connection gone for six seconds failed every item left of a playlist in two, and
+    the sync counted as done until its next turn. Each request now waits as a download does.
+    When the run's own link, read before, doesn't answer either, the run stops there
+    (_RunStopped) and a sync is tried again soon; when it does, only that item's address is
+    dead, and the next items there aren't waited for."""
+    wait, retries = ydl.params["retry_sleep_functions"]["http"], ydl.params.get("retries") or 0
+    ask, process = ydl.urlopen, ydl.process_info
+    reading, answered, dead = True, False, set()
+
+    def reachable() -> bool:
+        try:
+            ask(yt_dlp.networking.HEADRequest(link)).close()
+        except yt_dlp.networking.exceptions.TransportError:
+            return False
+        except Exception:       # an answer, if not a page
+            pass
+        return True
+
+    def urlopen(req):
+        nonlocal answered
+        if not reading:
+            return ask(req)
+        host = urlsplit(req if isinstance(req, str) else req.url).netloc
+        for n in itertools.count():
+            try:
+                response = ask(req)
+            except yt_dlp.networking.exceptions.CertificateVerifyError:
+                raise
+            except yt_dlp.networking.exceptions.TransportError as exc:
+                if host in dead or n > retries:
+                    dead.add(host)
+                    raise
+                if n < retries:
+                    wait(n=n)
+                elif answered and not reachable():
+                    raise _RunStopped(f"{CONNECTION_LOST}: {exc}") from exc
+                # else: the link answers (the connection may be back just now): a last try
+            except yt_dlp.networking.exceptions.HTTPError:
+                answered = True
+                dead.discard(host)
+                raise
+            else:
+                answered = True
+                dead.discard(host)
+                return response
+
+    def process_info(info):
+        nonlocal reading
+        reading = False     # downloading and finishing a file have their own ways to retry
+        try:
+            return process(info)
+        finally:
+            reading = True
+
+    ydl.urlopen, ydl.process_info = urlopen, process_info
+
+
 def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_time: str,
                   exact_cuts: bool = True) -> None:
     """Download only the chosen chapters, or the clip between start and end."""
@@ -2081,6 +2152,7 @@ def _run_ydl(url: str, ydl_opts: dict, *, normalize_audio: bool, embed_thumb: bo
             ydl.add_post_processor(
                 _EmbedThumbnailBestEffort(ydl, already_have_thumbnail=True),
                 when="post_process")
+        _wait_out_drops(ydl, url)
         if analysed_info is not None:
             info = _download_analysed(ydl, *analysed_info)
         else:
