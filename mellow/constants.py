@@ -195,6 +195,10 @@ LYRICS_GAP_SECS: float = 4.0                # singing stops this long: an empty 
 # would wait for the timeout at every song)
 LYRICS_PAUSE_AFTER_FAILURES: int = 3
 LYRICS_PAUSE_SECS: int = 600
+LENGTH_CHECK_BUDGET_SECS: float = 3.0       # one /api/vault/short-files call; the page asks again until done
+LENGTH_CHECK_WORKERS: int = 4               # ffprobes at once
+LENGTH_SCAN_TIMEOUT_SECS: int = 120         # reading one file's sound through for holes
+SOUND_HOLE_SECS: float = 1.0                # no sound packet for longer than this: a part is missing
 LYRICS_FOLDER_BUDGET_SECS: float = 4.0      # one /api/vault/lyrics call; the page asks again until done
 # "Normalize volume" (audio): EBU R128 to -14 LUFS, the level streaming services play at
 LOUDNORM_FILTER: str = "loudnorm=I=-14:TP=-1.5:LRA=11"

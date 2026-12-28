@@ -970,6 +970,10 @@
       "syncOptions": "OPTIONS DE SYNCHRO",
       "retagHint": "Album, numéros de piste et artistes pour les morceaux de ce dossier",
       "retag": "♪ RETAGUER",
+      "lengths": "⧗ VÉRIFIER LES DURÉES",
+      "lengthsHint": "Trouver les fichiers d’ici plus courts que ce que leur site annonçait : une connexion perdue pendant un téléchargement pouvait laisser un bout de la vidéo de côté",
+      "lengthsRunning": "■ ARRÊTER · {done}/{total}",
+      "lengthsStopHint": "Arrêter la vérification",
       "lyrics": "≡ PAROLES",
       "lyricsHint": "Chercher les paroles synchronisées des {count} morceau(x) d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit",
       "lyricsRunning": "■ ARRÊTER · {done}/{total}",
@@ -1101,6 +1105,24 @@
       "toFree": "Les fichiers les plus anciens pour libérer {size} (rien n’est supprimé tout seul) :",
       "open": "OUVRIR LE DOSSIER"
     },
+    "short": {
+      "title": "FICHIERS TROP COURTS",
+      "intro": {
+        "one": "Ce fichier est plus court que ce que son site annonçait. Le dossier le compte comme fait, donc aucune synchro ne le retélécharge.",
+        "other": "Ces {count} fichiers sont plus courts que ce que leur site annonçait. Le dossier les compte comme faits, donc aucune synchro ne les retélécharge."
+      },
+      "length": "{length} sur {expected}",
+      "fetch": "RETÉLÉCHARGER",
+      "fetchAll": "RETÉLÉCHARGER LES {count}",
+      "asked": "DANS LA FILE",
+      "noLink": "Pas de lien",
+      "noLinkHint": "Il vient d’une page avec plusieurs vidéos : retéléchargez-le depuis cette page",
+      "note": "La nouvelle copie est enregistrée à côté du fichier trop court, qui reste jusqu’à ce que vous le supprimiez.",
+      "unknown": {
+        "one": "La durée d’un fichier n’a pas pu être vérifiée.",
+        "other": "La durée de {count} fichiers n’a pas pu être vérifiée."
+      }
+    },
     "retag": {
       "title": "RETAGUER — TAGS D’ALBUM",
       "tagging": "TAGS EN COURS…",
@@ -1171,6 +1193,12 @@
         "other": " · {count} impossibles à écrire"
       },
       "retagFailed": "Échec des tags",
+      "lengthsFailed": "Durées non vérifiées",
+      "lengthsWhole": "Aucun fichier trop court",
+      "lengthsWholeText": {
+        "one": "1 vidéo a la durée annoncée par son site",
+        "other": "{count} vidéos ont la durée annoncée par leur site"
+      },
       "lyricsDone": "Paroles",
       "lyricsFound": {
         "one": "Enregistrées pour {count} morceau",
@@ -2038,6 +2066,12 @@
             ]
           ]
         },
+        "vault-lengths": {
+          "title": "Trouver les vidéos écourtées",
+          "text": "⧗ VÉRIFIER LES DURÉES compare chaque vidéo synchronisée à la durée donnée par son site. Une connexion perdue pendant un téléchargement pouvait laisser un bout de la vidéo de côté, et le dossier la compte quand même comme faite. RETÉLÉCHARGER enregistre une copie entière à côté de la courte.",
+          "missing": "Apparaît dans un dossier lié à une playlist.",
+          "tip": "Rien n’est supprimé ni remplacé : il ne fait que lire. Une fois la copie entière là, supprimez vous-même la courte."
+        },
         "vault-lyrics": {
           "title": "Les paroles qui suivent le morceau",
           "text": "≡ PAROLES cherche des paroles synchronisées pour les morceaux d’ici qui n’en ont pas et les enregistre à côté de chacun dans un fichier .lrc, que les lecteurs de musique affichent ligne par ligne. Un ≡ après le type ou la taille d’un morceau dit qu’il les a.",
@@ -2511,6 +2545,7 @@
     "retagBusy": "Un téléchargement vers ce dossier attend ou tourne. Retaguez-le une fois que c’est fini.",
     "lyricsQuiet": "LRCLIB n’a pas répondu ; nouvel essai plus tard",
     "lyricsHttp": "LRCLIB a répondu {code}",
+    "noFfprobe": "MellowDLP lit la durée d’un fichier avec ffprobe, fourni avec FFmpeg : il est introuvable.",
     "lyricsUnsaved": "Les paroles n’ont pas pu être enregistrées : {reason}",
     "playlistEmpty": "Il n’y a encore rien à lire dans ce dossier",
     "playlistUnwritten": "La playlist n’a pas pu être écrite : {reason}",

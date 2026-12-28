@@ -186,7 +186,7 @@ function FolderRecord({ v }) {
     setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
     selectedFiles, setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected,
     setDeleteManyConfirm, setCtxMenu,
-    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist, lengthsRun, handleLengths,
   } = v;
   const bay = Math.max(0, vaultFolders.findIndex(f => f.path === selectedFolder)) + 1;
   const size = selectedFolderMeta ? fmtBytes(selectedFolderMeta.size_bytes).split(' ') : ['—', ''];
@@ -255,6 +255,12 @@ function FolderRecord({ v }) {
             {taggableCount > 0 && (
               <button type="button" data-tour="vault-retag" onClick={() => setRetagOpen(true)}
                 title={t('vault.folder.retagHint')}>{t('tactical.vault.retag')}</button>
+            )}
+            {canSync && (
+              <button type="button" data-tour="vault-lengths" onClick={handleLengths}
+                title={t(lengthsRun ? 'vault.folder.lengthsStopHint' : 'vault.folder.lengthsHint')}>
+                {lengthsRun ? t('vault.folder.lengthsRunning', { done: lengthsRun.done, total: lengthsRun.total || '…' }) : t('vault.folder.lengths')}
+              </button>
             )}
             {(songsWithoutLyrics > 0 || lyricsRun) && (
               <button type="button" data-tour="vault-lyrics" onClick={handleLyrics}

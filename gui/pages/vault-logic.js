@@ -263,6 +263,50 @@ export function useVaultPage(props) {
     if (found && openFolderRef.current === selectedFolder) loadFolder(selectedFolder);
   }, [lyricsRun, selectedFolder, showNotif, loadFolder]);
 
+  // CHECK LENGTHS: this folder's files that are shorter than their site said. Asked for a few seconds'
+  // worth at a time, like the lyrics; pressed again, it stops. `shortFound` opens the dialog
+  const [lengthsRun, setLengthsRun] = React.useState(null);
+  const [shortFound, setShortFound] = React.useState(null);
+  const lengthsStop = React.useRef(false);
+  React.useEffect(() => () => { lengthsStop.current = true; }, []);
+  const handleLengths = React.useCallback(async () => {
+    if (lengthsRun) { lengthsStop.current = true; return; }
+    const folder = selectedFolder;
+    const stopped = () => lengthsStop.current || openFolderRef.current !== folder;
+    lengthsStop.current = false;
+    setLengthsRun({ done: 0, total: 0 });
+    const short = [];
+    let unknown = 0, total = 0, after = '';
+    try {
+      while (after !== null && !stopped()) {
+        const r = await API.post('/api/vault/short-files', { path: folder, after });
+        short.push(...r.short);
+        unknown += r.unknown;
+        total = r.total;
+        after = r.next;
+        setLengthsRun({ done: r.done, total });
+      }
+    } catch (e) {
+      showNotif(t('vault.toast.lengthsFailed'), e.message, 'error');
+      return;
+    } finally {
+      setLengthsRun(null);
+    }
+    if (openFolderRef.current !== folder) return;
+    if (short.length) setShortFound({ folder, short, unknown, asked: [] });
+    else if (after === null) {
+      showNotif(t('vault.toast.lengthsWhole'), t('vault.toast.lengthsWholeText', { count: total - unknown })
+        + (unknown ? ' · ' + t('vault.short.unknown', { count: unknown }) : ''), 'success');
+    }
+  }, [lengthsRun, selectedFolder, showNotif]);
+
+  // Download short files again, each next to the one that is there
+  const fetchShortFiles = React.useCallback((files) => files.forEach(f => {
+    API.post('/api/vault/retry-item', { path: shortFound.folder, url: f.url, again: true })
+      .then(() => setShortFound(s => s && { ...s, asked: [...s.asked, f.path] }))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
+  }), [shortFound, showNotif]);
+
   // The folder as an .m3u8 any player opens, saved inside it
   const handleSavePlaylist = React.useCallback(() => {
     API.post('/api/vault/playlist-file', { path: selectedFolder })
@@ -578,6 +622,7 @@ export function useVaultPage(props) {
     folderName, selectedFolderMeta, libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem,
     taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
     songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
+    lengthsRun, handleLengths, shortFound, setShortFound, fetchShortFiles,
     files, shownFiles, fileBlocks, renderedFolders, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch, vaultSort, setVaultSort,
     handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, setDeleteConfirm, confirmDelete,
     ctxMenu, setCtxMenu, ctxMenuRef, previewFile, setPreviewFile,

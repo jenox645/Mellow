@@ -299,6 +299,13 @@ class JobManager:
                          and j.get("multi_urls") == urls
                          and all(j["opts"].get(k) == v for k, v in opts.items())), None)
 
+    def fetching_again(self, url: str, folder: str) -> dict | None:
+        """The job that already fetches this item again into `folder`, queued or running."""
+        with self._cv:
+            return next((j for j in self._jobs
+                         if j["opts"].get("fetch_again") and j["url"] == url and j["output_dir"] == folder
+                         and j["status"] in ("queued", "active") and not j["cancel_event"].is_set()), None)
+
     def uses_folder(self, folder: str) -> bool:
         """True when a queued or running job downloads into `folder` (or a
         folder inside it): it can't be moved from under the job."""

@@ -844,13 +844,15 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
     """
 
     def __init__(self, downloader, names: OutputNames, *, cancelled: Callable[[], bool] = lambda: False,
-                 own_since: float | None = None, renames: bool = True, clip: str = ""):
+                 own_since: float | None = None, renames: bool = True, clip: str = "",
+                 beside: bool = False):
         super().__init__(downloader)
         self._names = names
         self._cancelled = cancelled
         # A resumed job: files it made before the app stopped are its own (own_files_since)
         self._own_since = own_since
         self._renames = renames   # the template has DUP_FIELD
+        self._beside = beside     # fetch_again: next to the file already there, the same video's too
         self._clip = clip         # a clip under a typed name: its times, for when the name is taken
 
     def _take(self, info: dict, shared: bool = False) -> bool:
@@ -867,11 +869,21 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
             return any(path.with_name(_stem(path) + ext).is_file() for ext in MEDIA_EXTS)
         return bool(info.get("id")) and _name_taken_by_another(path, info, self._own_since)
 
+    def _in_use(self, info: dict) -> bool:
+        path = Path(self._downloader.prepare_filename(info))
+        return any(not _own_leftover(f, self._own_since) for f in _media_named(path))
+
     def run(self, info):
         if not self._renames or info.get(DUP_FIELD) is not None:
             self._take(info, shared=True)
             return [], info
         info[DUP_FIELD] = ""
+        if self._beside:
+            n = 1
+            while not self._take(info) or self._in_use(info):
+                n += 1
+                info[DUP_FIELD] = f" ({n})"
+            return [], info
         if self._take(info) and not self._taken(info):
             return [], info
         vid = str(info.get("id") or "")
@@ -1445,7 +1457,8 @@ def _build_ydl_opts(url: str, out_dir: Path, opts: dict, *, ffmpeg: str | None,
         # is also the vault's sidecar thumbnail.
         ydl_opts["writethumbnail"] = True
         ydl_opts["outtmpl"] = {"default": outtmpl, "pl_thumbnail": ""}
-    if _opt_str(opts, "mode", "video").lower() == "library":
+    # (fetch_again: the archive has it already, that is why it is asked for)
+    if _opt_str(opts, "mode", "video").lower() == "library" and not opts.get("fetch_again"):
         _apply_archive(ydl_opts, out_dir)
     if embed_subs:
         # With ffmpeg, _build_postprocessors added the FFmpegEmbedSubtitle step
@@ -2224,7 +2237,8 @@ def _download_video(
             run = partial(_run_ydl, url, ydl_opts, normalize_audio=normalize_audio,
                           embed_thumb=embed_thumb, speed_tracker=speed_tracker, logger=logger,
                           unique_name=partial(_UniqueNamePP, names=names, cancelled=cancel_event.is_set,
-                                              clip=_clip_mark(opts) if _opt_str(opts, "file_name") else ""),
+                                              clip=_clip_mark(opts) if _opt_str(opts, "file_name") else "",
+                                              beside=bool(opts.get("fetch_again"))),
                           tag_music=tag_music, save_lyrics=bool(want_audio and opts.get("lyrics")),
                           record_item=_record_item, current_item=current_item,
                           own_since=own_files_since(opts))

@@ -24,7 +24,7 @@ export function ArchiveVaultView(props) {
     handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles, setRandomizedFiles,
     handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick, selectedFiles,
     setSelectedFiles, selectionMode, setSelectionMode, showChecks, handlePlaySelected, setDeleteManyConfirm,
-    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist, lengthsRun, handleLengths,
   } = props;
 
   // In the folders view the SM/MD/LG choice is the drawers' size; in a folder, the files' (☰ = the list)
@@ -180,6 +180,12 @@ export function ArchiveVaultView(props) {
               {taggableCount > 0 && (
                 <Slant as="button" type="button" data-tour="vault-retag" title="Album, track numbers and artists for the songs in this folder"
                   onClick={() => setRetagOpen(true)}>♪ RE-TAG</Slant>
+              )}
+              {canSync && (
+                <Slant as="button" type="button" data-tour="vault-lengths" onClick={handleLengths}
+                  title={t(lengthsRun ? 'vault.folder.lengthsStopHint' : 'vault.folder.lengthsHint')}>
+                  {lengthsRun ? t('vault.folder.lengthsRunning', { done: lengthsRun.done, total: lengthsRun.total || '…' }) : t('vault.folder.lengths')}
+                </Slant>
               )}
               {(songsWithoutLyrics > 0 || lyricsRun) && (
                 <Slant as="button" type="button" data-tour="vault-lyrics" onClick={handleLyrics}
