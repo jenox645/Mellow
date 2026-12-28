@@ -159,6 +159,18 @@ test('counts are words, not "file(s)" (#142)', () => {
   }
 });
 
+test('the button that shows a folder has one name, wherever it is (#142)', () => {
+  const buttons = ['vault.menu.open', 'vault.file.explorer', 'vault.folder.open', 'vault.stats.open', 'tactical.vault.openExplorer'];
+  for (const [id, name] of [['en', 'open folder'], ['fr', 'ouvrir le dossier']]) {
+    assert.deepEqual(buttons.filter(key => valueAt(dictionaries[id], key).toLowerCase() !== name), [], id);
+  }
+  // "Explorer" is Windows' name for it: not in another text (the GUIDE's), nor in a theme that isn't translated
+  const says = text => /open in explorer/i.test(text);
+  assert.deepEqual(keysOf(dictionaries.en).filter(key => says(JSON.stringify(valueAt(dictionaries.en, key)))), []);
+  const gui = new URL('../../gui/', import.meta.url);
+  assert.deepEqual(readdirSync(gui, { recursive: true }).map(String).filter(f => /\.jsx?$/.test(f) && says(readFileSync(new URL(f, gui), 'utf8'))), []);
+});
+
 test('the French is written with ’, never the typewriter\'s \'', () => {
   assert.deepEqual(keysOf(dictionaries.fr).filter(key => JSON.stringify(valueAt(dictionaries.fr, key)).includes("'")), []);
 });

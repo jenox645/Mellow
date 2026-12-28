@@ -943,7 +943,7 @@
       "savePlaylist": "SAVE AS PLAYLIST",
       "savePlaylistHint": "Save this folder as an .m3u8 playlist inside it: any player opens it, and it still works after you copy the folder to a phone. Each sync and re-tag updates it",
       "refresh": "↻ REFRESH",
-      "open": "OPEN IN EXPLORER",
+      "open": "OPEN FOLDER",
       "moveHint": "Move this folder somewhere else; its playlists, sync settings and history follow",
       "move": "⇄ MOVE",
       "root": "VAULT ROOT",
@@ -1045,7 +1045,7 @@
       "candidates": "VIEW CLEANUP CANDIDATES",
       "scanning": "SCANNING...",
       "toFree": "Oldest files to free {size} (nothing is deleted automatically):",
-      "open": "OPEN IN EXPLORER"
+      "open": "OPEN FOLDER"
     },
     "retag": {
       "title": "RE-TAG — ALBUM TAGS",
@@ -1955,7 +1955,7 @@
         },
         "vault-open": {
           "title": "The real folder",
-          "text": "OPEN IN EXPLORER shows this folder on your disk. ↻ REFRESH rescans it after you add or remove files outside MellowDLP."
+          "text": "OPEN FOLDER shows this folder on your disk. ↻ REFRESH rescans it after you add or remove files outside MellowDLP."
         },
         "vault-move": {
           "title": "Wrong folder?",
@@ -2671,7 +2671,7 @@
       "syncNow": "↻ Sync now",
       "syncOptions": "Sync options",
       "retag": "♪ Re-tag",
-      "openExplorer": "Open in explorer",
+      "openExplorer": "Open folder",
       "move": "⇄ Move",
       "shownAs": "How files are shown",
       "listHint": "One line per file: name, type, size, date",

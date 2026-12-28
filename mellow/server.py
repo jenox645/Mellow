@@ -633,7 +633,8 @@ def api_open_folder() -> Response:
     data = request.get_json(force=True) or {}
     path = _text(data, "path")
     # A file that is gone still shows its folder (show_in_folder); with neither, there is nothing to show
-    if not path or not (os.path.exists(path) or os.path.isdir(os.path.dirname(path))):
+    # (normpath: of "…/New/", dirname alone is "…/New")
+    if not path or not (os.path.exists(path) or os.path.isdir(os.path.dirname(os.path.normpath(path)))):
         return jsonify({"error": "Folder not found"}), 404
     threading.Thread(target=desktop.show_in_folder, args=(path,), daemon=True).start()
     return jsonify({"ok": True})
