@@ -2294,6 +2294,7 @@
     "updateNotHere": "Updating itself isn't available on this system: download the new version.",
     "updateAsInstalled": "{path} can't be replaced by this user: update it the way it was installed.",
     "updateNotYours": "{path} can't be replaced by this user: download the new version.",
+    "updateNotStarted": "MellowDLP {version} was downloaded but didn't start on this system, so {old} was put back.",
     "updateSource": "Running from source: pull the new version and rebuild.",
     "updatePackage": "Installed from a .deb or .rpm: your package manager updates it, or download the new version.",
     "updateNoSum": "{sums} lists no checksum for {name}",
