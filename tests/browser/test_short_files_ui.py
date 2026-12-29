@@ -19,7 +19,7 @@ SECS, PIECE = 40, 2
 
 class PageHandler(PieceHandler):
     """/video: a page that says how long its video is, as video sites do; its pieces from
-    the 8th on are gone while `site.gone`. /shorter: another page, a whole 14 s video."""
+    the 8th on are gone while `site.lost`. /shorter: another page, a whole 14 s video."""
 
     def do_GET(self):   # noqa: N802
         site, name = self.server, self.path.rsplit("/", 1)[-1]
@@ -35,12 +35,10 @@ class PageHandler(PieceHandler):
             self.end_headers()
             if self.command == "GET":
                 self.wfile.write(body)
-        elif site.gone and name.startswith("s") and int(name[1:3]) >= 7:
+        elif site.lost and name.startswith("s") and int(name[1:3]) >= 7:
             self.send_error(404)
         else:
-            gone, site.gone = site.gone, False
             super().do_GET()
-            site.gone = gone
 
 
 @pytest.fixture(scope="module")
@@ -67,7 +65,8 @@ def fragments(pieces, tmp_path_factory):
 
 @pytest.fixture
 def site(pieces):
-    site = PieceSite(pieces, gone=True)
+    site = PieceSite(pieces)
+    site.lost = True
     site.RequestHandlerClass = PageHandler
     site.page = site.link.replace("v.m3u8", "")
     yield site
@@ -86,7 +85,7 @@ def synced(client, site, downloads, monkeypatch):
             tuning(ydl_opts, opts), ydl_opts.update(skip_unavailable_fragments=True, concurrent_fragment_downloads=1)))
         config.update_config(lambda c: c.update(vault_playlists={str(folder): [site.page + "video"]}))
         _sync(client, folder)
-    site.gone = False       # the connection is back
+    site.lost = False       # the connection is back
     return folder
 
 
@@ -134,7 +133,7 @@ def test_a_short_file_recorded_as_done_is_named_and_fetched_again(client, site, 
 
 
 def test_whole_files_clips_and_unknown_lengths_are_not_named(client, site, downloads):
-    site.gone = False
+    site.lost = False
     folder = downloads / "Set"
     folder.mkdir()
     links = [site.page + "video", site.page + "unsaid"]
@@ -159,7 +158,7 @@ def test_a_sponsorblock_cut_is_not_a_short_file(client, site, downloads, monkeyp
     monkeypatch.setitem(sb.SponsorBlockPP.EXTRACTORS, "Generic", "YouTube")
     monkeypatch.setattr(sb.SponsorBlockPP, "_get_sponsor_segments", lambda self, vid, service: [
         {"segment": [10, 30], "category": "sponsor", "actionType": "skip", "videoDuration": SECS}])
-    site.gone = False
+    site.lost = False
     folder = downloads / "Set"
     folder.mkdir()
     config.update_config(lambda c: c.update(vault_playlists={str(folder): [site.page + "video"]},

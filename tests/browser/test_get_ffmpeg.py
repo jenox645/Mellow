@@ -53,6 +53,7 @@ def test_a_drop_of_six_seconds_is_waited_out(site, page):
     assert site.sent < len(site.build) * 1.2
 
 
+@pytest.mark.usefixtures("short_waits")
 def test_an_outage_ends_with_an_error_whose_button_works(site, page):
     site.down = 60
     _get(page)

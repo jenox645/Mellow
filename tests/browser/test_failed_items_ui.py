@@ -29,6 +29,7 @@ def _appears(path):
     return path.exists()
 
 
+@pytest.mark.usefixtures("short_waits")
 def test_failed_items_are_named_and_retried(page, app_url, site, downloads):
     from mellow import config, jobs
     folder = downloads / "Tracks"
