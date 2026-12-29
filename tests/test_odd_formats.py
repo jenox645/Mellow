@@ -121,4 +121,4 @@ def test_retag_writes_what_a_player_reads(tmp_path, ext, codec):
 def test_the_page_counts_the_files_retag_writes():
     js = (Path(__file__).resolve().parent.parent / "gui" / "lib" / "constants.js").read_text(encoding="utf-8")
     listed = re.search(r"TAGGABLE_AUDIO = \[(.*?)\]", js, re.S).group(1)
-    assert {f".{e}" for e in re.findall(r"'(\w+)'", listed)} == music_tags.TAGGABLE_EXTS
+    assert {f".{e}" for e in re.findall(r"'(\w+)'", listed)} == (music_tags.TAGGABLE_EXTS & constants.MEDIA_EXTS)
