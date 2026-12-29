@@ -141,7 +141,7 @@
       "notifications": "Desktop Notifications",
       "notificationsSub": "System notification when a download finishes or fails while the window is in the background",
       "updateCheck": "Update Check on Launch",
-      "updateCheckSub": "Once a day, warn when yt-dlp is outdated",
+      "updateCheckSub": "Look for a newer MellowDLP (at start, then every 6 hours) and yt-dlp (once a day)",
       "sound": "Completion Sound",
       "soundSub": "Soft chime when a download finishes"
     },
