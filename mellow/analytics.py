@@ -639,6 +639,19 @@ def sources_of(file_path: str) -> list[tuple[str, str | None]]:
         return []
 
 
+def downloads_of_id(folder: Path, video_id: str) -> list[tuple[str, str]]:
+    """(source URL, title) of the downloads in `folder` and below whose item had this id,
+    their files still there or not."""
+    prefix = str(folder).lower().replace("\\", "/").rstrip("/") + "/"
+    try:
+        with get_conn() as con:
+            return [(url or "", title or "") for url, title in con.execute(
+                "SELECT url, title FROM downloads WHERE status = 'success' AND video_id = ? "
+                "AND starts_with(replace(lower(file_path), '\\', '/'), ?)", [video_id, prefix]).fetchall()]
+    except Exception:
+        return []
+
+
 def is_recorded(file_path: str) -> bool:
     """Whether the history has a successful download saved as `file_path`."""
     with get_conn() as con:
@@ -649,18 +662,21 @@ def is_recorded(file_path: str) -> bool:
 def find_previous_download(urls: list[str], video_id: str | None = None) -> dict | None:
     """Latest successful download of the same video, or None.
 
-    Matches any of the given URLs exactly; for an 11-character (YouTube-style)
-    id also any history URL that contains it, since the same video arrives as
-    watch?v=, youtu.be/ or a playlist entry URL.
+    Matches any of the given URLs exactly; for a YouTube id also any history URL
+    that contains it, since the same video arrives as watch?v=, youtu.be/ or a
+    playlist entry URL. (Only YouTube's: a plain link's id is its last part, and
+    ".../master-720p.mp4" is 11 characters too.)
     """
     urls = [u for u in urls if u]
     if not urls and not video_id:
         return None
     conditions = ["url = ?"] * len(urls)
     params: list[Any] = list(urls)
-    if video_id and len(video_id) == 11:
+    if video_id and len(video_id) == 11 and any("youtu" in u for u in urls):
         conditions.append("url LIKE ?")
         params.append(f"%{video_id}%")
+    if not conditions:
+        return None
     with get_conn() as con:
         row = con.execute(f"""
             SELECT title, file_path, timestamp FROM downloads

@@ -345,6 +345,17 @@ test('RETRY: a failed job is retried whole, a failed item by its link', () => {
   assert.deepEqual(retryBody(item), { url: 'https://youtu.be/item' });
 });
 
+test('a failed item is named: its message rarely says which one it is', () => {
+  const raw = 'ERROR: unable to download video data: HTTP Error 403: Forbidden';
+  const s = run([
+    { status: 'item_failed', job_id: 'j1', item: 'Song A', url: 'https://site/a', message: raw, title: 'Refused', hint: 'Try later' },
+    { status: 'item_failed', job_id: 'j1', item: 'Song B', message: 'odd' },
+    { status: 'item_failed', job_id: 'j1', message: 'odd' },
+  ]);
+  assert.deepEqual(s.failedItems.map(i => [i.hint, i.title, i.url]), [
+    [null, 'odd', null], [null, 'Song B: odd', null], ['Song A: Refused — Try later', raw, 'https://site/a']]);
+});
+
 test('a download that has only started already names its job: CANCEL stops that one, not every download', () => {
   // A clip ffmpeg is cutting sends no progress for a while; the panel's state
   // had no job id then, and CANCEL fell back to /api/cancel (all jobs)

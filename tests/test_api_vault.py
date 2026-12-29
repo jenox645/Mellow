@@ -1,6 +1,8 @@
 import os
 from unittest.mock import patch
 
+import pytest
+
 
 def test_vault_list_empty(client):
     r = client.get('/api/vault')
@@ -107,6 +109,32 @@ def test_vault_delete_file_removes_sidecar_and_history(client, tmp_dir):
     assert r.get_json() == {'ok': True}
     assert sorted(p.name for p in Path(tmp_dir).iterdir()) == []
     assert _history_paths() == []
+
+
+@pytest.mark.parametrize('first, then', [('mp3', 'mp4'), ('mp4', 'mp3')])
+@pytest.mark.parametrize('mirror', [False, True], ids=['delete', 'mirror'])
+def test_what_two_files_share_goes_with_the_last_one(client, tmp_dir, first, then, mirror):
+    """A song as video and as MP3: deleting one also deleted the other's picture, subtitles and lyrics."""
+    from pathlib import Path
+    folder = Path(tmp_dir)
+    shared = ['Song.en.srt', 'Song.jpg', 'Song.lrc']
+    # Not the same name: another song's file, and what a failed merge left of the video
+    others = ['Song 2.jpg', 'Song 2.mp3', 'Song.f399.mp4']
+    for name in ['Song.mp3', 'Song.mp4', *shared, *others]:
+        (folder / name).write_bytes(b'x')
+    client.post('/api/vault/playlists', json={'path': tmp_dir, 'url': 'https://youtube.com/playlist?list=P'})
+
+    def delete(ext):
+        path = str(folder / f'Song.{ext}')
+        if mirror:
+            r = client.post('/api/vault/mirror-confirm', json={'path': tmp_dir, 'paths': [path]})
+            assert r.get_json() == {'deleted': 1, 'errors': []}
+        else:
+            assert client.delete('/api/vault/file', json={'path': path}).get_json() == {'ok': True}
+        return sorted(p.name for p in folder.iterdir())
+
+    assert delete(first) == sorted([f'Song.{then}', *shared, *others])
+    assert delete(then) == sorted(others)
 
 
 def test_vault_mirror_delete_also_forgets_history(client, tmp_dir):

@@ -4,6 +4,7 @@
 'use strict';
 
 import { API, cancelShownDownload } from '../lib/api.js';
+import { openFile, openFolder, pickFile, pickFolder } from '../lib/files.js';
 import { estimateDownloadBytes, idxRanges, isLinkLike, savedQuality, videoInPlaylist } from '../lib/util.js';
 import { defaultToggles, togglesFrom } from '../lib/formats.js';
 import { hasSession, useSessionState } from '../lib/hooks.js';
@@ -272,13 +273,13 @@ export function useFeedPage(props) {
   };
 
   const handleImportFile = React.useCallback(() => {
-    API.post('/api/browse-file', { filter: '.txt' })
-      .then(d => {
-        if (!d.path) return;
-        API.post('/api/read-url-file', { path: d.path })
+    pickFile('.txt')
+      .then(path => {
+        if (!path) return;
+        API.post('/api/read-url-file', { path })
           .then(r => {
             const urls = r.urls || [];
-            const fname = d.path.split(/[\\/]/).pop();
+            const fname = path.split(/[\\/]/).pop();
             const isArchive = r.format === 'archive';
             if (!urls.length) {
               showNotif(t('feed.toast.noUrls'), t('feed.toast.noUrlsText', { file: fname }), 'error');
@@ -364,13 +365,12 @@ export function useFeedPage(props) {
   }, [url, info, importedUrls, onPlaylistDownload]);
 
   const browseDownloadPath = React.useCallback(() => {
-    API.post('/api/browse-folder', { initial: downloadPath || '' })
-      .then(d => { if (d.path) setDownloadPath(d.path); }).catch(() => {});
+    pickFolder(downloadPath || '').then(path => { if (path) setDownloadPath(path); });
   }, [downloadPath]);
 
   const startDownload = React.useCallback((extra) => {
     setSubmitting(true);
-    let playlistItemsParam = undefined;
+    let ticked = undefined;     // when some are left out: their positions, and which items those are
     if (playlistItems && info && info.is_playlist) {
       // Items removed with ✕ are gone from the list: compare with the whole playlist
       const selected = playlistItems.filter(i => i.selected !== false);
@@ -380,7 +380,8 @@ export function useFeedPage(props) {
         setSubmitting(false);
         return;
       }
-      if (selected.length < whole) playlistItemsParam = idxRanges(selected.map(i => i.idx));
+      if (selected.length < whole) ticked = { playlist_items: idxRanges(selected.map(i => i.idx)),
+        picked: selected.map(({ idx, id, url: link, title }) => ({ idx, id, url: link, title })) };
     }
     API.post('/api/download', {
       url: url.trim(),
@@ -394,7 +395,7 @@ export function useFeedPage(props) {
       end_time: endTime,
       custom_format: customFmt,
       ...(downloadPath ? { output_dir: downloadPath } : {}),
-      ...(playlistItemsParam ? { playlist_items: playlistItemsParam } : {}),
+      ...ticked,
       // What the link turned out to be: its text alone doesn't tell (a SoundCloud set, a channel)
       ...(info ? { is_playlist: !!info.is_playlist } : {}),
       ...(chosenChapters.length ? { chapters: chosenChapters } : {}),
@@ -465,10 +466,10 @@ export function useFeedPage(props) {
   const chooseNoChapters = React.useCallback(() => setChapterSel(new Set()), []);
   const cancelPreset = React.useCallback(() => { setSavingPreset(false); setPresetName(''); }, []);
   const openPreviousDownload = React.useCallback(() => {
-    API.post('/api/vault/open-file', { path: info.previous_download.file_path }).catch(() => {});
+    openFile(info.previous_download.file_path);
   }, [info]);
   const showPreviousDownload = React.useCallback(() => {
-    API.post('/api/open-folder', { path: info.previous_download.file_path }).catch(() => {});
+    openFolder(info.previous_download.file_path);
   }, [info]);
   // A video opened from a playlist or Mix: analyze the whole list instead
   const analyzeWholeList = React.useCallback(() => {

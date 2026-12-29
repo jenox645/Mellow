@@ -34,6 +34,7 @@ from . import (
     scheduler,
     session,
     shell,
+    words,
     ytdlp_update,
 )
 from . import backup as _backup
@@ -308,13 +309,13 @@ def _shell_download(message: dict) -> None:
     shortcut) with the Feed's defaults into the download folder."""
     url = _link(message.get("url", ""))
     if url is None:
-        shell.notify("No link to download", "Copy a video or playlist link, then try again.")
+        shell.notify("noLink")
         return
     cfg = load_config()
     _enqueue_job(url, download_root(cfg), _download_opts(_feed_defaults(url, cfg), cfg),
                  job_type="feed", label=url)
     log.info(f"download queued from the desktop shell: {url}")
-    shell.notify("Downloading", url)
+    shell.notify("downloading", url=url)
 
 
 def _sync_folders(paths: list[str]) -> tuple[list[str], list[str]]:
@@ -332,14 +333,13 @@ def _shell_sync_all(_message: dict) -> None:
     linked = [path for path, urls in (load_config().get("vault_playlists") or {}).items() if urls]
     queued, missing = _sync_folders(linked)
     if missing and not queued:
-        shell.notify("Nothing synced", f"{_folders_not_found(missing)}. Plug the drive back in, then SYNC ALL.")
+        shell.notify("nothingSynced", folders=_folder_names(missing))
     elif not queued:
-        shell.notify("Nothing to sync", "Link a playlist to a vault folder first (Vault → a folder → SYNC).")
+        shell.notify("nothingToSync")
 
 
-def _folders_not_found(paths: list[str]) -> str:
-    names = ", ".join(Path(p).name for p in paths[:3]) + ("…" if len(paths) > 3 else "")
-    return f"Not found: {names}"
+def _folder_names(paths: list[str]) -> str:
+    return ", ".join(Path(p).name for p in paths[:3]) + ("…" if len(paths) > 3 else "")
 
 
 def _shell_open_vault(_message: dict) -> None:
@@ -567,11 +567,11 @@ def _api_error(exc: Exception) -> Response | HTTPException:
 
 # ── Static ────────────────────────────────────────────────────────────────────
 
-_LAUNCH_REFUSED_PAGE = (
-    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MellowDLP</title></head>'
-    '<body style="font-family:sans-serif;background:#07090F;color:#D8ECF5;padding:40px">'
-    "<h2>This link has already been used or has expired</h2>"
-    "<p>Open MellowDLP from its icon: it opens a new window for you.</p></body></html>")
+def _launch_refused_page() -> str:
+    return (
+        f'<!DOCTYPE html><html lang="{words.language()}"><head><meta charset="utf-8"><title>MellowDLP</title></head>'
+        '<body style="font-family:sans-serif;background:#07090F;color:#D8ECF5;padding:40px">'
+        f"<h2>{words.say('link_used')}</h2><p>{words.say('link_used_text')}</p></body></html>")
 
 
 @app.route("/launch")
@@ -579,7 +579,7 @@ def launch() -> Response:
     """Sign a window in with a one-time launch token (session.py)."""
     signed = session.redeem(request.args.get("t", ""))
     if signed is None:
-        resp = Response(_LAUNCH_REFUSED_PAGE, 403, mimetype="text/html")
+        resp = Response(_launch_refused_page(), 403, mimetype="text/html")
     else:
         sid, token = signed
         resp = Response(session.signed_in_page(token, str(load_config().get("ui_theme") or "")),
@@ -632,8 +632,10 @@ def api_clipboard() -> Response:
 def api_open_folder() -> Response:
     data = request.get_json(force=True) or {}
     path = _text(data, "path")
-    if path:
-        threading.Thread(target=desktop.show_in_folder, args=(path,), daemon=True).start()
+    # A file that is gone still shows its folder (show_in_folder); with neither, there is nothing to show
+    if not path or not (os.path.exists(path) or os.path.isdir(os.path.dirname(path))):
+        return jsonify({"error": "Folder not found"}), 404
+    threading.Thread(target=desktop.show_in_folder, args=(path,), daemon=True).start()
     return jsonify({"ok": True})
 
 
@@ -644,7 +646,7 @@ _NO_DIALOGS = ("File dialogs unavailable: install zenity (or kdialog) or Python'
 @app.route("/api/browse-file", methods=["POST"])
 def api_browse_file() -> Response:
     if not desktop.dialogs_available():
-        return jsonify({"path": "", "error": _NO_DIALOGS})
+        return jsonify({"path": "", "error": _NO_DIALOGS}), 501
     data = request.get_json(force=True) or {}
     return jsonify({"path": desktop.ask_open_file(_text(data, "filter"), data.get("initial") or "")})
 
@@ -668,7 +670,7 @@ def api_read_url_file() -> Response:
 @app.route("/api/browse-folder", methods=["POST"])
 def api_browse_folder() -> Response:
     if not desktop.dialogs_available():
-        return jsonify({"path": "", "error": _NO_DIALOGS})
+        return jsonify({"path": "", "error": _NO_DIALOGS}), 501
     data = request.get_json(force=True) or {}
     # Opens where the field already points (the page sends it), else in the download folder
     return jsonify({"path": desktop.ask_folder(data.get("initial") or str(download_root(load_config())))})
@@ -956,6 +958,14 @@ def api_download() -> Response:
     return jsonify(resp)
 
 
+def _picked(data: dict) -> list[dict]:
+    """The items ticked in the Feed: [{idx, id, url, title}]."""
+    items = data.get("picked")
+    return [{"idx": i["idx"], **{k: _text(i, k) for k in ("id", "url", "title")}}
+            for i in (items if isinstance(items, list) else [])
+            if isinstance(i, dict) and type(i.get("idx")) is int and i["idx"] > 0]
+
+
 def _download_opts(data: dict, cfg: dict) -> dict:
     """A download's options from a request (the Feed's, or /api/v1's narrower one)."""
     return {
@@ -976,6 +986,8 @@ def _download_opts(data: dict, cfg: dict) -> dict:
         "playlist_start": data.get("playlist_start"),
         "playlist_end": data.get("playlist_end"),
         "playlist_items": data.get("playlist_items", ""),
+        # The items those positions were at ANALYZE: the list may have changed when it starts (jobs.run_job)
+        "picked": _picked(data),
         # What ANALYZE found the link to be (absent: not analyzed): one dead item doesn't stop a
         # list, and its items can be skipped (downloader._is_playlist_like)
         **({"is_playlist": data["is_playlist"]} if isinstance(data.get("is_playlist"), bool) else {}),
@@ -1360,7 +1372,7 @@ def api_vault_open_file() -> Response:
     path = _text(data, "path")
     p = Path(path)
     if not path or not p.exists():
-        return jsonify({"ok": True})
+        return jsonify({"error": "File not found"}), 404
     # The default app runs what it's given: only a file MellowDLP shows, named in full (#130)
     if not p.is_absolute() or not p.is_file() or p.suffix.lower() not in OPENABLE_EXTS:
         return jsonify({"error": "Only media files, pictures and subtitles can be opened from MellowDLP"}), 400

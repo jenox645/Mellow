@@ -122,7 +122,7 @@ def media(tmp_path_factory):
 
 @pytest.fixture
 def site(media):
-    """/v/<title>/<media>/<id>: a page with one video. site.slow holds back each file's second half."""
+    """/v/<title>/<media>/<id>: a page with one video. /f/<anything>/<media>/<name>.mp4: the file itself. site.slow holds back each file's second half."""
     class Site(http.server.BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -231,6 +231,35 @@ def _at_once(site, *runs):
     for t in threads:
         t.join(60)
     return [d and d[0] for d in done]
+
+
+def _plain_link(site, show, media):
+    return f"{site.url[:-2]}/f/{show}/{media}/master.mp4"
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("opts", [{}, {"mode": "audio", "audio_format": "mp3"}], ids=["video", "audio"])
+def test_plain_links_that_end_alike_are_videos_of_their_own(site, folder, opts):
+    """yt-dlp has no id for a plain link but the last part of its address: every ".../master.mp4" is "master".
+    The second one answered "complete" with the first one's file."""
+    links = [_plain_link(site, *of) for of in (("one", "short"), ("two", "long"), ("three", "short"))]
+    saved = []
+    for link in links:
+        status, events = _download(link, folder, **opts)
+        assert status == "success"
+        saved.append(events[-1]["file_path"])
+    assert [_secs(path) for path in saved] == [4, 12, 4]
+    assert len(set(saved)) == len(_files(folder)) == 3
+    # The same links again: found there, not saved a second time
+    assert [_download(link, folder, **opts)[1][-1]["file_path"] for link in links] == saved
+    assert len(_files(folder)) == len(analytics.get_history()) == 3
+
+
+@needs_ffmpeg
+def test_plain_links_that_end_alike_at_the_same_time(site, folder):
+    assert _at_once(site, lambda: _download(_plain_link(site, "one", "short"), folder),
+                    lambda: _download(_plain_link(site, "two", "long"), folder)) == ["success", "success"]
+    assert sorted(_secs(folder / f) for f in _files(folder)) == [4, 12]
 
 
 @needs_ffmpeg

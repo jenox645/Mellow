@@ -779,8 +779,22 @@ def mirror_may_delete(path: str, files: list[str]) -> list[str]:
     return allowed
 
 
+# Its host only: yt-dlp ends a feed's links with "#__youtubedl_smuggle=…"
+_YT_HOST_RE = _re.compile(r'(?:\w+://)?[^/?#]*youtu', _re.I)
+
+
+def _off_youtube(entry: dict) -> bool:
+    """A playlist entry known to be another site's (one that says nothing of its site isn't)."""
+    site, url = entry.get("ie_key") or entry.get("extractor_key") or "", entry.get("url") or ""
+    return bool(site or url) and not site.lower().startswith("youtube") and not _YT_HOST_RE.match(url)
+
+
 def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = None) -> dict:
-    """Return local files not present in any linked playlist."""
+    """Return local files not present in any linked playlist.
+
+    `no_deletions_reason` is there only when nothing is offered because of the site:
+    "not_youtube", files are matched to their playlist by YouTube id alone.
+    """
     lists, fetch_errors = _read_playlists(vp, request_opts)
     playlist_ids = {e["id"] for pl in lists for e in pl["entries"] if e.get("id")}
 
@@ -812,7 +826,7 @@ def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = Non
                     "size": f_path.stat().st_size, "video_id": vid_id,
                 })
     known_ids = set(file_ids) | archive_ids
-    return {
+    preview = {
         "to_delete": to_delete,
         "to_add_count": len(playlist_ids - known_ids),
         "unchanged_count": len(playlist_ids & known_ids),
@@ -820,6 +834,11 @@ def get_mirror_preview(path: str, vp: list[str], request_opts: dict | None = Non
         "playlist_ids_found": len(playlist_ids),
         "fetch_errors": fetch_errors,
     }
+    # With every playlist read, `lists` follows `vp`; an empty one is judged by its own link
+    if not to_delete and not fetch_errors and any(
+            _off_youtube(e) for url, pl in zip(vp, lists) for e in pl["entries"] or [{"url": url}]):
+        preview["no_deletions_reason"] = "not_youtube"
+    return preview
 
 
 def _archive_keys(folder: Path) -> set[str]:
@@ -832,7 +851,7 @@ def _archive_keys(folder: Path) -> set[str]:
         except OSError:
             continue
         for line in lines:
-            parts = line.split()
+            parts = line.strip().split(" ", 1)      # an id may have spaces of its own
             if len(parts) == 2:
                 keys.add(f"{parts[0].lower()} {parts[1]}")
     return keys
@@ -868,12 +887,16 @@ def sync_plan(folder: str, urls: list[str], request_opts: dict | None = None) ->
     for pl in lists:
         entries = [e for e in pl["entries"] if e]
         for item, entry in zip(downloader._flat_items(entries), entries):
-            key = archive_key(entry)
+            key, there = archive_key(entry), False
+            if key:
+                there = key in have_keys
+            elif link := downloader.plain_link_info(entry):     # a podcast's episode
+                key, there = downloader.plain_link_key(link), downloader.plain_link_in_archive(link, have_keys, p)
             if key and key in seen:
                 continue    # in two linked playlists: downloaded once
             if key:
                 seen.add(key)
-            (have if key in have_keys else new).append(item)
+            (have if there else new).append(item)
     return {
         "items": new,
         "have_items": have[:SYNC_PLAN_HAVE_LIST_MAX],
@@ -1030,14 +1053,17 @@ def delete_media_file(path: Path) -> None:
 
     Without the history rows going too, "you already have this" kept pointing
     at a deleted file. Raises OSError when the media file itself can't go.
+    The sidecars stay while another media file has the name ("Song.mp4" next
+    to "Song.mp3"): they are named alike, so they go with the last one.
     """
     _unlink(path)
-    for ext in _SIDECAR_EXTS:
-        with contextlib.suppress(OSError):
-            _unlink(path.with_suffix(ext), missing_ok=True)
-    for side in _subtitle_files(path):
-        with contextlib.suppress(OSError):
-            _unlink(side)
+    if not any(_is_media_name(e.name) and Path(e.name).stem.lower() == path.stem.lower() for e in _entries(path.parent)):
+        for ext in _SIDECAR_EXTS:
+            with contextlib.suppress(OSError):
+                _unlink(path.with_suffix(ext), missing_ok=True)
+        for side in _subtitle_files(path):
+            with contextlib.suppress(OSError):
+                _unlink(side)
     try:
         analytics.delete_history_by_path(str(path))
     except Exception as exc:

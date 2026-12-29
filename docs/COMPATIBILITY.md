@@ -46,7 +46,7 @@ of ffmpeg in place.
 | GET FFMPEG's (`~/.mellow_dlp_ffmpeg`) | ✅ installed and used, also when a broken one is on PATH | `tests/test_ffmpeg_install.py`; the real app's GET FFMPEG |
 | One that is there but won't start (a library gone after an upgrade: `libavdevice.so.60`; a missing DLL on Windows) | ✅ passed over for the next one; with none, Config says `Won't start — <path>: <why>` and offers GET FFMPEG (was "Found", and every merge, conversion and clip then failed with "ffmpeg not found") | `tests/test_ffmpeg_wont_start.py`; the real app with a stand-in mounted over `/usr/bin/ffmpeg` |
 | No ffprobe next to it (a folder set in Config holding only `ffmpeg`) | ⚠️ downloads, conversions and clips work; a clip cut short by a dropped connection isn't caught (that check needs ffprobe) | real downloads |
-| Config's `ffmpeg_location` naming one since removed | ✅ the next one is used | real downloads |
+| The `ffmpeg_location` setting (config file only) naming one since removed | ✅ the next one is used | real downloads |
 | No libx264 (Fedora's `ffmpeg-free`) | ✅ clips cut at keyframes, with a `clip_keyframes` warning | `tests/test_media_options.py` (#147) |
 | No `-reconnect_on_network_error` (ffmpeg before 5) | ✅ only the options it lists | `tests/test_ffmpeg_watch.py` |
 | Chocolatey's and Scoop's shims (Windows) | ✅ CANCEL and PAUSE reach the real ffmpeg | `tests/test_ffmpeg_shims.py` (#176) |

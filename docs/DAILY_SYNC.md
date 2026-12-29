@@ -34,12 +34,14 @@ walk through every case below are `tests/test_daily_sync_life.py` (a fake clock)
 | **Two folders are due at the same minute** | Both are queued at once and run one after the other (or side by side with more download slots in Config). | A toast for each. |
 | **You turn auto-sync off while a sync waits in the queue** | The waiting auto-sync is taken out of the queue (also when you set that one folder to *off*). A sync already running finishes (CANCEL stops it); a sync you started yourself stays. A folder that was waiting to retry after a failure isn't retried. | The sync disappears from the Queue; the card keeps **⚠ LAST SYNC FAILED** without a retry time. |
 | **The folder's drive is unplugged** | The folder waits: auto-sync and SYNC ALL leave it out until the drive is back, so nothing is downloaded into an empty mount point. | The card: **NOT FOUND**. |
+| **The drive is unplugged (or the folder moved) while its sync runs or waits in the queue** | The sync stops there and isn't counted as done; the folder isn't made again, so nothing goes to the system drive. The next sync carries on from what is on the drive. | **The download folder disappeared**, in the Queue and the folder's sync report. |
 | **You cancel an auto-sync** | It waits for its next turn (tomorrow), not an hour. | `Cancelled`. |
 
 ## Where to look
 
 - **The folder's sync report** (open the folder in the Vault): what the last sync added, skipped and
-  couldn't get, with a RETRY per failed item.
+  couldn't get: which item, why, and a RETRY. (A podcast's episode has no RETRY: its name and id are only in the
+  feed, so the next sync gets it.)
 - **The folder card**: when it last synced, and `⚠ LAST N SYNCS FAILED · RETRY IN …` while syncs fail.
 - **The log** (`~/.mellow_dlp.log`): every auto-sync queued, every wait (a drive unplugged, a wake,
   a full drive) with the reason.

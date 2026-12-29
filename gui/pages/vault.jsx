@@ -5,6 +5,7 @@
 
 import { fmtBytes, fmtDate, fmtWait, timeAgo } from '../lib/util.js';
 import { language, t, tp } from '../lib/i18n.js';
+import { failedHint, failedLine } from '../lib/downloads.js';
 import { Ico } from '../components/icons.jsx';
 import { ListBlock, Modal, Mascot } from '../components/common.jsx';
 import { LyricsMark, MediaMark, SubfolderMark } from '../components/media-mark.jsx';
@@ -69,8 +70,8 @@ export function SyncReport({ report, onRetry }) {
             <div key={'f' + i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <span style={{ color: 'var(--danger)', minWidth: 52 }}>{t('vault.report.failedTag')}</span>
               <span style={{ flex: 1, minWidth: 0, color: 'var(--t2)' }} title={f.message}>
-                {f.title ? <span style={{ color: 'var(--t1)' }}>{f.title} — {f.hint} </span> : null}
-                <span style={{ color: f.title ? 'var(--t4)' : undefined }}>{f.message}</span>
+                {f.title ? <span style={{ color: 'var(--t1)' }}>{failedHint(f)} </span> : null}
+                <span style={{ color: f.title ? 'var(--t4)' : undefined }}>{failedLine(f)}</span>
               </span>
               {f.url && <button className="btn btn-secondary btn-sm" style={{ padding: '2px 7px', fontSize: 9.5 }} onClick={() => onRetry(f.url)}>{t('vault.report.retry')}</button>}
             </div>
@@ -476,6 +477,28 @@ export function ClassicVaultView(v) {
   );
 }
 
+// CONFIRM DELETE for one file: from the open folder, or a cleanup candidate of the folder's stats
+function DeleteFileDialog({ deleteConfirm, setDeleteConfirm, confirmDelete }) {
+  return (
+    <Modal title={t('vault.delete.title')} onClose={() => setDeleteConfirm(null)}
+      footer={
+        <>
+          <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirm(null)}>{t('common.cancel')}</button>
+          <button className="btn btn-danger btn-sm" onClick={confirmDelete}>{t('vault.delete.go')}</button>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+        <Mascot src={MASCOT_FRUSTRATED} className="error-mascot" wrapClass="error-mascot" style={{ width: 80 }} />
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center' }}>
+          {tp('vault.delete.ask', { name: <span key="name" style={{ color: 'var(--danger)' }}>{deleteConfirm.name}</span> })}<br />
+          <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.delete.undone')}</span>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 // The Classic view's dialogs and menus, shared with a theme's own view of the Vault (they only draw what
 // the hook returns): the folder grid's, and an open folder's
 export function VaultRootDialogs(v) {
@@ -485,7 +508,7 @@ export function VaultRootDialogs(v) {
     handleWatchFolder, confirmWatchFolder, watchArchivePrompt, setWatchArchivePrompt, dropModal, setDropModal,
     linkPlModal, setLinkPlModal, syncModal, setSyncModal, renameModal, setRenameModal, dupModal, setDupModal,
     folderStatsModal, setFolderStatsModal, folderStatsData, budgetInput, setBudgetInput, handleSetBudget,
-    cleanupData, loadCleanupCandidates, deleteCleanupCandidate, handleOpenFolder
+    cleanupData, loadCleanupCandidates, deleteCleanupCandidate, handleOpenFolder, deleteConfirm
   } = v;
   return (
     <>
@@ -564,7 +587,7 @@ export function VaultRootDialogs(v) {
       )}
 
       {folderStatsModal && (
-        <Modal title={t('vault.stats.title', { name: folderStatsModal.name.toUpperCase() })} onClose={() => setFolderStatsModal(null)}>
+        <Modal title={t('vault.stats.title', { name: folderStatsModal.name.toUpperCase() })} onClose={() => { if (!deleteConfirm) setFolderStatsModal(null); }}>
           {!folderStatsData ? (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>{t('vault.stats.loading')}</div>
           ) : folderStatsData.error ? (
@@ -645,6 +668,8 @@ export function VaultRootDialogs(v) {
           )}
         </Modal>
       )}
+
+      {deleteConfirm && folderStatsModal && <DeleteFileDialog {...v} />}
     </>
   );
 }
@@ -653,9 +678,9 @@ export function VaultFolderDialogs(v) {
   const {
     selectedFolder, showNotif, onRefreshVault, isDownloading, onSyncStart, dropModal, setDropModal, syncModal,
     setSyncModal, canSync, taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
-    handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, setDeleteConfirm, confirmDelete, ctxMenu,
+    handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, ctxMenu,
     setCtxMenu, ctxMenuRef, previewFile, setPreviewFile, selectedFiles, deleteManyConfirm, setDeleteManyConfirm,
-    handleDeleteSelected
+    handleDeleteSelected, folderStatsModal
   } = v;
   // A word the RE-TAG dialog puts in bold (or italics) inside its sentence
   const retagWord = (key, Tag = 'b') => <Tag key={key}>{t('vault.retag.' + key + 'Word')}</Tag>;
@@ -705,24 +730,7 @@ export function VaultFolderDialogs(v) {
         </Modal>
       )}
 
-      {deleteConfirm && (
-        <Modal title={t('vault.delete.title')} onClose={() => setDeleteConfirm(null)}
-          footer={
-            <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirm(null)}>{t('common.cancel')}</button>
-              <button className="btn btn-danger btn-sm" onClick={confirmDelete}>{t('vault.delete.go')}</button>
-            </>
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-            <Mascot src={MASCOT_FRUSTRATED} className="error-mascot" wrapClass="error-mascot" style={{ width: 80 }} />
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center' }}>
-              {tp('vault.delete.ask', { name: <span key="name" style={{ color: 'var(--danger)' }}>{deleteConfirm.name}</span> })}<br />
-              <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.delete.undone')}</span>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {deleteConfirm && !folderStatsModal && <DeleteFileDialog {...v} />}
 
       {deleteManyConfirm && selectedFiles.size > 0 && (
         <Modal title={t('vault.delete.title')} onClose={() => setDeleteManyConfirm(false)}
