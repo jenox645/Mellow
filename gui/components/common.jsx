@@ -277,7 +277,7 @@ export function AppUpdateOverlay({ update }) {
       <div className="modal-box" style={{ minWidth: 380, maxWidth: 440 }}>
         <div className="modal-hud" /><div className="modal-hud-br" />
         <div className="modal-header">
-          <div className="modal-title">{tp('app.update.title', { version: update.version })}</div>
+          <div className="modal-title">{tp('app.update.title', { version: update.version || '…' })}</div>
         </div>
         <div className="modal-body">
           <div className="prog-row">
@@ -287,7 +287,7 @@ export function AppUpdateOverlay({ update }) {
             <div className="prog-pct">{update.stage === 'downloading' ? fmtPct(update.pct) : '✓'}</div>
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', letterSpacing: '0.08em' }}>
-            {APP_UPDATE_STAGES.includes(update.stage) ? t('app.update.' + update.stage) : update.stage.toUpperCase()}
+            {update.waiting ? t('app.update.waiting') : APP_UPDATE_STAGES.includes(update.stage) ? t('app.update.' + update.stage) : update.stage.toUpperCase()}
           </div>
           <div style={{ fontSize: 12, color: 'var(--t3)', marginTop: 10 }}>
             {t(restarting ? 'app.update.closes' : 'app.update.checked')}

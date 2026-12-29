@@ -707,6 +707,10 @@
     .retag-info ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:5px}
     .retag-info b{color:var(--t1);font-weight:600}
     .retag-note{font-size:11px;color:var(--t4)}
+    .short-files{display:flex;flex-direction:column;max-height:300px;overflow-y:auto;border-top:1px solid var(--border)}
+    .short-file{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--border)}
+    .short-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t1)}
+    .short-len{font-family:var(--font-mono);font-size:10.5px;color:var(--t3);white-space:nowrap}
     /* MODAL */
     .modal-overlay{position:fixed;inset:0;background:var(--scrim);z-index:1000;display:flex;align-items:center;justify-content:center;animation:fadein var(--dur-fast)}
     .modal-box{background:var(--bg1);border:1px solid var(--border2);min-width:420px;max-width:580px;width:90vw;max-height:80vh;overflow-y:auto;position:relative;border-radius:var(--radius-panel);clip-path:var(--panel-clip)}

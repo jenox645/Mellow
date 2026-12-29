@@ -102,7 +102,8 @@ export function StudioStatusBar({
 
   const actions = [];
   if (ffmpegInstall) {
-    actions.push({ key: 'ffmpeg', text: 'FFmpeg ' + (ffmpegInstall.stage === 'downloading' ? (ffmpegInstall.pct || 0) + ' %' : 'installing…'), title: 'Downloading and checking FFmpeg' });
+    actions.push({ key: 'ffmpeg', text: 'FFmpeg ' + (ffmpegInstall.stage === 'downloading' ? (ffmpegInstall.pct || 0) + ' %' + (ffmpegInstall.waiting ? ' · no connection' : '') : 'installing…'),
+      onClick: onOpenConfig, title: 'Downloading and checking FFmpeg. Click for Config, where it can be cancelled' });
   } else if (sysInfo.ffmpeg === false) {
     actions.push(sysInfo.ffmpeg_installable
       ? { key: 'ffmpeg', bad: true, text: 'FFmpeg missing — get it', onClick: onGetFfmpeg, cls: 'sb-ffmpeg-get',

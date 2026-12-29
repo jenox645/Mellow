@@ -204,7 +204,7 @@ function diskSegments(free) {
 // tape that carries the live speed trace (STANDBY when idle), one health lamp that stays quiet while
 // yt-dlp and FFmpeg are fine and turns into its action when not (GET FFMPEG, its progress, a newer
 // MellowDLP), the disk as a segment gauge, and the download folder, short.
-export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, onAppUpdate, ffmpegInstall, onGetFfmpeg }) {
+export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, onAppUpdate, ffmpegInstall, onGetFfmpeg, onOpenConfig }) {
   const pts = speedHistory.length ? speedHistory : [0];
   const currentSpeed = pts[pts.length - 1] || 0;
   const live = currentSpeed > 0;
@@ -233,9 +233,10 @@ export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, on
       </div>
 
       {ffmpegInstall ? (
-        <div className="tx-strip-health warn sb-update" title={t('tactical.chrome.ffmpegGetting')}>
+        <button type="button" className="tx-strip-health warn sb-update" onClick={onOpenConfig} title={t('tactical.chrome.ffmpegGetting')}>
           <i aria-hidden="true" />FFMPEG {ffmpegInstall.stage === 'downloading' ? fmtPct(ffmpegInstall.pct || 0) : t('tactical.chrome.installing')}
-        </div>
+          {ffmpegInstall.waiting && ' · ' + t('tactical.chrome.noConnection')}
+        </button>
       ) : !sysInfo.ffmpeg && sysInfo.ffmpeg_installable ? (
         <button type="button" className="err sb-update sb-ffmpeg-get" onClick={onGetFfmpeg}
           title={t('tactical.chrome.ffmpegGetHint')}>

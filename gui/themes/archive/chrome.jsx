@@ -138,8 +138,8 @@ export function ArchiveStatusBar({
   // What needs the user, the most urgent first (the same list as Classic's bar)
   const actions = [];
   if (ffmpegInstall) {
-    actions.push({ key: 'ffmpeg', kind: 'warn', text: 'FFMPEG ' + (ffmpegInstall.stage === 'downloading' ? (ffmpegInstall.pct || 0) + '%' : 'INSTALLING…'),
-      title: 'Downloading and checking FFmpeg' });
+    actions.push({ key: 'ffmpeg', kind: 'warn', text: 'FFMPEG ' + (ffmpegInstall.stage === 'downloading' ? (ffmpegInstall.pct || 0) + '%' + (ffmpegInstall.waiting ? ' · NO CONNECTION' : '') : 'INSTALLING…'),
+      onClick: onOpenConfig,       title: 'Downloading and checking FFmpeg. Click for Config, where it can be cancelled' });
   } else if (sysInfo.ffmpeg === false) {
     actions.push(sysInfo.ffmpeg_installable
       ? { key: 'ffmpeg', kind: 'err', text: 'FFMPEG MISSING — GET IT', onClick: onGetFfmpeg, cls: 'sb-ffmpeg-get',

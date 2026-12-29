@@ -164,8 +164,12 @@ function App() {
 
   // GET FFMPEG: download, check and install it (progress: ffmpeg_install events)
   const installFfmpeg = React.useCallback(() => {
+    setNotif(null);     // the offer to get it: a second click there would only say it's running
     API.post('/api/ffmpeg/install', {}).catch(err => showNotif(t('notify.ffmpegFailed'), err.message, 'error'));
   }, [showNotif]);
+  const cancelFfmpeg = React.useCallback(() => {
+    API.post('/api/ffmpeg/install/cancel', {}).catch(() => {});
+  }, []);
 
   // UPDATE YT-DLP (the toast, the status bar): its outcome comes as a ytdlp_updated event
   const updateYtdlp = React.useCallback(() => {
@@ -629,7 +633,7 @@ function App() {
             showNotif={showNotif}
             installAppUpdate={installAppUpdate}
             showWhatsNew={() => API.get('/api/whats-new?all=1').then(setWhatsNew).catch(() => {})}
-            installFfmpeg={installFfmpeg}
+            installFfmpeg={installFfmpeg} cancelFfmpeg={cancelFfmpeg}
             ffmpegInstall={ffmpegInstall}
             onAppUpdateChecked={u => { if (u && !u.error) setAppUpdateOffer(u.update_available ? u : null); }}
             sysInfo={sysInfo}

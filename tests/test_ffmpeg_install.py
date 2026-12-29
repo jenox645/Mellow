@@ -55,6 +55,8 @@ def _linux_build(**extra):
 
 
 class _Resp(io.BytesIO):
+    status = 200
+
     def __init__(self, data):
         super().__init__(data)
         self.headers = {'Content-Length': str(len(data))}
