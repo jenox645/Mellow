@@ -110,4 +110,4 @@ Each marker below is described in `pyproject.toml`.
 - **Cancel during analyze:** the page lets go (#154), but the server's yt-dlp extraction runs on to its end.
 - **ffmpeg builds other than the distribution's:** GET FFMPEG's static build, an LGPL build without libx264 (close to Fedora's `ffmpeg-free`) and RPM Fusion's. Downloading and running them was refused here, so this needs the owner's machine or CI.
 - **Security:** `POST /api/vault/open-file` opens any path with its default app, executables included, and `DELETE /api/vault/file` deletes any media file by path. Both are for the security audit (#130) to decide.
-- **The yt-dlp update, GET FFMPEG and the app update from a local feed** under stress: their double-clicks are refused (409), and nothing more has been tried.
+- **GET FFMPEG and the app update from a local feed** under stress: their double-clicks are refused (409), and nothing more has been tried. The yt-dlp update has: a second one used to break every site not used yet until the restart (`tests/test_ytdlp_update_running.py`).
