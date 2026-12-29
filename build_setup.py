@@ -41,6 +41,9 @@ TEST_IDENTITY = "--test-identity" in sys.argv
 SYSTEM = platform.system()   # 'Windows' | 'Linux' | 'Darwin'
 IS_WINDOWS = SYSTEM == "Windows"
 IS_LINUX   = SYSTEM == "Linux"
+# Windows code signing (docs/WINDOWS_SIGNING.md): only when the release workflow named a certificate
+SIGNER = HERE / "scripts" / "windows_signing.py"
+SIGNING = IS_WINDOWS and bool(os.environ.get("MELLOW_SIGN_THUMBPRINT"))
 
 from mellow.version import APP_VERSION as VERSION  # noqa: E402 — single version source
 
@@ -416,6 +419,10 @@ app_dir = HERE / "dist" / "MellowDLP-app"
 if not (app_dir / exe_name).exists():
     fail(f"PyInstaller finished but the one-folder build is missing at {app_dir}")
 print("  dist/MellowDLP-app/ (installed / AppImage build) — OK")
+if IS_WINDOWS:
+    print(f"  Windows signature: {'yes' if SIGNING else 'no (no MELLOW_SIGN_THUMBPRINT)'}")
+if SIGNING:     # before any installer packs them
+    run([sys.executable, str(SIGNER), "sign", str(built_exe), str(app_dir / exe_name)])
 
 
 # ── Step 12: Installer / AppImage / Desktop shortcut ─────────────────────────
@@ -481,6 +488,13 @@ def build_tauri() -> list[Path]:
         signed_conf = HERE / "build" / "tauri-updater.conf.json"
         signed_conf.write_text(json.dumps({"bundle": {"createUpdaterArtifacts": True}}), encoding="utf-8")
         configs += ["--config", str(signed_conf)]
+    # Tauri signs the shell, its NSIS plugins, the uninstaller and the installer with this command, the
+    # installer before the updater's .sig is made over it; the backend's exe is signed already
+    if SIGNING:
+        sign_conf = HERE / "build" / "tauri-windows-signing.conf.json"
+        sign_conf.write_text(json.dumps({"bundle": {"windows": {"signCommand": {
+            "cmd": sys.executable, "args": [str(SIGNER), "sign", "%1"]}}}}), encoding="utf-8")
+        configs += ["--config", str(sign_conf)]
     print(f"  updater signatures: {'yes' if signing else 'no (no TAURI_SIGNING_PRIVATE_KEY)'}")
     run([str(tauri_cli), "build", "--bundles", bundles, *configs], cwd=str(HERE))
 
@@ -628,7 +642,9 @@ elif IS_WINDOWS:
     if iscc:
         print(f"  Inno Setup found: {iscc}")
         iss_file = HERE / "packaging" / "installer.iss"
-        run([str(iscc), f"/DAppVersion={VERSION}", str(iss_file)])
+        # $q = a quote, $f = the file, quoted: Inno Setup's own placeholders
+        sign_args = ["/DSign", f"/Smellow=$q{sys.executable}$q $q{SIGNER}$q sign $f"] if SIGNING else []
+        run([str(iscc), f"/DAppVersion={VERSION}", *sign_args, str(iss_file)])
         setup_exe = HERE / "dist" / "MellowDLP_Setup.exe"
         if setup_exe.exists():
             print(f"  dist/MellowDLP_Setup.exe ({setup_exe.stat().st_size:,} bytes) — OK")
