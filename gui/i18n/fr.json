@@ -1319,6 +1319,7 @@
       },
       "noChanges": "Rien à changer — le dossier correspond à toutes ses playlists.",
       "label": "{name} — synchro miroir",
+      "notYoutube": "⚠ Rien ne sera supprimé : le miroir ne reconnaît que les vidéos de YouTube, pas celles des autres sites.",
       "done": "Miroir appliqué",
       "doneText": {
         "one": "{count} fichier supprimé, les nouveautés arrivent",
@@ -2447,6 +2448,7 @@
     "updateNotHere": "La mise à jour automatique n’existe pas sur ce système : téléchargez la nouvelle version.",
     "updateAsInstalled": "{path} ne peut pas être remplacé par cet utilisateur : mettez-le à jour comme il a été installé.",
     "updateNotYours": "{path} ne peut pas être remplacé par cet utilisateur : téléchargez la nouvelle version.",
+    "updateNotStarted": "MellowDLP {version} a été téléchargé mais n’a pas démarré sur ce système : {old} a été remis en place.",
     "updateSource": "Lancé depuis les sources : récupérez la nouvelle version et recompilez.",
     "updatePackage": "Installé depuis un .deb ou un .rpm : votre gestionnaire de paquets le met à jour, ou téléchargez la nouvelle version.",
     "updateNoSum": "{sums} ne donne pas d’empreinte pour {name}",
