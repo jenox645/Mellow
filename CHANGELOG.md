@@ -19,9 +19,9 @@ fails without one.
 - **No download touches another's file**: two videos with the same title both stay, and deleting a song leaves the video of the same name its subtitles and picture.
 - **Subfolders count**: an open Vault folder shows its subfolders' files, and syncs, mirrors and lyrics know them.
 - **More kinds of files**: .weba, .m4r, .mpg, .ogv and others are saved, tagged and listed in the Vault, and a folder of OGG, M4B or AIFF files no longer syncs as MP3.
-- **Exact clips are cut about 2.5 times faster**, and a long sync or a hidden window asks less of your computer.
+- **Faster exact clips**: they are cut about 2.5 times faster, and a long sync or a hidden window asks less of your computer.
 - **Linux**: Mellow's own title bar, a working FFmpeg is no longer reported as missing, and an update that can't start gives you the version before it back.
-- **Closing MellowDLP keeps your player open**, and updating yt-dlp no longer breaks downloads until the restart.
+- **Closing MellowDLP keeps your player open**: a video you are watching goes on. Updating yt-dlp no longer breaks downloads until the restart either.
 
 ## 2.17.0
 - **Downloads finish sooner**: DOWNLOAD starts from what ANALYZE already read instead of reading the link a second time, and a video gets its picture, sound, subtitles, title and chapters in one pass instead of being written to disk again for each step.

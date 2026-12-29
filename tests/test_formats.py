@@ -53,7 +53,7 @@ def test_the_choices_the_page_offers_are_the_backends(client):
         == list(downloader.AUDIO_QUALITY_MAP)
     # RE-TAG counts the songs it can write to
     taggable = {e.lstrip('.') for e in music_tags.TAGGABLE_EXTS & constants.MEDIA_EXTS}
-    assert set(words(re.search(r'export const TAGGABLE_AUDIO = (.*)', js).group(1))) == taggable
+    assert set(words(re.search(r'export const TAGGABLE_AUDIO = \[(.*?)\]', js, re.S).group(1))) == taggable
     # How often a folder syncs: Config's default, and one folder's own (which may also follow it, or be off)
     select = config_page[config_page.index("set('auto_sync_default_interval'"):]
     assert set(re.findall(r'<option value="(\w+)"', select[:select.index('</select>')])) == set(constants.SYNC_INTERVALS)
