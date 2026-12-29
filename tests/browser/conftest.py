@@ -43,6 +43,20 @@ CLIPS = {            # name: (seconds, test pattern)
 }
 
 
+CI_WORKERS = 3       # the runner has 4 cores; one after the other these tests took 19 of the job's 20 minutes
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_cmdline_main(config):
+    """In CI several test files run at once, each worker with its own app, ports and folders.
+    `-n 0` turns that off, `-n 4` does it anywhere."""
+    if not os.environ.get("CI") or "PYTEST_XDIST_WORKER" in os.environ or hasattr(config, "workerinput"):
+        return      # a worker starting workers of its own never ends
+    if config.pluginmanager.hasplugin("xdist") and config.option.numprocesses is None:
+        config.option.numprocesses = CI_WORKERS
+        config.option.dist = "loadfile"
+
+
 def signed_in() -> dict:
     """The headers the app's own page sends with an API call (session.py)."""
     from mellow import session

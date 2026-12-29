@@ -247,6 +247,7 @@ python scripts/canary.py        # live-site extraction probe (also the weekly CI
 npm test                        # frontend unit tests via node:test (util, formats, the progress-event reducer)
 ```
 - `tests/conftest.py` redirects config, DB and queue files and the data folder to a temp dir for every test (autouse) and drains `jobs.manager` on teardown — tests must never read or write `~/.mellow_dlp*`. The `client` fixture is a signed-in window, `anon_client` is not; browser tests sign in with `/launch?t=session.launch_token()` and call the API with `conftest.signed_in()` headers
+- In CI the browser tests run three files at a time (pytest-xdist, `CI_WORKERS` in tests/browser/conftest.py): the job is stopped at 20 minutes. Each worker has its own app, ports and temp folders, so a test must not use a fixed port or a file outside its own folder
 - A sync job reads its playlists first (`jobs._sync_plan`); conftest turns that off outside the browser tests (unit tests use made-up playlist URLs). A test of the plan patches `mellow.jobs._sync_plan` back to the real one (`from mellow.jobs import _sync_plan` at import time)
 - When a test enqueues through the API with `downloader.download_video` mocked, call `jobs.manager.wait_idle()` inside the `patch` block so the worker can't run the real downloader afterwards
 
