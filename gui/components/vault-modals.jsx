@@ -394,6 +394,8 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
             <div style={{ color: 'var(--warn)' }}>
               {tp('vaultDialogs.mirror.unread', { count: mirrorPreview.fetch_errors.length })}
             </div>
+          ) : mirrorPreview.no_deletions_reason === 'not_youtube' ? (
+            <div style={{ color: 'var(--warn)' }}>{t('vaultDialogs.mirror.notYoutube')}</div>
           ) : toAddCount === 0 && toDelete.length === 0 && (
             <div style={{ color: 'var(--t3)' }}>{t('vaultDialogs.mirror.noChanges')}</div>
           )}
