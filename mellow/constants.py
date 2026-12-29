@@ -30,6 +30,13 @@ OPENABLE_EXTS: frozenset[str] = MEDIA_EXTS | IMAGE_EXTS | SUBTITLE_EXTS
 
 # Formats an audio download can be converted to (FFmpegExtractAudio codecs)
 AUDIO_FORMATS: tuple[str, ...] = ("mp3", "m4a", "aac", "flac", "opus", "wav")
+# The nearest of them to a file of another type, for a folder that holds those (vault.infer_folder_format):
+# the same codec family, lossless for lossless. The types left out (.wma, .mka) follow Config's default
+AUDIO_FORMAT_LIKE: dict[str, str] = {
+    "ogg": "opus", "oga": "opus", "ogx": "opus", "spx": "opus", "vorbis": "opus", "weba": "opus",
+    "m4b": "m4a", "m4r": "m4a", "f4a": "m4a", "f4b": "m4a",
+    "aiff": "flac", "aif": "flac", "alac": "flac", "ape": "flac",
+}
 # Containers a video download can be merged into
 VIDEO_CONTAINERS: tuple[str, ...] = ("mp4", "mkv", "webm")
 

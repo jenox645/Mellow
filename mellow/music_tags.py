@@ -24,8 +24,11 @@ from yt_dlp.postprocessor.common import PostProcessor
 log = logging.getLogger(__name__)
 
 VARIOUS_ARTISTS = "Various Artists"
-# Files mutagen can tag: ID3 (mp3), MP4 (m4a/aac), Vorbis comments (flac, opus, ogg)
-TAGGABLE_EXTS = frozenset({".mp3", ".m4a", ".aac", ".mp4a", ".flac", ".opus", ".ogg"})
+# Files mutagen can tag: ID3 (mp3, aiff), MP4 (m4a, aac, m4b…), Vorbis comments (flac, opus, ogg…),
+# ASF (wma). The page counts the same ones (TAGGABLE_AUDIO in gui/lib/constants.js)
+TAGGABLE_EXTS = frozenset({".mp3", ".m4a", ".aac", ".mp4a", ".flac", ".opus", ".ogg",
+                           ".m4b", ".m4r", ".f4a", ".f4b", ".alac", ".oga", ".ogx", ".spx", ".vorbis",
+                           ".aiff", ".aif", ".wma"})
 
 _TOPIC_RE = re.compile(r"\s+-\s+Topic$", re.IGNORECASE)
 _VEVO_RE = re.compile(r"\s*VEVO$")
@@ -75,6 +78,32 @@ class MusicTagsPP(PostProcessor):
 
 # ── Re-tag files already on disk ─────────────────────────────────────────────
 
+class _Named:
+    """The easy names for a file mutagen has none for: its own tag names, and how it makes a value."""
+
+    def __init__(self, audio, names: dict[str, str], make=lambda name, value: value):
+        self._audio, self._names, self._make = audio, names, make
+        self.save = audio.save
+
+    def get(self, key: str):
+        found = self._audio.tags.get(self._names[key])
+        return getattr(found, "text", found)
+
+    def __setitem__(self, key: str, value: str) -> None:
+        name = self._names[key]
+        self._audio.tags[name] = self._make(name, value)
+
+
+ID3_NAMES = {"album": "TALB", "artist": "TPE1", "albumartist": "TPE2", "tracknumber": "TRCK"}
+ASF_NAMES = {"album": "WM/AlbumTitle", "artist": "Author", "albumartist": "WM/AlbumArtist",
+             "tracknumber": "WM/TrackNumber"}
+
+
+def _id3_frame(name: str, value: str):
+    from mutagen import id3
+    return getattr(id3, name)(encoding=3, text=[value])
+
+
 def open_easy(path: Path):
     """The file's tags through mutagen's common "easy" names, or None."""
     import mutagen
@@ -90,6 +119,10 @@ def open_easy(path: Path):
             audio.add_tags()
         except Exception:
             return None
+    if path.suffix.lower() in (".aiff", ".aif"):
+        return _Named(audio, ID3_NAMES, _id3_frame)
+    if path.suffix.lower() == ".wma":
+        return _Named(audio, ASF_NAMES)
     return audio
 
 

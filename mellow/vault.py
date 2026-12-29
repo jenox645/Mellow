@@ -20,6 +20,7 @@ from urllib.parse import quote
 from . import analytics, covers, desktop, formats, thumb_cache
 from .config import download_root, download_settings, load_config
 from .constants import (
+    AUDIO_FORMAT_LIKE,
     AUDIO_FORMATS,
     FILE_THUMBS_LIMIT,
     IMAGE_EXTS,
@@ -1354,19 +1355,22 @@ SYNC_FORMAT_KEYS = (*formats.CHOICES, *formats.TOGGLES)
 
 def infer_folder_format(path: str) -> dict:
     """Guess what a folder holds from its media files: a folder of .mp3s syncs
-    as MP3 audio, not as 1080p video."""
+    as MP3 audio, not as 1080p video. A type no download makes counts as the
+    nearest one that is made (AUDIO_FORMAT_LIKE); with none near, the answer
+    has no audio_format and Config's default is used."""
     audio: dict[str, int] = {}
     video: dict[str, int] = {}
     folder = Path(path)
     for f in _own_files(folder).files or _own_files(folder, strict=False).files:
         ext = f.suffix.lower().lstrip(".")
         bucket = video if f.suffix.lower() in VIDEO_EXTS else audio
+        ext = AUDIO_FORMAT_LIKE.get(ext, ext)
         bucket[ext] = bucket.get(ext, 0) + 1
     if not audio and not video:
         return {}
     if sum(audio.values()) > sum(video.values()):
         fmt = max(audio, key=audio.get)
-        return {"sync_audio": True, "audio_format": fmt if fmt in AUDIO_FORMATS else "mp3"}
+        return {"sync_audio": True, **({"audio_format": fmt} if fmt in AUDIO_FORMATS else {})}
     ext = max(video, key=video.get)
     return {"sync_audio": False, "container": ext if ext in VIDEO_CONTAINERS else "mp4"}
 

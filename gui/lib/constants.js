@@ -96,7 +96,8 @@ export const VIDEO_EXTS = ['mp4', 'webm', 'mkv', 'avi', 'mov', 'ts', 'm2ts', '3g
   'm4v', 'mpg', 'mpeg', 'ogv', 'f4v', '3g2', 'asf', 'divx', 'mk3d'];
 export const LOSSLESS_AUDIO = ['flac', 'wav'];
 // Audio files RE-TAG can write tags into (mellow/music_tags.py TAGGABLE_EXTS)
-export const TAGGABLE_AUDIO = ['mp3', 'm4a', 'aac', 'flac', 'opus', 'ogg'];
+export const TAGGABLE_AUDIO = ['mp3', 'm4a', 'aac', 'mp4a', 'flac', 'opus', 'ogg', 'm4b', 'm4r', 'f4a', 'f4b', 'alac',
+  'oga', 'ogx', 'spx', 'vorbis', 'aiff', 'aif', 'wma'];
 // [value, label]; 'best' = highest-quality VBR
 export const AUDIO_QUALITIES = [['best', 'BEST'], ['320', '320K'], ['256', '256K'], ['192', '192K'], ['128', '128K']];
 

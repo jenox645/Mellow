@@ -21,7 +21,8 @@ writes `-progress` lines, handed to `on_progress(seconds_done, clip_seconds,
 bytes_written)` (clip_seconds = its `-t`, None without one).
 
 `install()` swaps yt-dlp's `Popen` for these in the two modules that run them.
-Outside `watching()` (analyze, a direct call) they behave as yt-dlp's own.
+Outside `watching()` (analyze, a direct call) they behave as yt-dlp's own, but for
+`with_output_format`: ffmpeg is told the format of a file whose ending it doesn't know.
 """
 from __future__ import annotations
 
@@ -179,6 +180,27 @@ def _number(value) -> float | None:
         return None   # "N/A" before the first frame
 
 
+# What ffmpeg can't tell from a file's ending. Without it the step after the download (tags,
+# cover) failed, and a file that was saved and in the Vault was shown as FAILED
+OUTPUT_FORMATS = {"weba": "webm", "mk3d": "matroska", "ogx": "ogg", "vorbis": "ogg", "divx": "avi",
+                  "m4r": "mp4", "f4a": "mp4", "f4b": "mp4", "alac": "mp4", "mp4a": "mp4"}
+# yt-dlp's own `-f` for a clip is the ending itself when its table lacks it: ffmpeg knows no such
+# format, or another one (`m4v` is a bare MPEG-4 stream)
+CLIP_FORMATS = {**OUTPUT_FORMATS, "m4b": "mp4", "m4v": "mp4", "m2ts": "mpegts", "aif": "aiff"}
+
+
+def with_output_format(args):
+    """An ffmpeg command line that names its output's format when the file's ending doesn't."""
+    out = output_file(args)
+    fmt = OUTPUT_FORMATS.get(out.suffix.lower().lstrip(".")) if out else None
+    if not fmt:
+        return args
+    after_inputs = max((i for i, a in enumerate(args) if a == "-i"), default=0) + 2
+    if "-f" in args[after_inputs:-1]:
+        return args
+    return [*args[:-1], "-f", fmt, args[-1]]
+
+
 class WatchedPopen(yt_dlp.utils.Popen):
     """yt-dlp's Popen that, inside watching(), stops on cancel (see the module doc)."""
     _CLIP_PROGRESS = False   # write and report ffmpeg's -progress
@@ -194,6 +216,7 @@ class WatchedPopen(yt_dlp.utils.Popen):
         self._mellow_done: float | None = None   # the furthest media time reported
         self._mellow_output: Path | None = None
         watch = self._mellow_watch
+        args = with_output_format(args)
         if watch is not None:
             self._mellow_output = output_file(args)
             if self._RECONNECT:
@@ -347,6 +370,8 @@ def install() -> bool:
     """Make yt-dlp start its download and postprocessing processes through these."""
     from yt_dlp.downloader import external
     from yt_dlp.postprocessor import ffmpeg as ffmpeg_pp
+    for ext, fmt in CLIP_FORMATS.items():
+        ffmpeg_pp.EXT_TO_OUT_FORMATS.setdefault(ext, fmt)
     ok = True
     for module, cls in ((external, DownloaderPopen), (ffmpeg_pp, WatchedPopen)):
         found = getattr(module, "Popen", None)
