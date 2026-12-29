@@ -118,7 +118,7 @@ Each marker below is described in `pyproject.toml`.
 | `tests/test_update_drops.py`, `tests/browser/test_update_drops_ui.py` | unit, `browser` | MellowDLP's and yt-dlp's own updates with the connection away at each request; what a killed one leaves |
 | `tests/test_fetch_drops.py`, `tests/browser/test_get_ffmpeg.py` | unit, `browser` | GET FFMPEG with the connection away for seconds or for good, closed or silent; a newer build published meanwhile; a full disk; CANCEL; a killed install |
 | `tests/browser/test_drop_between_items.py` | `browser` | the connection away between two items of a sync, for seconds or for good; one dead address; CANCEL during the wait |
-| `tests/browser/test_short_files.py` | `browser` | a 14 s file recorded as done for a 40 s video: named, fetched again next to it, in every theme |
+| `tests/browser/test_short_files_ui.py` | `browser` | a 14 s file recorded as done for a 40 s video: named, fetched again next to it, in every theme |
 | `tests/browser/test_switch_stress.py` | `browser` | theme and page switching during a download |
 | `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, mid-download, mid-conversion of an mp3 (#158) and mid-merge (#170), restarted and resumed |
 | `tests/browser/test_crash_random.py` (#158) | `slow` | ten SIGKILLs at random moments (`MELLOW_CRASH_SEED` picks other moments) |

@@ -1,4 +1,4 @@
-"""CHECK LENGTHS' choices, with made-up lengths (tests/browser/test_short_files.py has real files)."""
+"""CHECK LENGTHS' choices, with made-up lengths (tests/browser/test_short_files_ui.py has real files)."""
 import pytest
 
 from mellow import analytics, short_files, vault
