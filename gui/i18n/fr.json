@@ -1319,6 +1319,7 @@
       },
       "noChanges": "Rien à changer — le dossier correspond à toutes ses playlists.",
       "label": "{name} — synchro miroir",
+      "notYoutube": "⚠ Rien ne sera supprimé : le miroir ne reconnaît que les vidéos de YouTube, pas celles des autres sites.",
       "done": "Miroir appliqué",
       "doneText": {
         "one": "{count} fichier supprimé, les nouveautés arrivent",
