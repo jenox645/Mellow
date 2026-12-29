@@ -11,8 +11,14 @@ import { hasSession, useSessionState } from '../lib/hooks.js';
 import { ANALYZE_SLOW_MS } from '../lib/constants.js';
 import { t } from '../lib/i18n.js';
 
+// The ticked items of a pending list, with what the list shows of each
+const listed = items => items.filter(i => i.selected !== false)
+  .map(({ idx, id, url, title, thumbnail, uploader, duration }) => ({ idx, id, url, title, thumbnail, uploader, duration }));
+
 export function useFeedPage(props) {
-  const { dlState, endedJobs, sysInfo, showNotif, config, setConfig, suggestedUrl, onSuggestedConsumed, onPlaylistDownload, playlistItems, setPlaylistItems, setPlaylistJobId, errorActions } = props;
+  const { dlState, endedJobs, sysInfo, showNotif, config, setConfig, suggestedUrl, onSuggestedConsumed, onPlaylistDownload, playlistItems, setPlaylistItems, setPlaylistJobId, listIsTold, errorActions } = props;
+  // The items of the list analyzed here: a sync's or another download's may be shown in their place
+  const ownItems = listIsTold ? null : playlistItems;
   // Kept in sessionStorage: the Feed comes back as it was after switching pages
   const [url, setUrl] = useSessionState('feed_url', '');
   const [analyzing, setAnalyzing] = React.useState(false);
@@ -111,9 +117,10 @@ export function useFeedPage(props) {
   // A list (playlist, picked results, imported links) was queued: the unticked
   // items leave the pending list, and ✕ skips in that job from now on
   const onListQueued = React.useCallback((d) => {
+    if (listIsTold) return;     // the list shown is another job's
     setPlaylistItems && setPlaylistItems(prev => prev && prev.filter(i => i.selected !== false));
     if (d.job_id && setPlaylistJobId) setPlaylistJobId(d.job_id);
-  }, [setPlaylistItems, setPlaylistJobId]);
+  }, [listIsTold, setPlaylistItems, setPlaylistJobId]);
 
   // The job the last DOWNLOAD queued. A short one can start and end between two batches of
   // progress messages: the panel then goes from idle to idle in one render, dlState doesn't
@@ -187,12 +194,14 @@ export function useFeedPage(props) {
         setInfo(inList && !data.is_playlist ? { ...data, from_list: { url: inList.playlist, mix: inList.mix } } : data);
         if (data.is_playlist && data.items && setPlaylistItems) {
           setPlaylistItems(data.items.map(item => ({ ...item, selected: true })));
+          setPlaylistJobId && setPlaylistJobId(null);   // (a running job's list may have come meanwhile)
         } else if (data.is_playlist) {
           setFetchingItems(true);
           ask('/api/playlist-items', { url: target })
             .then(r => {
               if (current() && r.items && setPlaylistItems) {
                 setPlaylistItems(r.items.map(item => ({ ...item, selected: true })));
+                setPlaylistJobId && setPlaylistJobId(null);
               }
             })
             .catch(() => {})
@@ -321,8 +330,8 @@ export function useFeedPage(props) {
   const startImportDownload = React.useCallback(() => {
     if (!importedUrls || !importedUrls.length) return;
     // Links removed from the pending list with ✕ stay out
-    const urls = playlistItems
-      ? importedUrls.filter(u => playlistItems.some(i => i.url === u && i.selected !== false))
+    const urls = ownItems
+      ? importedUrls.filter(u => ownItems.some(i => i.url === u && i.selected !== false))
       : importedUrls;
     if (!urls.length) {
       showNotif(t('feed.toast.nothing'), t('feed.toast.noLinksLeft'), 'warn');
@@ -333,6 +342,7 @@ export function useFeedPage(props) {
     API.post('/api/download', {
       url: urls[0],
       multi_urls: urls,
+      ...(ownItems ? { items: listed(ownItems) } : {}),
       mode,
       quality,
       container,
@@ -343,7 +353,7 @@ export function useFeedPage(props) {
       ...(downloadPath ? { output_dir: downloadPath } : {}),
     }).then(d => { onQueued(d); onListQueued(d); })
       .catch(e => { showNotif(t('common.error'), e.message, 'error'); setSubmitting(false); });
-  }, [importedUrls, playlistItems, importedFileName, mode, quality, container, audioFmt, audioQuality, toggles, downloadPath, onPlaylistDownload, showNotif, scheduleLater, onQueued, onListQueued]);
+  }, [importedUrls, ownItems, importedFileName, mode, quality, container, audioFmt, audioQuality, toggles, downloadPath, onPlaylistDownload, showNotif, scheduleLater, onQueued, onListQueued]);
 
   // Ref so handleDownload/handleUrlKeyDown can call latest startImportDownload without stale closure
   const startImportDownloadRef = React.useRef(null);
@@ -371,15 +381,17 @@ export function useFeedPage(props) {
   const startDownload = React.useCallback((extra) => {
     setSubmitting(true);
     let ticked = undefined;     // when some are left out: their positions, and which items those are
-    if (playlistItems && info && info.is_playlist) {
+    let items = undefined;      // what will come: a window opened meanwhile lists it
+    if (ownItems && info && info.is_playlist) {
       // Items removed with ✕ are gone from the list: compare with the whole playlist
-      const selected = playlistItems.filter(i => i.selected !== false);
-      const whole = Math.max(info.playlist_count || 0, ...playlistItems.map(i => i.idx));
+      const selected = ownItems.filter(i => i.selected !== false);
+      const whole = Math.max(info.playlist_count || 0, ...ownItems.map(i => i.idx));
       if (selected.length === 0) {
         showNotif(t('feed.toast.nothing'), t('feed.toast.noItemsLeft'), 'warn');
         setSubmitting(false);
         return;
       }
+      items = listed(selected);
       if (selected.length < whole) ticked = { playlist_items: idxRanges(selected.map(i => i.idx)),
         picked: selected.map(({ idx, id, url: link, title }) => ({ idx, id, url: link, title })) };
     }
@@ -396,6 +408,7 @@ export function useFeedPage(props) {
       custom_format: customFmt,
       ...(downloadPath ? { output_dir: downloadPath } : {}),
       ...ticked,
+      ...(items ? { items } : {}),
       // What the link turned out to be: its text alone doesn't tell (a SoundCloud set, a channel)
       ...(info ? { is_playlist: !!info.is_playlist } : {}),
       ...(chosenChapters.length ? { chapters: chosenChapters } : {}),
@@ -404,7 +417,7 @@ export function useFeedPage(props) {
       ...extra,
     }).then(d => { onQueued(d); if (info && info.is_playlist) onListQueued(d); })
       .catch(e => { showNotif(t('common.error'), e.message, 'error'); setSubmitting(false); });
-  }, [url, mode, quality, container, audioFmt, audioQuality, toggles, startTime, endTime, customFmt, downloadPath, playlistItems, info, showNotif, scheduleLater, onQueued, onListQueued, chosenChapters, customFileName]);
+  }, [url, mode, quality, container, audioFmt, audioQuality, toggles, startTime, endTime, customFmt, downloadPath, ownItems, info, showNotif, scheduleLater, onQueued, onListQueued, chosenChapters, customFileName]);
 
   // Keep ref in sync with latest startDownload (assigned during render, safe to read in callbacks)
   startDownloadRef.current = startDownload;
@@ -418,8 +431,8 @@ export function useFeedPage(props) {
     : null;
   // What the file will be, not only what was picked (a video's best may be lower)
   const { label: qualityLabel, note: qualityNote } = savedQuality(info, quality);
-  const playlistTotalSecs = info && info.is_playlist && playlistItems
-    ? playlistItems.reduce((s, i) => s + (i.duration || 0), 0) : 0;
+  const playlistTotalSecs = info && info.is_playlist && ownItems
+    ? ownItems.reduce((s, i) => s + (i.duration || 0), 0) : 0;
   const diskFree = sysInfo && sysInfo.disk_free_bytes;
   const wontFit = !!(estimatedBytes && diskFree && estimatedBytes > diskFree);
 
@@ -522,6 +535,7 @@ export function useFeedPage(props) {
     // the analyzed link
     info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit, diskFree, playlistTotalSecs,
     qualityLabel, qualityNote,
+    itemCount: ownItems ? ownItems.length : info ? info.playlist_count : 0,
     openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
     // DOWNLOAD / ⏾ LATER / progress
     handleDownload, submitting, isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel,

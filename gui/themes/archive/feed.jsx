@@ -20,7 +20,7 @@ export function ArchiveFeedView({
   savingPreset, setSavingPreset, presetName, setPresetName, savePreset, cancelPreset, applyPreset, deletePreset,
   currentOpts, videoChapters, chaptersOpen, setChaptersOpen, chapterSel, chosenChapters, toggleChapter,
   chooseAllChapters, chooseNoChapters, info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit,
-  diskFree, playlistTotalSecs, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
+  diskFree, playlistTotalSecs, itemCount, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
   handleDownload, submitting, isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel,
   pipelineStage, searchResults, pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt,
   closeVaultLinkPrompt, promptJustDownload, promptLinkAndDownload, dlState, stats, switchPage, showNotif,
@@ -173,7 +173,7 @@ export function ArchiveFeedView({
                   <div><span className="ar-micro">FORMAT</span><b>{mode === 'video' ? container.toUpperCase() + ' · ' + quality.toUpperCase() : audioFmt.toUpperCase() + ' · ' + bitrate}</b></div>
                   {info.is_playlist && (
                     <div title="Items left to download, and their total length (where the site says)">
-                      <span className="ar-micro">ITEMS</span><b>{pending || info.playlist_count}{playlistTotalSecs > 0 ? ' · ' + fmtDuration(playlistTotalSecs) : ''}</b>
+                      <span className="ar-micro">ITEMS</span><b>{itemCount || info.playlist_count}{playlistTotalSecs > 0 ? ' · ' + fmtDuration(playlistTotalSecs) : ''}</b>
                     </div>
                   )}
                   {estimatedBytes ? (

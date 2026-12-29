@@ -988,9 +988,11 @@ def api_download() -> Response:
     multi_urls = data.get("multi_urls")
     if multi_urls and isinstance(multi_urls, list) and len(multi_urls) > 1:
         job = _enqueue_job(multi_urls[0], output_dir, opts, job_type="feed",
-                           label=multi_urls[0], multi_urls=multi_urls, not_before=not_before)
+                           label=multi_urls[0], multi_urls=multi_urls, not_before=not_before,
+                           items=_listed(data))
     else:
-        job = _enqueue_job(url, output_dir, opts, job_type="feed", label=url, not_before=not_before)
+        job = _enqueue_job(url, output_dir, opts, job_type="feed", label=url, not_before=not_before,
+                           items=_listed(data))
     resp = {"status": "scheduled" if not_before else "started", "job_id": job["id"],
             "not_before": not_before}
     if data.get("output_dir"):
@@ -1007,6 +1009,16 @@ def _picked(data: dict) -> list[dict]:
     """The items ticked in the Feed: [{idx, id, url, title}]."""
     items = data.get("picked")
     return [{"idx": i["idx"], **{k: _text(i, k) for k in ("id", "url", "title")}}
+            for i in (items if isinstance(items, list) else [])
+            if isinstance(i, dict) and type(i.get("idx")) is int and i["idx"] > 0]
+
+
+def _listed(data: dict) -> list[dict]:
+    """The items of a Feed playlist to download, as its list shows them: kept with the job for a
+    window that is reloaded or opened meanwhile (jobs.playlists)."""
+    items = data.get("items")
+    return [{"idx": i["idx"], **{k: _text(i, k) for k in ("id", "url", "title", "thumbnail", "uploader")},
+             "duration": i["duration"] if type(i.get("duration")) in (int, float) else None}
             for i in (items if isinstance(items, list) else [])
             if isinstance(i, dict) and type(i.get("idx")) is int and i["idx"] > 0]
 
@@ -1187,8 +1199,11 @@ def api_queue_status() -> Response:
 
 @app.route("/api/queue/outcomes")
 def api_queue_outcomes() -> Response:
-    """What finished and failed since the app started, for a page that wasn't there (outcomes.py)."""
-    return jsonify({"events": outcomes.recent.events()})
+    """What finished and failed since the app started, for a page that wasn't there (outcomes.py),
+    and what a running sync or Feed playlist still has to download."""
+    # Read first: an item that finishes in between is then told after the list that still has it
+    lists = jobs.manager.playlists()
+    return jsonify({"events": sorted([*outcomes.recent.events(), *lists], key=lambda e: e["at"])})
 
 
 @app.route("/api/queue/outcomes/clear", methods=["POST"])

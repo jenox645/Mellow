@@ -31,6 +31,7 @@ export function initialDownloads() {
     currentPlaylist: { name: '', count: 0 },
     syncJobLabel: null,
     playlistJobId: null,       // the job the pending list belongs to (✕ skips its items)
+    toldJobId: null,           // the job whose list the server told this page (see isTold)
     syncPlan: null,            // the running sync's plan: {jobId, name, total, have, new, haveItems, failed}
     appUpdate: null,           // MellowDLP updating itself: {stage, pct, version}
     ffmpegInstall: null,       // GET FFMPEG running: {stage, pct, version, waiting}
@@ -81,8 +82,13 @@ export function syncName(label) {
   return (label || '').replace(/^(Library sync|Sync) — /, '').replace(/ \(\d+ playlist\(s\)\)$/, '');
 }
 
-// The sync whose plan fills the Queue ended: its lists go with it
+// The pending list is one the server told (a sync's, a playlist's this window didn't start or no
+// longer knew), not the one analyzed in the Feed: DOWNLOAD there doesn't take its items
+export const isTold = s => !!s.playlistJobId && s.playlistJobId === s.toldJobId;
+
+// The job whose list the server told ended: its lists go with it
 const withoutPlan = (s, jobId) => {
+  if (isTold(s) && s.toldJobId === jobId) s = { ...s, toldJobId: null, playlistItems: null };
   if (s.syncPlan && s.syncPlan.jobId === jobId) s = { ...s, syncPlan: null, playlistItems: null, syncJobLabel: null };
   return s.playlistJobId && s.playlistJobId === jobId ? { ...s, playlistJobId: null } : s;
 };
@@ -164,7 +170,8 @@ function withoutFinished(items, data) {
 const TERMINAL = new Set(['complete', 'error', 'cancelled']);
 // What a paused download does
 const STANDING = { speed: 0, eta: null };
-const PROGRESS = new Set(['starting', 'downloading', 'processing', 'sync_plan']);
+const PROGRESS = new Set(['starting', 'downloading', 'processing', 'sync_plan', 'playlist_plan']);
+const PLANS = new Set(['sync_plan', 'playlist_plan']);
 const TERMINAL_EVENT = { complete: 'complete', failed: 'error', cancelled: 'cancelled' };
 
 function missedEnding(state, id, job) {
@@ -202,8 +209,8 @@ export function resync(state, jobs, now = Date.now()) {
 // stream opens): the same events, through the same reducer, on an empty state. The page adds what
 // it heard since the server answered. Nothing is announced a second time
 export function recap(state, events) {
-  const plan = events.find(e => e.status === 'sync_plan' && !state.endedJobs.includes(e.job_id));
-  const past = events.filter(e => e.status !== 'sync_plan' || e === plan)
+  const plan = events.find(e => PLANS.has(e.status) && !state.endedJobs.includes(e.job_id));
+  const past = events.filter(e => !PLANS.has(e.status) || e === plan)
     .reduce((s, e) => applyEvent(s, e), initialDownloads());
   const since = (mine, theirs, at) => mine.filter(x => !theirs.some(y => y[at] === x[at] && y.jobId === x.jobId));
   const done = since(state.completedItems, past.completedItems, 'completedAt');
@@ -212,10 +219,10 @@ export function recap(state, events) {
     completedItems: [...done, ...past.completedItems].slice(0, COMPLETED_ITEMS_KEEP),
     failedItems: [...failed, ...past.failedItems].slice(0, FAILED_ITEMS_KEEP),
     failedCount: Math.max(state.failedCount, past.failedCount + failed.length) };
-  // The running sync's list, unless this page already shows one
+  // The running sync's or playlist's list, unless this page already shows one
   if (!plan || state.syncPlan || state.playlistItems || state.playlistActive) return s;
   const ofPlan = done.filter(x => x.jobId === plan.job_id);
-  return { ...s, syncPlan: past.syncPlan, playlistJobId: past.playlistJobId, playlistTotalCount: past.playlistTotalCount,
+  return { ...s, syncPlan: past.syncPlan, playlistJobId: past.playlistJobId, toldJobId: past.toldJobId, playlistTotalCount: past.playlistTotalCount,
     playlistItems: ofPlan.reduce(withoutFinished, past.playlistItems),
     playlistCompletedCount: past.playlistCompletedCount + ofPlan.length,
     jobItemsDone: { ...s.jobItemsDone, [plan.job_id]: (past.jobItemsDone[plan.job_id] || 0) + ofPlan.length } };
@@ -285,12 +292,20 @@ export function applyEvent(state, data, now = Date.now()) {
       // A sync read its playlists: the Queue lists what it will download (and
       // what the folder already has), unless a Feed playlist or another job
       // holds the list
-      if (!isPrimary || s.playlistActive) return state;
+      if (!isPrimary || s.playlistActive || (isTold(s) && !s.syncPlan)) return state;
       s = { ...s,
         syncPlan: { jobId, name: syncName(data.job_label), total: data.total || 0, have: data.have || 0,
           new: data.new || 0, haveItems: data.have_items || [], failed: (data.failed_playlists || []).length },
-        playlistItems: (data.items || []).map(i => ({ ...i, selected: true })), playlistJobId: jobId,
+        playlistItems: (data.items || []).map(i => ({ ...i, selected: true })), playlistJobId: jobId, toldJobId: jobId,
         playlistTotalCount: data.new || 0, playlistCompletedCount: 0 };
+      break;
+
+    case 'playlist_plan':
+      // What a Feed playlist still has to download, for a page without a list: reloaded or opened
+      // while it runs (recap), or the app was restarted and the job resumed
+      if (!isPrimary || s.playlistActive || s.playlistItems || s.syncPlan) return state;
+      s = { ...s, playlistItems: (data.items || []).map(i => ({ ...i, selected: true })), playlistJobId: jobId, toldJobId: jobId,
+        playlistTotalCount: data.total || 0, playlistCompletedCount: data.done || 0 };
       break;
 
     case 'item_done': {
@@ -298,7 +313,10 @@ export function applyEvent(state, data, now = Date.now()) {
       if (vid && s.seenVideoIds.includes(vid)) return state;
       // The list and its "3 / 12" belong to one job: a download beside it isn't one of its items
       if (!s.playlistJobId || !jobId || jobId === s.playlistJobId) {
-        s = { ...s, playlistItems: withoutFinished(s.playlistItems, data), playlistCompletedCount: s.playlistCompletedCount + 1 };
+        const playlistItems = withoutFinished(s.playlistItems, data);
+        // A resumed playlist says so again of the files it finds there: counted before, not in its list
+        const again = isTold(s) && !s.syncPlan && playlistItems === s.playlistItems && !!playlistItems && playlistItems.length > 0;
+        s = { ...s, playlistItems, playlistCompletedCount: s.playlistCompletedCount + (again ? 0 : 1) };
       } else s = { ...s };
       if (jobId) s.jobItemsDone = { ...s.jobItemsDone, [jobId]: (s.jobItemsDone[jobId] || 0) + 1 };
       if (vid) s.seenVideoIds = [...s.seenVideoIds, vid];

@@ -102,6 +102,9 @@ SYNC_REPORTS_KEEP: int = 10          # past sync reports kept per folder
 # A sync's plan lists every item to download, but at most this many of the
 # ones the folder already has (the count is always exact)
 SYNC_PLAN_HAVE_LIST_MAX: int = 500
+# The items of a Feed playlist kept with its job (jobs.py) for a window opened later: saved with
+# the queue each time one is done. A longer list loses its end there, never its count
+PLAYLIST_ITEMS_KEEP: int = 2000
 SSE_QUEUE_MAXSIZE: int = 500         # per-subscriber event buffer
 SSE_PING_INTERVAL_SECS: int = 25     # keepalive ping cadence
 

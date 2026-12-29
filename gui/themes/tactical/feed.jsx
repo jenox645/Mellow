@@ -58,7 +58,7 @@ export function TacticalFeedView({
   setToggle, startTime, setStartTime, endTime, setEndTime, customFmt, setCustomFmt, savingPreset, setSavingPreset,
   presetName, setPresetName, savePreset, cancelPreset, applyPreset, deletePreset, currentOpts, videoChapters,
   chaptersOpen, setChaptersOpen, chapterSel, chosenChapters, toggleChapter, chooseAllChapters, chooseNoChapters,
-  info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit, diskFree, playlistTotalSecs,
+  info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit, diskFree, playlistTotalSecs, itemCount,
   qualityLabel, qualityNote, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems, handleDownload, submitting,
   isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel, pipelineStage, searchResults,
   pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt, closeVaultLinkPrompt,
@@ -263,7 +263,7 @@ export function TacticalFeedView({
                   <span className="tf-fmt">{fmtLabel}</span>
                   {(info.duration || playlistTotalSecs > 0) && (
                     <LabelBlock className="dark sm" value={fmtDuration(info.duration || playlistTotalSecs)}
-                      caption={info.is_playlist ? t('tactical.feed.items', { count: playlistItems ? playlistItems.length : info.playlist_count }) : t('tactical.feed.length')} />
+                      caption={info.is_playlist ? t('tactical.feed.items', { count: itemCount }) : t('tactical.feed.length')} />
                   )}
                 </div>
 
@@ -293,7 +293,7 @@ export function TacticalFeedView({
                     <div><dt>{t('tactical.feed.source')}</dt><dd>{info.platform || 'URL'}</dd></div>
                     <div><dt>{t('tactical.feed.channel')}</dt><dd title={info.uploader || ''}>{info.uploader || '—'}</dd></div>
                     {info.is_playlist
-                      ? <div><dt>{t('tactical.feed.itemsLabel')}</dt><dd>{t('tactical.feed.left', { count: playlistItems ? playlistItems.length : info.playlist_count })}</dd></div>
+                      ? <div><dt>{t('tactical.feed.itemsLabel')}</dt><dd>{t('tactical.feed.left', { count: itemCount })}</dd></div>
                       : <div><dt>{mode === 'audio' ? t('tactical.feed.format') : t('tactical.feed.quality')}</dt><dd title={mode === 'audio' ? undefined : qualityNote || undefined}>{mode === 'audio' ? audioFmt.toUpperCase() : qualityLabel}</dd></div>}
                     <div title={wontFit ? t('feed.info.onlyFree', { free: fmtBytes(diskFree) }) : t('feed.info.estimated')}>
                       <dt>{wontFit ? t('tactical.feed.wontFit') : t('tactical.feed.estSize')}</dt>

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import './words.mjs';
-import { applyEvent, downloadsReducer, initialDownloads, retryBody } from '../../gui/lib/downloads.js';
+import { applyEvent, downloadsReducer, initialDownloads, isTold, retryBody } from '../../gui/lib/downloads.js';
 import { setLanguage, t } from '../../gui/lib/i18n.js';
 
 const MIRROR_NOT_APPLIED = t('notify.sync.mirrorNotApplied');
@@ -148,6 +148,63 @@ test('a page that was there keeps what it has, once', () => {
 test('a failure told twice counts once', () => {
   const s = run([{ status: 'error', job_id: 'k', message: 'no', at: 9 }], recap(PAST));
   assert.equal(s.failedCount, 2);
+});
+
+// What a Feed playlist still has to download, as /api/queue/outcomes tells it: without what is over
+const PLAYLIST = [
+  told({ status: 'item_done', video_id: 'a', title: 'a', playlist_index: 1 }, 1),
+  told({ status: 'item_failed', message: 'gone', url: 'b' }, 2),
+  told({ status: 'playlist_plan', total: 5, done: 1, items: ['c', 'd'].map((id, i) => ({ idx: i + 3, id, url: 'x/' + id, title: id })) }, 3)];
+const pendingOf = s => [s.playlistItems && s.playlistItems.map(i => i.title), s.playlistCompletedCount, s.playlistTotalCount, s.playlistJobId];
+
+test('a page opened during a playlist lists what is still to come, once', () => {
+  const s = recap(PLAYLIST);
+  assert.deepEqual(pendingOf(s), [['c', 'd'], 1, 5, 'j']);
+  assert.deepEqual([s.completedItems.map(i => i.title), s.failedCount, s.syncPlan, s.effects], [['a'], 1, null, []]);
+  assert.equal(isTold(s), true);
+  // it goes on: heard live, or after the server answered
+  const next = told({ status: 'item_done', video_id: 'c', title: 'c', playlist_index: 3 }, 4);
+  assert.deepEqual(pendingOf(run([next], s)), [['d'], 2, 5, 'j']);
+  assert.deepEqual(pendingOf(recap(PLAYLIST, run([next]))), [['d'], 2, 5, 'j']);
+  assert.deepEqual(pendingOf(recap([...PLAYLIST, next])), [['d'], 2, 5, 'j']);    // finished while it answered
+});
+
+test('the list goes with its job, whatever its end and whichever is on the main panel', () => {
+  for (const status of ['complete', 'error', 'cancelled']) {
+    for (const before of [[], [{ status: 'starting', job_id: 'other' }]]) {
+      const s = run([...before, told({ status, message: 'x' }, 9)], recap(PLAYLIST));
+      assert.deepEqual([s.playlistItems, s.playlistJobId, isTold(s)], [null, null, false], status);
+    }
+  }
+  assert.equal(recap(PLAYLIST, run([told({ status: 'complete' }, 9)])).playlistItems, null);     // ended since
+});
+
+test('a playlist resumed while the page is open brings its list', () => {
+  const s = run([PLAYLIST[2]]);
+  assert.deepEqual(pendingOf(s), [['c', 'd'], 1, 5, 'j']);
+  // yt-dlp finds the earlier files there and says "done" again: they were counted
+  assert.deepEqual(pendingOf(run([PLAYLIST[0]], s)), [['c', 'd'], 1, 5, 'j']);
+});
+
+test("a playlist's list replaces no other, and a sync's doesn't replace it", () => {
+  const mine = value => downloadsReducer(initialDownloads(), { type: 'set', key: 'playlistItems', value });
+  const picked = mine([{ idx: 1, title: 'being picked', selected: false }]);
+  assert.equal(run([PLAYLIST[2]], picked), picked);
+  assert.deepEqual(recap(PLAYLIST, picked).playlistItems, picked.playlistItems);
+  const started = downloadsReducer(initialDownloads(), { type: 'playlist_started', name: 'Mix', count: 5 });
+  assert.equal(run([PLAYLIST[2]], started), started);
+  const sync = { status: 'sync_plan', job_id: 's', job_label: 'Sync — S (1 playlist(s))', total: 1, new: 1, items: [{ idx: 1, title: 's' }] };
+  assert.deepEqual(run([sync], recap(PLAYLIST)).playlistItems.map(i => i.title), ['c', 'd']);
+  assert.deepEqual(run([PLAYLIST[2]], run([sync])).playlistItems.map(i => i.title), ['s']);
+});
+
+test('a list analyzed in the Feed is its own again', () => {
+  const s = downloadsReducer(recap(PLAYLIST), { type: 'set', key: 'playlistJobId', value: null });
+  assert.equal(isTold(s), false);
+  assert.deepEqual(run([told({ status: 'cancelled' }, 9)], s).playlistItems.map(i => i.title), ['c', 'd']);   // not wiped by j's end
+  // The link box edited: the list is let go of while its job goes on
+  const without = downloadsReducer(recap(PLAYLIST), { type: 'set', key: 'playlistItems', value: null });
+  assert.deepEqual(pendingOf(run([told({ status: 'item_done', video_id: 'c', title: 'c' }, 4)], without)).slice(0, 2), [null, 2]);
 });
 
 test('what is retried leaves the failed list', () => {

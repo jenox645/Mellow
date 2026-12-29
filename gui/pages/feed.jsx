@@ -33,7 +33,7 @@ export function ClassicFeedView({
   savingPreset, setSavingPreset, presetName, setPresetName, savePreset, cancelPreset, applyPreset, deletePreset,
   currentOpts, videoChapters, chaptersOpen, setChaptersOpen, chapterSel, chosenChapters, toggleChapter,
   chooseAllChapters, chooseNoChapters, info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit,
-  diskFree, playlistTotalSecs, qualityLabel, qualityNote, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
+  diskFree, playlistTotalSecs, itemCount, qualityLabel, qualityNote, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
   handleDownload, submitting, isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel,
   pipelineStage, searchResults, pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt,
   closeVaultLinkPrompt, promptJustDownload, promptLinkAndDownload, dlState, stats, switchPage, showNotif,
@@ -335,7 +335,7 @@ export function ClassicFeedView({
                   <span className="tag cyan">{info.platform || 'URL'}</span>
                   {info.is_playlist && (
                     <span className="tag amber" title={t('feed.info.playlistHint')}>
-                      {tp('feed.info.playlistTag', { count: playlistItems ? playlistItems.length : info.playlist_count })}
+                      {tp('feed.info.playlistTag', { count: itemCount })}
                       {playlistTotalSecs > 0 && ' · ' + fmtDuration(playlistTotalSecs)}
                     </span>
                   )}
