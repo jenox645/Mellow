@@ -145,13 +145,13 @@ Get the newest release from the [Releases page](https://github.com/jenox645/Mell
 Compare its checksum with the one in `SHA256SUMS.txt`:
 
 ```
-certutil -hashfile MellowDLP-2.17.0-windows-app-setup.exe SHA256
+certutil -hashfile MellowDLP-2.18.0-windows-app-setup.exe SHA256
 ```
 
 (Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`.) Or check that it was built from this repository's code by its public release workflow, not uploaded by hand ([GitHub CLI](https://cli.github.com/), from 2.9.0 on):
 
 ```
-gh attestation verify MellowDLP-2.17.0-windows-app-setup.exe --repo jenox645/Mellow
+gh attestation verify MellowDLP-2.18.0-windows-app-setup.exe --repo jenox645/Mellow
 ```
 
 Updates installed by the app check their checksums themselves and don't trigger the SmartScreen warning.
