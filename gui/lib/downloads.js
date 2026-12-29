@@ -50,6 +50,8 @@ export function downloadsReducer(state, action) {
       return action.list.reduce((s, data) => applyEvent(s, data, action.now), state);
     case 'resync':
       return resync(state, action.jobs || [], action.now);
+    case 'recap':
+      return recap(state, action.events || []);
     case 'set': {
       // setState-style: a value or an updater function, for one field
       const value = typeof action.value === 'function' ? action.value(state[action.key]) : action.value;
@@ -104,9 +106,10 @@ const withoutJob = (jobs, jobId) => {
   return next;
 };
 
-// The main panel's job ended: back to idle
+// The main panel's job ended: back to idle (while others are still paused, the server says so
+// right after: _tell_paused in server.py)
 const endPrimary = (s, appState) => ({
-  ...s, primaryJob: null, dlState: null, appState, isPaused: false,
+  ...s, primaryJob: null, dlState: null, appState, isPaused: false, pausedCount: 0,
 });
 
 // A failure in words: which item, then what it was. yt-dlp's message (the line below the
@@ -159,6 +162,8 @@ function withoutFinished(items, data) {
 // list (the server keeps only the last finished ones, or restarted) ends
 // quietly.
 const TERMINAL = new Set(['complete', 'error', 'cancelled']);
+// What a paused download does
+const STANDING = { speed: 0, eta: null };
 const PROGRESS = new Set(['starting', 'downloading', 'processing', 'sync_plan']);
 const TERMINAL_EVENT = { complete: 'complete', failed: 'error', cancelled: 'cancelled' };
 
@@ -193,7 +198,31 @@ export function resync(state, jobs, now = Date.now()) {
   return same && s === state ? state : { ...s, resyncPending: pending };
 }
 
+// What finished and failed before this page was there (/api/queue/outcomes, read whenever the
+// stream opens): the same events, through the same reducer, on an empty state. The page adds what
+// it heard since the server answered. Nothing is announced a second time
+export function recap(state, events) {
+  const plan = events.find(e => e.status === 'sync_plan' && !state.endedJobs.includes(e.job_id));
+  const past = events.filter(e => e.status !== 'sync_plan' || e === plan)
+    .reduce((s, e) => applyEvent(s, e), initialDownloads());
+  const since = (mine, theirs, at) => mine.filter(x => !theirs.some(y => y[at] === x[at] && y.jobId === x.jobId));
+  const done = since(state.completedItems, past.completedItems, 'completedAt');
+  const failed = since(state.failedItems, past.failedItems, 'failedAt');
+  const s = { ...state,
+    completedItems: [...done, ...past.completedItems].slice(0, COMPLETED_ITEMS_KEEP),
+    failedItems: [...failed, ...past.failedItems].slice(0, FAILED_ITEMS_KEEP),
+    failedCount: Math.max(state.failedCount, past.failedCount + failed.length) };
+  // The running sync's list, unless this page already shows one
+  if (!plan || state.syncPlan || state.playlistItems || state.playlistActive) return s;
+  const ofPlan = done.filter(x => x.jobId === plan.job_id);
+  return { ...s, syncPlan: past.syncPlan, playlistJobId: past.playlistJobId, playlistTotalCount: past.playlistTotalCount,
+    playlistItems: ofPlan.reduce(withoutFinished, past.playlistItems),
+    playlistCompletedCount: past.playlistCompletedCount + ofPlan.length,
+    jobItemsDone: { ...s.jobItemsDone, [plan.job_id]: (past.jobItemsDone[plan.job_id] || 0) + ofPlan.length } };
+}
+
 export function applyEvent(state, data, now = Date.now()) {
+  if (data && data.at) now = data.at * 1000;   // when it happened, also when it's told again
   // A mellowdlp:// link (the desktop app): the Feed analyzes it, nothing else changes
   if (data && data.status === 'open_link') {
     return { ...state, effects: [...state.effects, { type: 'open_link', url: data.url }] };
@@ -223,6 +252,8 @@ export function applyEvent(state, data, now = Date.now()) {
       break;
 
     case 'downloading': {
+      // Sent just before PAUSE took hold, or told again to a page opened since: nothing moves
+      if (s.isPaused) data = { ...data, ...STANDING, paused: true };
       s = { ...s, appState: 'downloading', speedHistory: [...s.speedHistory.slice(1), data.speed || 0] };
       if (jobId) {
         s.activeJobs = { ...s.activeJobs, [jobId]: {
@@ -265,8 +296,10 @@ export function applyEvent(state, data, now = Date.now()) {
     case 'item_done': {
       const vid = data.video_id;
       if (vid && s.seenVideoIds.includes(vid)) return state;
-      s = { ...s, playlistItems: withoutFinished(s.playlistItems, data),
-        playlistCompletedCount: s.playlistCompletedCount + 1 };
+      // The list and its "3 / 12" belong to one job: a download beside it isn't one of its items
+      if (!s.playlistJobId || !jobId || jobId === s.playlistJobId) {
+        s = { ...s, playlistItems: withoutFinished(s.playlistItems, data), playlistCompletedCount: s.playlistCompletedCount + 1 };
+      } else s = { ...s };
       if (jobId) s.jobItemsDone = { ...s.jobItemsDone, [jobId]: (s.jobItemsDone[jobId] || 0) + 1 };
       if (vid) s.seenVideoIds = [...s.seenVideoIds, vid];
       if (!(vid && s.completedItems.some(x => x.video_id === vid))) {
@@ -288,7 +321,10 @@ export function applyEvent(state, data, now = Date.now()) {
     }
 
     case 'paused':
-      s = { ...s, isPaused: true, pausedCount: 1, dlState: s.dlState && { ...s.dlState, paused: true } };
+      // No more progress comes: the last speed and time left stayed on every page and status bar
+      s = { ...s, isPaused: true, pausedCount: 1, dlState: s.dlState && { ...s.dlState, ...STANDING, paused: true },
+        activeJobs: Object.fromEntries(Object.entries(s.activeJobs).map(([id, job]) => [id, { ...job, ...STANDING }])),
+        speedHistory: [...s.speedHistory.slice(1), 0] };
       break;
 
     case 'resumed':
@@ -300,6 +336,13 @@ export function applyEvent(state, data, now = Date.now()) {
         failedItems: [{ ...failure(data, jobId, now), title: failedLine(data) || t('notify.unknownItem') },
           ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) };
       break;
+
+    case 'retried': {
+      // It runs again: back in FAILED only if it fails again. No `url`: the whole job
+      const failedItems = s.failedItems.filter(x => x.jobId !== jobId || (data.url && x.url !== data.url));
+      s = { ...s, failedItems, failedCount: Math.max(0, s.failedCount - (s.failedItems.length - failedItems.length)) };
+      break;
+    }
 
     case 'complete': {
       const itemsDone = (jobId && s.jobItemsDone[jobId]) || 0;
@@ -323,7 +366,7 @@ export function applyEvent(state, data, now = Date.now()) {
       fx.push({ type: 'refreshStats' }, { type: 'refreshVault' });
       s = withoutPlan(s, jobId);
       if (isPrimary) {   // a background job finishing leaves the main panel alone
-        s = { ...endPrimary(s, 'idle'), pausedCount: 0, syncJobLabel: null,
+        s = { ...endPrimary(s, 'idle'), syncJobLabel: null,
           speedHistory: [...s.speedHistory.slice(1), 0], playlistItems: null };
         if (s.playlistActive) {
           s.playlistActive = false;
@@ -343,7 +386,9 @@ export function applyEvent(state, data, now = Date.now()) {
     case 'error': {
       const item = failure(data, jobId, now);
       s = { ...s, activeJobs: withoutJob(s.activeJobs, jobId), jobItemsDone: withoutJob(s.jobItemsDone, jobId),
-        failedCount: s.failedCount + 1, failedItems: [item, ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) };
+        // (one a recap brought while the stream was down is there already)
+        ...(jobId && s.failedItems.some(x => x.wholeJob && x.jobId === jobId) ? {}
+          : { failedCount: s.failedCount + 1, failedItems: [item, ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) }) };
       if (data.title) {
         // The backend recognised the error: plain words and the fix
         fx.push({ type: 'notify', title: data.title, body: data.hint, kind: 'error', action: data.action });
@@ -366,7 +411,7 @@ export function applyEvent(state, data, now = Date.now()) {
     case 'cancelled':
       s = { ...s, activeJobs: withoutJob(s.activeJobs, jobId), jobItemsDone: withoutJob(s.jobItemsDone, jobId) };
       if (!data.quiet) fx.push({ type: 'notify', title: t('notify.cancelled'), body: t('notify.stopped'), kind: 'info' });
-      if (isPrimary) s = { ...endPrimary(s, 'idle'), pausedCount: 0 };
+      if (isPrimary) s = endPrimary(s, 'idle');
       s = withoutPlan(s, jobId);
       break;
 

@@ -7,16 +7,19 @@ from __future__ import annotations
 # ── File extensions ───────────────────────────────────────────────────────────
 # A yt-dlp part ("Title.f399.mp4") a sync hasn't finished in this long is dropped
 STALE_PART_DAYS: int = 7
-# What the vault lists, plays and makes thumbnails for: every format ffmpeg reads
-# (Matroska audio, audiobooks, AIFF, WMA, transport streams, 3GP, Flash, WMV too)
+# What the vault lists, plays and makes thumbnails for: every kind of file yt-dlp saves
+# (a site's own .m4v, .mpg or .ogv is kept as it is) and the other formats ffmpeg reads
 MEDIA_EXTS: frozenset[str] = frozenset({
     '.mp3', '.mp4', '.mkv', '.webm', '.flac', '.m4a',
     '.wav', '.opus', '.aac', '.ogg', '.avi', '.mov',
     '.mka', '.m4b', '.aiff', '.aif', '.wma',
     '.ts', '.m2ts', '.3gp', '.flv', '.wmv',
+    '.m4v', '.mpg', '.mpeg', '.ogv', '.f4v', '.3g2', '.asf', '.divx', '.mk3d',
+    '.oga', '.weba', '.ape', '.alac', '.f4a', '.f4b', '.m4r', '.ogx', '.spx', '.vorbis',
 })
 VIDEO_EXTS: frozenset[str] = frozenset({
     '.mp4', '.mkv', '.webm', '.avi', '.mov', '.ts', '.m2ts', '.3gp', '.flv', '.wmv',
+    '.m4v', '.mpg', '.mpeg', '.ogv', '.f4v', '.3g2', '.asf', '.divx', '.mk3d',
 })
 AUDIO_EXTS: frozenset[str] = MEDIA_EXTS - VIDEO_EXTS
 IMAGE_EXTS: frozenset[str] = frozenset({'.jpg', '.jpeg', '.png', '.webp'})
@@ -27,6 +30,13 @@ OPENABLE_EXTS: frozenset[str] = MEDIA_EXTS | IMAGE_EXTS | SUBTITLE_EXTS
 
 # Formats an audio download can be converted to (FFmpegExtractAudio codecs)
 AUDIO_FORMATS: tuple[str, ...] = ("mp3", "m4a", "aac", "flac", "opus", "wav")
+# The nearest of them to a file of another type, for a folder that holds those (vault.infer_folder_format):
+# the same codec family, lossless for lossless. The types left out (.wma, .mka) follow Config's default
+AUDIO_FORMAT_LIKE: dict[str, str] = {
+    "ogg": "opus", "oga": "opus", "ogx": "opus", "spx": "opus", "vorbis": "opus", "weba": "opus",
+    "m4b": "m4a", "m4r": "m4a", "f4a": "m4a", "f4b": "m4a",
+    "aiff": "flac", "aif": "flac", "alac": "flac", "ape": "flac",
+}
 # Containers a video download can be merged into
 VIDEO_CONTAINERS: tuple[str, ...] = ("mp4", "mkv", "webm")
 
@@ -57,6 +67,10 @@ MEDIA_MIME: dict[str, str] = {
     '.ogg': 'audio/ogg', '.mka': 'audio/x-matroska', '.m4b': 'audio/mp4', '.aiff': 'audio/aiff',
     '.aif': 'audio/aiff', '.wma': 'audio/x-ms-wma', '.ts': 'video/mp2t', '.m2ts': 'video/mp2t',
     '.3gp': 'video/3gpp', '.flv': 'video/x-flv', '.wmv': 'video/x-ms-wmv',
+    '.m4v': 'video/mp4', '.f4v': 'video/mp4', '.mpg': 'video/mpeg', '.mpeg': 'video/mpeg', '.ogv': 'video/ogg',
+    '.3g2': 'video/3gpp2', '.asf': 'video/x-ms-asf', '.divx': 'video/x-msvideo', '.mk3d': 'video/x-matroska',
+    '.oga': 'audio/ogg', '.ogx': 'audio/ogg', '.spx': 'audio/ogg', '.vorbis': 'audio/ogg', '.weba': 'audio/webm',
+    '.f4a': 'audio/mp4', '.f4b': 'audio/mp4', '.m4r': 'audio/mp4', '.alac': 'audio/mp4', '.ape': 'audio/x-ape',
 }
 
 # ── Thumbnails ────────────────────────────────────────────────────────────────
@@ -81,6 +95,8 @@ DEFAULT_DOWNLOAD_WORKERS: int = 1    # config default (sequential, original beha
 DEFAULT_SCHEDULE_START: str = "02:00"  # queued-for-later downloads start at (local time)
 WORKER_POLL_SECS: float = 5.0       # idle download workers re-check the queue this often
 JOB_HISTORY_KEEP: int = 20           # finished jobs retained in /api/queue/status
+OUTCOMES_DONE_KEEP: int = 200         # finished / failed items a reopened window gets back; the page keeps as
+OUTCOMES_FAILED_KEEP: int = 100       # many (COMPLETED_ITEMS_KEEP / FAILED_ITEMS_KEEP in gui/lib/constants.js)
 SYNC_REPORT_ITEMS_KEEP: int = 200    # titles/failures listed per sync report
 SYNC_REPORTS_KEEP: int = 10          # past sync reports kept per folder
 # A sync's plan lists every item to download, but at most this many of the

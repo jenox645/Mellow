@@ -345,6 +345,7 @@
       "tag": "JOBS",
       "title": "SERVER JOB QUEUE",
       "counts": "{queued} QUEUED · {active} ACTIVE",
+      "countsPaused": "{queued} QUEUED · {active} PAUSED",
       "startsAt": "Starts {when}",
       "startNow": "▶ START NOW",
       "runEarlier": "Run earlier",
@@ -365,6 +366,7 @@
     "now": {
       "tag": "ACTIVE",
       "title": "NOW DOWNLOADING",
+      "titlePaused": "DOWNLOAD PAUSED",
       "complete": "{pct}% COMPLETE",
       "downloading": "Downloading...",
       "eta": "ETA"
@@ -531,6 +533,7 @@
       "tag": "ACTIVE",
       "title": "NOW PROCESSING",
       "activeCount": "{done} / {total} ACTIVE",
+      "pausedCount": "{done} / {total} PAUSED",
       "downloading": "DOWNLOADING",
       "waiting": "WAITING",
       "from": "FROM: {title}",
@@ -949,7 +952,7 @@
       "savePlaylist": "SAVE AS PLAYLIST",
       "savePlaylistHint": "Save this folder as an .m3u8 playlist inside it: any player opens it, and it still works after you copy the folder to a phone. Each sync and re-tag updates it",
       "refresh": "↻ REFRESH",
-      "open": "OPEN IN EXPLORER",
+      "open": "OPEN FOLDER",
       "moveHint": "Move this folder somewhere else; its playlists, sync settings and history follow",
       "move": "⇄ MOVE",
       "root": "VAULT ROOT",
@@ -1006,7 +1009,9 @@
       "player": "Open in Player",
       "explorer": "Open Folder",
       "delete": "Delete",
-      "previewTitle": "PREVIEW — {name}"
+      "previewTitle": "PREVIEW — {name}",
+      "cannotPlay": "This file can't be played here. Your own player may open it.",
+      "soundOnly": "Only the sound plays here: the file has no picture, or one this window can't show."
     },
     "drop": {
       "title": "DROP DETECTED",
@@ -1051,7 +1056,7 @@
       "candidates": "VIEW CLEANUP CANDIDATES",
       "scanning": "SCANNING...",
       "toFree": "Oldest files to free {size} (nothing is deleted automatically):",
-      "open": "OPEN IN EXPLORER"
+      "open": "OPEN FOLDER"
     },
     "short": {
       "title": "SHORT FILES",
@@ -1994,7 +1999,7 @@
         },
         "vault-open": {
           "title": "The real folder",
-          "text": "OPEN IN EXPLORER shows this folder on your disk. ↻ REFRESH rescans it after you add or remove files outside MellowDLP."
+          "text": "OPEN FOLDER shows this folder on your disk. ↻ REFRESH rescans it after you add or remove files outside MellowDLP."
         },
         "vault-move": {
           "title": "Wrong folder?",
@@ -2631,6 +2636,7 @@
       "clearList": "Clear list",
       "lanes": "LANES",
       "running": "{count} RUNNING",
+      "paused": "{count} PAUSED",
       "hold": "HOLD",
       "lanesIdle": "ALL LANES IDLE",
       "lanesIdleSub": "Paste a link in INTAKE to start a transfer.",
@@ -2714,7 +2720,7 @@
       "syncNow": "↻ Sync now",
       "syncOptions": "Sync options",
       "retag": "♪ Re-tag",
-      "openExplorer": "Open in explorer",
+      "openExplorer": "Open folder",
       "move": "⇄ Move",
       "shownAs": "How files are shown",
       "listHint": "One line per file: name, type, size, date",
@@ -2964,6 +2970,7 @@
       "guideHint": "What each part of this page does (G)",
       "guide": "GUIDE",
       "linkLive": "LINK · RECEIVING",
+      "linkPaused": "LINK · PAUSED",
       "linkIdle": "LINK · IDLE",
       "standby": "STANDBY",
       "health": "yt-dlp {ytdlp} · FFmpeg {ffmpeg}",

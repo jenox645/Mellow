@@ -35,7 +35,7 @@ export function ArchiveQueueView({
           <div title="Downloads waiting to start, plus the items left in the running playlist">
             <HudRing size={52} tone="ink" value={Math.min(1, (queued.length + queueCount) / 20)} /><span className="ar-micro">QUEUED</span><b>{queued.length + queueCount}</b>
           </div>
-          <div><HudRing size={52} tone="warn" value={isPaused || pausedCount ? 1 : 0} /><span className="ar-micro">PAUSED</span><b className={isPaused || pausedCount ? 'warn' : ''}>{isPaused ? activeCount : (pausedCount || 0)}</b></div>
+          <div><HudRing size={52} tone="warn" value={isPaused || pausedCount ? 1 : 0} /><span className="ar-micro">PAUSED</span><b className={isPaused || pausedCount ? 'warn' : ''}>{pausedCount}</b></div>
           <div><HudRing size={52} tone="danger" value={failedCount ? 1 : 0} /><span className="ar-micro">FAILED</span><b className={failedCount ? 'bad' : ''}>{failedCount || 0}</b></div>
         </div>
         {playlistItems && playlistItems.length > 0 && (

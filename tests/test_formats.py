@@ -30,7 +30,7 @@ def test_the_frontend_offers_the_formats_the_backend_accepts():
     js = (Path(__file__).resolve().parent.parent / 'gui' / 'lib' / 'constants.js').read_text(encoding='utf-8')
 
     def js_list(name):
-        return set(re.findall(r"'(\w+)'", re.search(rf"export const {name} = \[(.*?)\]", js).group(1)))
+        return set(re.findall(r"'(\w+)'", re.search(rf"export const {name} = \[(.*?)\]", js, re.S).group(1)))
     assert js_list('AUDIO_FORMATS') == set(constants.AUDIO_FORMATS)
     assert js_list('CONTAINERS') == set(constants.VIDEO_CONTAINERS)
     # The vault's video files (▶ and the preview player) are the backend's
@@ -53,7 +53,7 @@ def test_the_choices_the_page_offers_are_the_backends(client):
         == list(downloader.AUDIO_QUALITY_MAP)
     # RE-TAG counts the songs it can write to
     taggable = {e.lstrip('.') for e in music_tags.TAGGABLE_EXTS & constants.MEDIA_EXTS}
-    assert set(words(re.search(r'export const TAGGABLE_AUDIO = (.*)', js).group(1))) == taggable
+    assert set(words(re.search(r'export const TAGGABLE_AUDIO = \[(.*?)\]', js, re.S).group(1))) == taggable
     # How often a folder syncs: Config's default, and one folder's own (which may also follow it, or be off)
     select = config_page[config_page.index("set('auto_sync_default_interval'"):]
     assert set(re.findall(r'<option value="(\w+)"', select[:select.index('</select>')])) == set(constants.SYNC_INTERVALS)

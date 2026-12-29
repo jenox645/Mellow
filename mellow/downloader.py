@@ -657,6 +657,8 @@ class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
     # Set on a merged item's info by _MergerPP when the merge also wrote what
     # FFmpegMetadata adds; this step then has nothing left to do
     MERGED = "__mellow_metadata_merged"
+    # ffmpeg reads these and can't write them: the file is kept as it came, not reported as failed
+    READ_ONLY = frozenset({".ape"})
 
     @classmethod
     def replacing(cls, ydl: yt_dlp.YoutubeDL) -> bool:
@@ -672,6 +674,9 @@ class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
     def run(self, info: dict) -> tuple[list, dict]:
         if info.pop(self.MERGED, False):
             self.to_screen(f'Metadata already added while merging "{info["filepath"]}"')
+            return [], info
+        if Path(info["filepath"]).suffix.lower() in self.READ_ONLY:
+            self.to_screen(f'ffmpeg can\'t write tags into "{info["filepath"]}"')
             return [], info
         return super().run(info)
 
@@ -842,9 +847,9 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
     """Gives a video a file name of its own when another video's file has its
     name ("Intro.mp3" from two different videos): it gets " [<id>]".
 
-    Runs just before yt-dlp names the file (when="video"). A file the history
-    doesn't know counts as another video's: a second file is better than an
-    overwritten one. The same video downloaded again keeps its name, and yt-dlp
+    Runs just before yt-dlp names the file (when="video"). A file neither the
+    history nor its own tags (_link_inside) say is this video counts as another's:
+    a second file is better than an overwritten one. The same video downloaded again keeps its name, and yt-dlp
     finds it already there.
 
     It also holds the name while the file is written (output_names): a download
@@ -862,6 +867,9 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
         self._renames = renames   # the template has DUP_FIELD
         self._beside = beside     # fetch_again: next to the file already there, the same video's too
         self._clip = clip         # a clip under a typed name: its times, for when the name is taken
+        # Name -> the video this run gave it to. A page's videos share their link, so a file's
+        # tags fit all of them: two with one title are told apart by who had the name first
+        self._given: dict[Path, str] = {}
 
     def _take(self, info: dict, shared: bool = False) -> bool:
         free = self._names.take(Path(self._downloader.prepare_filename(info)), _video_key(info),
@@ -875,7 +883,14 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
         if self._clip:
             # Two clips of one video typed the same name: the history can't tell them apart
             return any(path.with_name(_stem(path) + ext).is_file() for ext in MEDIA_EXTS)
-        return bool(info.get("id")) and _name_taken_by_another(path, info, self._own_since)
+        if not info.get("id"):
+            return False
+        mine = self._given.get(path.with_name(_stem(path)), _video_key(info)) == _video_key(info)
+        return _name_taken_by_another(path, info, self._own_since, partial(_link_inside, self._downloader) if mine else None)
+
+    def _give(self, info: dict) -> None:
+        path = Path(self._downloader.prepare_filename(info))
+        self._given.setdefault(path.with_name(_stem(path)), _video_key(info))
 
     def _in_use(self, info: dict) -> bool:
         path = Path(self._downloader.prepare_filename(info))
@@ -893,6 +908,7 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
                 info[DUP_FIELD] = f" ({n})"
             return [], info
         if self._take(info) and not self._taken(info):
+            self._give(info)
             return [], info
         vid = str(info.get("id") or "")
         info[DUP_FIELD] = f" {self._clip}" if self._clip else f" [{vid[:DUP_ID_MAX_CHARS]}]" if vid else ""
@@ -900,6 +916,7 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
             # A third link that ends alike: " [master]" is the second one's
             info[DUP_FIELD] = f" [{hashlib.sha256(_video_key(info).encode()).hexdigest()[:DUP_LINK_HASH_CHARS]}]"
         self._take(info, shared=True)
+        self._give(info)
         self.to_screen(f"another video already has this name: saving as ...{info[DUP_FIELD]}")
         return [], info
 
@@ -911,9 +928,14 @@ def own_files_since(opts: dict) -> float | None:
     return float(started) if opts.get("resumed") and isinstance(started, (int, float)) else None
 
 
-def _name_taken_by_another(path: Path, info: dict, own_since: float | None = None) -> bool:
+def _name_taken_by_another(path: Path, info: dict, own_since: float | None = None,
+                           link_inside: Callable[[Path], str | None] | None = None) -> bool:
     """Whether a media file named like `path` (any media extension: audio is
     converted, video merged) is there and isn't this video's.
+
+    link_inside(file): the link its tags hold, asked only for a file the history
+    doesn't have (it is turned off in Config, or was deleted): the same video
+    downloaded again was saved a second time under " [<id>]".
 
     own_since (a resumed job's first start): an unrecorded file made after it is
     this job's own, left by the run the app stopped in (the downloaded video an
@@ -924,10 +946,33 @@ def _name_taken_by_another(path: Path, info: dict, own_since: float | None = Non
         sources = analytics.sources_of(str(existing))
         if _is_this_video(sources, info):
             continue
-        if not sources and _own_leftover(existing, own_since):
+        if not sources and (_own_leftover(existing, own_since)
+                            or (link_inside and _is_its_link(link_inside(existing), info))):
             continue
         return True
     return False
+
+
+def _link_inside(ydl: yt_dlp.YoutubeDL, path: Path) -> str | None:
+    """The video's link, which yt-dlp writes into the file's own tags (the Metadata option);
+    None when there is none, or no ffprobe to read it. Only reads the file."""
+    try:
+        found = yt_dlp.postprocessor.FFmpegPostProcessor(ydl).get_metadata_object(str(path))
+        # Ogg keeps the tags with its stream, the others with the file
+        for holder in (found.get("format") or {}, *(found.get("streams") or [])):
+            tags = {str(k).lower(): v for k, v in (holder.get("tags") or {}).items()}
+            for name in ("purl", "comment"):
+                if str(tags.get(name) or "").startswith(("http://", "https://")):
+                    return tags[name]
+    except yt_dlp.utils.DownloadCancelled:
+        raise
+    except Exception as exc:
+        log.debug(f"no link read from {path.name}: {exc}")
+    return None
+
+
+def _is_its_link(link: str | None, info: dict) -> bool:
+    return bool(link) and link in (info.get("webpage_url"), info.get("original_url"))
 
 
 def _media_named(path: Path) -> list[Path]:
@@ -1049,6 +1094,12 @@ def _is_this_video(sources: list[tuple[str, str | None]], info: dict) -> bool:
         # Several videos of one page share its link: the id has to agree too, where the history has it
         return any(url in urls and video_id in (vid, None, "") for url, video_id in sources)
     return any(video_id == vid or url in urls or (vid and vid in url) for url, video_id in sources)
+
+
+def _saved_as(ydl: yt_dlp.YoutubeDL, path: Path, info: dict) -> bool:
+    """Whether the file is the video `info`: by its history rows, by its own tags without any."""
+    sources = analytics.sources_of(str(path))
+    return _is_this_video(sources, info) if sources else _is_its_link(_link_inside(ydl, path), info)
 
 
 def _stem(path: Path) -> str:
@@ -1582,7 +1633,7 @@ def _name_visibly(ydl: yt_dlp.YoutubeDL) -> None:
         if visible == filename:
             return filename
         there = _media_named(Path(ydl.get_output_path("", filename)))
-        return filename if any(_is_this_video(analytics.sources_of(str(f)), info) for f in there) else visible
+        return filename if any(_saved_as(ydl, f, info) for f in there) else visible
     ydl._prepare_filename = prepare
 
 

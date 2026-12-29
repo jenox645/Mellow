@@ -20,18 +20,32 @@ import {
 } from '../components/vault-modals.jsx';
 import { MISSING_HINT, isVideoExt, mediaStreamUrl, useVaultPage } from './vault-logic.js';
 
-// In-app preview: the file streamed by the server (seekable)
-function MediaPreviewModal({ file, onClose }) {
+// In-app preview: the file streamed by the server (seekable). The window plays fewer formats than
+// the Vault lists (no AVI, FLV, WMV, AIFF…): then it says so and offers the user's own player
+function MediaPreviewModal({ file, onClose, onOpenFile }) {
+  const [problem, setProblem] = React.useState(null);   // 'cannotPlay' | 'soundOnly'
   const src = mediaStreamUrl(file.path);
   const isVideo = isVideoExt(file.ext);
   return (
     <Modal title={t('vault.file.previewTitle', { name: file.name.toUpperCase().slice(0, 40) })} onClose={onClose} footer={
       <button className="btn btn-secondary btn-sm" onClick={onClose}>{t('common.close')}</button>
     }>
-      {isVideo ? (
-        <video src={src} controls autoPlay style={{ width: '100%', maxHeight: 380, background: 'var(--media-bg)' }} />
+      {problem === 'cannotPlay' ? null : isVideo ? (
+        <video src={src} controls autoPlay onError={() => setProblem('cannotPlay')}
+          onLoadedMetadata={e => { if (!e.currentTarget.videoWidth) setProblem('soundOnly'); }}
+          style={{ width: '100%', maxHeight: 380, background: 'var(--media-bg)' }} />
       ) : (
-        <audio src={src} controls autoPlay style={{ width: '100%' }} />
+        <audio src={src} controls autoPlay onError={() => setProblem('cannotPlay')} style={{ width: '100%' }} />
+      )}
+      {problem && (
+        <div data-preview-note role="status" style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: problem === 'cannotPlay' ? 0 : 12,
+          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)',
+        }}>
+          <span>{t('vault.file.' + problem)}</span>
+          <button className="btn btn-primary btn-sm" style={{ flexShrink: 0 }}
+            onClick={() => { onOpenFile(file.path); onClose(); }}>{t('vault.file.player')}</button>
+        </div>
       )}
     </Modal>
   );
@@ -779,7 +793,7 @@ export function VaultFolderDialogs(v) {
         </Modal>
       )}
 
-      {previewFile && <MediaPreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />}
+      {previewFile && <MediaPreviewModal file={previewFile} onClose={() => setPreviewFile(null)} onOpenFile={handleOpenFile} />}
 
       {/* Opened by SYNC OPTIONS; it was only mounted in the grid view, so the
           button in this view did nothing */}

@@ -8,6 +8,21 @@ Each release is a `## X.Y.Z` heading followed by `- **Title**: what it does`
 lines. A pull request that raises `APP_VERSION` adds its section here: CI
 fails without one.
 
+## 2.18.0
+- **MellowDLP in French**: the whole app, both looks, the guide, the tray, notifications and dialogs. It follows your system's language; Config → APPEARANCE picks another.
+- **Synced lyrics and playlist files**: ≡ LYRICS saves `.lrc` lyrics next to your songs, SAVE AS PLAYLIST turns a Vault folder into an `.m3u8` for any player, and Config picks which SponsorBlock parts are cut.
+- **A lost connection no longer spoils a download**: a drop of a few seconds is waited out by downloads, syncs, GET FFMPEG and yt-dlp's update. CHECK LENGTHS in a Vault folder finds videos an earlier drop left short.
+- **Daily sync that really runs every day**: it copes with sleep, restarts, outages, a full disk and clock changes, and stops when its drive is unplugged instead of filling another disk.
+- **Failed items have a name and a RETRY**: a playlist or sync says which item failed and why, on every site, and RETRY gets that one with the same options.
+- **A reopened window remembers**: what finished, what failed and a running sync's list are still there after a reload or when the window comes back, and a paused download says so everywhere.
+- **The right videos, every time**: the items you ticked are the ones downloaded even if the playlist changed meanwhile, links that end alike are different videos, and a podcast gets all its episodes.
+- **No download touches another's file**: two videos with the same title both stay, and deleting a song leaves the video of the same name its subtitles and picture.
+- **Subfolders count**: an open Vault folder shows its subfolders' files, and syncs, mirrors and lyrics know them.
+- **More kinds of files**: .weba, .m4r, .mpg, .ogv and others are saved, tagged and listed in the Vault, and a folder of OGG, M4B or AIFF files no longer syncs as MP3.
+- **Faster exact clips**: they are cut about 2.5 times faster, and a long sync or a hidden window asks less of your computer.
+- **Linux**: Mellow's own title bar, a working FFmpeg is no longer reported as missing, and an update that can't start gives you the version before it back.
+- **Closing MellowDLP keeps your player open**: a video you are watching goes on. Updating yt-dlp no longer breaks downloads until the restart either.
+
 ## 2.17.0
 - **Downloads finish sooner**: DOWNLOAD starts from what ANALYZE already read instead of reading the link a second time, and a video gets its picture, sound, subtitles, title and chapters in one pass instead of being written to disk again for each step.
 - **Big syncs stay smooth**: progress now reaches the window a few times a second and is drawn in batches, so a sync of a thousand videos no longer keeps the app half busy, and it uses less processor.

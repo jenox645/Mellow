@@ -252,16 +252,24 @@ class JobManager:
         if url and url not in links:
             # One video, whatever the job was: no choice of items, and its error is the job's
             opts = {**job["opts"], "is_playlist": False, "playlist_items": "", "picked": []}
-            return self.enqueue(url, job["output_dir"], opts, job.get("library_id"),
-                                job_type="feed", label=f"Retry — {url}")
+            return self._retried(job, url, self.enqueue(url, job["output_dir"], opts, job.get("library_id"),
+                                job_type="feed", label=f"Retry — {url}"))
         if url and len(links) > 1:
             sync = job["type"] == "sync"
-            return self.enqueue(url, job["output_dir"], dict(job["opts"]), job.get("library_id"),
+            return self._retried(job, url, self.enqueue(url, job["output_dir"], dict(job["opts"]), job.get("library_id"),
                                 job_type=job["type"], label=job["label"] if sync else f"Retry — {url}",
-                                sync_path=job.get("sync_path"))
-        return self.enqueue(job["url"], job["output_dir"], dict(job["opts"]), job.get("library_id"),
-                            job_type=job["type"], label=job["label"],
-                            multi_urls=job.get("multi_urls"), sync_path=job.get("sync_path"))
+                                sync_path=job.get("sync_path")))
+        return self._retried(job, None, self.enqueue(
+            job["url"], job["output_dir"], dict(job["opts"]), job.get("library_id"), job_type=job["type"],
+            label=job["label"], multi_urls=job.get("multi_urls"), sync_path=job.get("sync_path")))
+
+    def _retried(self, old: dict, url: str | None, new: dict) -> dict:
+        """`old` (or its item `url`) runs again as `new`: it isn't a failure to show, or to retry, any
+        more. It stayed in FAILED after the retry had saved it, next to a RETRY that saved it twice."""
+        if url is None:
+            old["retried"] = True      # its row in the job list is the new job's now (status())
+        self._push({"status": "retried", "job_id": old["id"], "url": url})
+        return new
 
     def start_now(self, job_id: str) -> bool:
         """Drop a queued job's scheduled start time. False if it isn't queued."""
@@ -368,6 +376,8 @@ class JobManager:
             pending_order = {j["id"]: i for i, j in enumerate(self._pending)}
             jobs = []
             for j in self._jobs:
+                if j.get("retried") and j["status"] in TERMINAL_STATUSES:
+                    continue
                 pub = {k: v for k, v in j.items() if k not in PUBLIC_SKIP_KEYS}
                 if j["id"] in pending_order:
                     pub["queue_position"] = pending_order[j["id"]]

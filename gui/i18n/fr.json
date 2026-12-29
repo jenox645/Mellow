@@ -348,6 +348,7 @@
       "tag": "TÂCHES",
       "title": "FILE DU SERVEUR",
       "counts": "{queued} EN ATTENTE · {active} EN COURS",
+      "countsPaused": "{queued} EN ATTENTE · {active} EN PAUSE",
       "startsAt": "Démarre le {when}",
       "startNow": "▶ LANCER",
       "runEarlier": "Passer avant",
@@ -368,6 +369,7 @@
     "now": {
       "tag": "EN COURS",
       "title": "TÉLÉCHARGEMENT EN COURS",
+      "titlePaused": "TÉLÉCHARGEMENT EN PAUSE",
       "complete": "{pct} % FAIT",
       "downloading": "Téléchargement…",
       "eta": "RESTE"
@@ -549,6 +551,7 @@
       "tag": "EN COURS",
       "title": "EN TRAITEMENT",
       "activeCount": "{done} / {total} EN COURS",
+      "pausedCount": "{done} / {total} EN PAUSE",
       "downloading": "TÉLÉCHARGEMENT",
       "waiting": "EN ATTENTE",
       "from": "DE : {title}",
@@ -1060,7 +1063,9 @@
       "player": "Ouvrir dans le lecteur",
       "explorer": "Ouvrir le dossier",
       "delete": "Supprimer",
-      "previewTitle": "APERÇU — {name}"
+      "previewTitle": "APERÇU — {name}",
+      "cannotPlay": "Ce fichier ne peut pas être lu ici. Votre lecteur pourra peut-être l’ouvrir.",
+      "soundOnly": "Seul le son est lu ici : le fichier n’a pas d’image, ou cette fenêtre ne peut pas l’afficher."
     },
     "drop": {
       "title": "FICHIER DÉPOSÉ",
@@ -2742,6 +2747,7 @@
       "clearList": "Vider la liste",
       "lanes": "VOIES",
       "running": "{count} EN COURS",
+      "paused": "{count} EN PAUSE",
       "hold": "PAUSE",
       "lanesIdle": "AUCUN TRANSFERT EN COURS",
       "lanesIdleSub": "Collez un lien dans le Feed pour lancer un transfert.",
@@ -3117,6 +3123,7 @@
       "guideHint": "À quoi sert chaque partie de cette page (G)",
       "guide": "GUIDE",
       "linkLive": "LIAISON · RÉCEPTION",
+      "linkPaused": "LIAISON · EN PAUSE",
       "linkIdle": "LIAISON · AU REPOS",
       "standby": "EN VEILLE",
       "health": "yt-dlp {ytdlp} · FFmpeg {ffmpeg}",

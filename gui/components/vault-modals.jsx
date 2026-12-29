@@ -25,14 +25,15 @@ function SyncModePills({ mode, setMode }) {
   );
 }
 
-export function AddVaultModal({ onClose, onSaved, showNotif }) {
+export function AddVaultModal({ config, onClose, onSaved, showNotif }) {
   const [name, setName] = React.useState('');
   const [urls, setUrls] = React.useState(['']);
   const [folder, setFolder] = React.useState('');
   const [mediaType, setMediaType] = React.useState('video');
-  const [quality, setQuality] = React.useState('1080p');
-  const [container, setContainer] = React.useState('mp4');
-  const [audioFmt, setAudioFmt] = React.useState('mp3');
+  // Config → DOWNLOAD DEFAULTS, as in the Feed
+  const [quality, setQuality] = React.useState(config?.default_quality || '1080p');
+  const [container, setContainer] = React.useState(config?.default_container || 'mp4');
+  const [audioFmt, setAudioFmt] = React.useState(config?.default_audio_format || 'mp3');
   const [mode, setMode] = React.useState('add');
   const [toggles, setToggles] = React.useState(defaultToggles);
   const [saving, setSaving] = React.useState(false);

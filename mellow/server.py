@@ -31,6 +31,7 @@ from . import (
     formats,
     jobs,
     js_runtime,
+    outcomes,
     scheduler,
     session,
     shell,
@@ -105,6 +106,8 @@ _sse_lock = threading.Lock()
 def _sse_subscribe(external: bool = False) -> queue.Queue:
     q: queue.Queue = queue.Queue(maxsize=SSE_QUEUE_MAXSIZE)
     with _sse_lock:
+        if not external:
+            _deliver([(q, event) for event in _paused_now()])
         (_sse_external if external else _sse_subscribers).append(q)
     return q
 
@@ -146,12 +149,50 @@ def _fire_webhooks(event_type: str, payload: dict) -> None:
         log.warning(f"webhooks for {event_type} not sent: {exc}")
 
 
-def _push_progress(event: dict) -> None:
-    external = _v1_event(event)
+# Each running job's last progress, for a page that wasn't there to hear it (_paused_now)
+_last_progress: dict[str, dict] = {}
+
+
+def _paused_now() -> list[dict]:
+    """What a page has to hear to show the paused downloads. PAUSE is said once and a paused
+    download sends nothing more: a page opened (or reconnected) since showed nothing running, and
+    no RESUME. Nothing running: nothing; not paused: that alone. Read and queued under _sse_lock:
+    a RESUME pressed meanwhile is then heard after it, never before."""
+    running = [{**event, "speed": 0, "eta": None} for event in _last_progress.values()]
+    if not running:
+        return []
+    return [*running, {"status": "paused"}] if downloader.is_paused() else [{"status": "resumed"}]
+
+
+def _tell_paused() -> None:
+    """A job began or ended while the others are paused: the page took its end for the pause's."""
     with _sse_lock:
+        if downloader.is_paused():
+            _deliver([(q, event) for event in _paused_now() for q in _sse_subscribers])
+
+
+def _push_progress(event: dict) -> None:
+    event = outcomes.recent.note(event)
+    external = _v1_event(event)
+    status, job_id = event.get("status"), event.get("job_id")
+    with _sse_lock:
+        if job_id and status in ("starting", "downloading"):
+            _last_progress[job_id] = event
+        elif job_id and status in jobs.TERMINAL_EVENTS:
+            _last_progress.pop(job_id, None)
         deliveries = [(q, event) for q in _sse_subscribers]
         if external is not None:
             deliveries += [(q, external) for q in _sse_external]
+    _deliver(deliveries)
+    if job_id and (status == "starting" or status in jobs.TERMINAL_EVENTS):
+        _tell_paused()
+    if status in ("complete", "error"):
+        threading.Thread(target=_fire_webhooks, args=(status, event), daemon=True).start()
+    # The desktop shell's tray and taskbar button, and its notifications when no window is open
+    shell.observe(event)
+
+
+def _deliver(deliveries: list[tuple[queue.Queue, dict]]) -> None:
     for q, item in deliveries:
         try:
             q.put_nowait(item)
@@ -162,11 +203,6 @@ def _push_progress(event: dict) -> None:
                 q.put_nowait(item)
             except (queue.Empty, queue.Full):
                 pass
-    status = event.get("status")
-    if status in ("complete", "error"):
-        threading.Thread(target=_fire_webhooks, args=(status, event), daemon=True).start()
-    # The desktop shell's tray and taskbar button, and its notifications when no window is open
-    shell.observe(event)
 
 
 # What /api/v1/events passes on: the progress of jobs, never file paths,
@@ -635,7 +671,8 @@ def api_open_folder() -> Response:
     data = request.get_json(force=True) or {}
     path = _text(data, "path")
     # A file that is gone still shows its folder (show_in_folder); with neither, there is nothing to show
-    if not path or not (os.path.exists(path) or os.path.isdir(os.path.dirname(path))):
+    # (normpath: of "…/New/", dirname alone is "…/New")
+    if not path or not (os.path.exists(path) or os.path.isdir(os.path.dirname(os.path.normpath(path)))):
         return jsonify({"error": "Folder not found"}), 404
     threading.Thread(target=desktop.show_in_folder, args=(path,), daemon=True).start()
     return jsonify({"ok": True})
@@ -1148,6 +1185,21 @@ def api_queue_status() -> Response:
     return jsonify(jobs.manager.status())
 
 
+@app.route("/api/queue/outcomes")
+def api_queue_outcomes() -> Response:
+    """What finished and failed since the app started, for a page that wasn't there (outcomes.py)."""
+    return jsonify({"events": outcomes.recent.events()})
+
+
+@app.route("/api/queue/outcomes/clear", methods=["POST"])
+def api_queue_outcomes_clear() -> Response:
+    which = (request.json or {}).get("which")
+    if which not in ("completed", "failed"):
+        return jsonify({"error": "which must be 'completed' or 'failed'"}), 400
+    outcomes.recent.clear(which)
+    return jsonify({"status": "cleared"})
+
+
 # ── Webhooks ──────────────────────────────────────────────────────────────────
 
 @app.route("/api/webhooks", methods=["GET"])
@@ -1427,7 +1479,7 @@ def api_vault_playlists_get() -> Response:
         "playlists": cfg.get("vault_playlists", {}).get(path, []),
         # What a sync of this folder will use unless told otherwise — the
         # sync dialog starts from it instead of always offering 1080p video
-        "sync_format": _vault.default_sync_format(path, lib, cfg) if path else {},
+        "sync_format": _vault.shown_sync_format(path, lib, cfg) if path else {},
         # ADD PLAYLIST's SYNC MODE: the sync dialog opens on it (MIRROR shows
         # the mirror preview before anything is deleted)
         "sync_mode": "mirror" if _library.wants_mirror(lib) else "add",
