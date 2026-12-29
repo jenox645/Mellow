@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-from . import shell
+from . import shell, words
 from .constants import (
     DIALOG_TIMEOUT_SECS,
     EXPLORER_FIND_SECS,
@@ -308,8 +308,8 @@ def _shell_dialog(**question: Any) -> str:
 def _tk_open_file(extension: str) -> str:
     if not tkinter_available:
         return ""
-    filetypes = ([("Text files", f"*{extension}"), ("All files", "*.*")] if extension
-                 else [("All files", "*.*")])
+    filetypes = ([(words.say("text_files"), f"*{extension}"), (words.say("all_files"), "*.*")] if extension
+                 else [(words.say("all_files"), "*.*")])
     return _tk_dialog("askopenfilename", filetypes=filetypes)
 
 
@@ -327,7 +327,7 @@ def _tk_folder(initial: str) -> str:
 # show one: the next way is tried).
 
 APP_WINDOW_TITLE = "MellowDLP"   # gui/app.jsx: the window's title ends with it
-DIALOG_TITLES = {"folder": "Choose a folder", "file": "Choose a file"}
+_DIALOG_TITLES = {"folder": "choose_folder", "file": "choose_file"}   # words.py
 
 # One dialog at a time, like Tk's lock: a second BROWSE waits for the first
 _dialog_lock = threading.Lock()
@@ -433,8 +433,8 @@ def portal_options(kind: str, folder: str, extension: str, token: str) -> dict:
     if folder:
         options["current_folder"] = ("ay", os.fsencode(folder) + b"\0")
     if extension:
-        options["filters"] = ("a(sa(us))", [("Text files", [(0, f"*{extension}")]),
-                                            ("All files", [(0, "*")])])
+        options["filters"] = ("a(sa(us))", [(words.say("text_files"), [(0, f"*{extension}")]),
+                                            (words.say("all_files"), [(0, "*")])])
     return options
 
 
@@ -492,7 +492,7 @@ def _portal_ask(conn: Any, kind: str, folder: str, extension: str, parent: int |
     Proxy(message_bus, conn, timeout=PORTAL_REPLY_SECS).AddMatch(rule)
     with conn.filter(rule, bufsize=16) as responses:
         ask = new_method_call(chooser, "OpenFile", "ssa{sv}", (
-            f"x11:{parent:x}" if parent else "", DIALOG_TITLES[kind],
+            f"x11:{parent:x}" if parent else "", words.say(_DIALOG_TITLES[kind]),
             portal_options(kind, folder, extension, token)))
         (handle,) = unwrap_msg(conn.send_and_get_reply(ask, timeout=PORTAL_REPLY_SECS))
         deadline = time.monotonic() + DIALOG_TIMEOUT_SECS
@@ -519,7 +519,8 @@ def _portal_ask(conn: Any, kind: str, folder: str, extension: str, parent: int |
 
 def tool_argv(tool: str, kind: str, folder: str, extension: str, parent: int | None) -> list[str]:
     """The command line that asks `tool` (zenity or kdialog) for a file or folder."""
-    title = DIALOG_TITLES[kind]
+    title = words.say(_DIALOG_TITLES[kind])
+    text_files, all_files = words.say("text_files"), words.say("all_files")
     if tool == "zenity":
         argv = ["zenity", "--file-selection", f"--title={title}", "--modal"]
         if kind == "folder":
@@ -527,7 +528,7 @@ def tool_argv(tool: str, kind: str, folder: str, extension: str, parent: int | N
         if folder:
             argv.append("--filename=" + folder.rstrip("/") + "/")   # opens inside it (a Linux tool: always "/")
         if extension:
-            argv += [f"--file-filter=Text files | *{extension}", "--file-filter=All files | *"]
+            argv += [f"--file-filter={text_files} | *{extension}", f"--file-filter={all_files} | *"]
     else:
         start = folder or str(Path.home())
         if kind == "folder":
@@ -535,7 +536,7 @@ def tool_argv(tool: str, kind: str, folder: str, extension: str, parent: int | N
         else:
             argv = ["kdialog", "--getopenfilename", start]
             if extension:
-                argv.append(f"*{extension}|Text files\n*|All files")
+                argv.append(f"*{extension}|{text_files}\n*|{all_files}")
         argv += ["--title", title]
     if parent:
         argv += [f"--attach={parent}"] if tool == "zenity" else ["--attach", str(parent)]
