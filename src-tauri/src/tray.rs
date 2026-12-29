@@ -9,6 +9,7 @@ use tauri::window::ProgressBarStatus;
 use tauri::{AppHandle, Wry};
 
 use crate::channel::State;
+use crate::words::{self, Words};
 
 pub const TRAY_ID: &str = "main";
 // Windows cuts a tray tooltip at 127 characters
@@ -22,10 +23,36 @@ const BAR_DONE: [u8; 4] = [0x2f, 0xd8, 0xf5, 0xff]; // Classic's cyan
 const BAR_PAUSED: [u8; 4] = [0xf5, 0xb0, 0x2f, 0xff]; // Classic's amber
 const BAR_LEFT: [u8; 4] = [0x1c, 0x2a, 0x3a, 0xff];
 
-/// The menu items whose text or state follows the backend's state.
+/// The menu items: their text follows the app's language, some their state the backend's.
 pub struct TrayMenu {
-    pub pause: MenuItem<Wry>,
-    pub sync: MenuItem<Wry>,
+    show: MenuItem<Wry>,
+    pause: MenuItem<Wry>,
+    paste: MenuItem<Wry>,
+    sync: MenuItem<Wry>,
+    folder: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
+}
+
+impl TrayMenu {
+    /// The menu for the backend's state, in the app's language.
+    pub fn apply(&self, state: &State, words: Words) {
+        let (pause, enabled) = pause_item(state);
+        for (item, key) in [
+            (&self.show, "shell.tray.show"),
+            (&self.pause, pause),
+            (&self.paste, "shell.tray.paste"),
+            (&self.sync, "shell.tray.sync"),
+            (&self.folder, "shell.tray.folder"),
+            (&self.quit, "shell.tray.quit"),
+        ] {
+            let text = words.t(key, &[]);
+            if item.text().ok().as_deref() != Some(text.as_str()) {
+                let _ = item.set_text(text);
+            }
+        }
+        let _ = self.pause.set_enabled(enabled);
+        let _ = self.sync.set_enabled(state.linked_folders > 0);
+    }
 }
 
 pub fn build(
@@ -33,12 +60,12 @@ pub fn build(
     on_menu: impl Fn(&AppHandle, &str) + Send + Sync + 'static,
     on_click: impl Fn(&AppHandle) + Send + Sync + 'static,
 ) -> tauri::Result<(TrayIcon, TrayMenu)> {
-    let show = MenuItem::with_id(app, "show", "Show MellowDLP", true, None::<&str>)?;
-    let pause = MenuItem::with_id(app, "pause", "Pause all downloads", false, None::<&str>)?;
-    let paste = MenuItem::with_id(app, "paste", "Download the copied link", true, None::<&str>)?;
-    let sync = MenuItem::with_id(app, "sync", "Sync all folders now", false, None::<&str>)?;
-    let folder = MenuItem::with_id(app, "folder", "Open the download folder", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit MellowDLP", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", words::t("shell.tray.show", &[]), true, None::<&str>)?;
+    let pause = MenuItem::with_id(app, "pause", words::t("shell.tray.pause", &[]), false, None::<&str>)?;
+    let paste = MenuItem::with_id(app, "paste", words::t("shell.tray.paste", &[]), true, None::<&str>)?;
+    let sync = MenuItem::with_id(app, "sync", words::t("shell.tray.sync", &[]), false, None::<&str>)?;
+    let folder = MenuItem::with_id(app, "folder", words::t("shell.tray.folder", &[]), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", words::t("shell.tray.quit", &[]), true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -64,7 +91,7 @@ pub fn build(
             }
         })
         .build(app)?;
-    Ok((tray, TrayMenu { pause, sync }))
+    Ok((tray, TrayMenu { show, pause, paste, sync, folder, quit }))
 }
 
 /// The tray picture: the glyph, with the first download's progress along its
@@ -94,37 +121,41 @@ pub fn shown_pct(state: &State) -> Option<f64> {
     }
 }
 
-pub fn tooltip(state: &State) -> String {
+pub fn tooltip(state: &State, words: Words) -> String {
     let mut parts: Vec<String> = Vec::new();
-    let pct = state.pct.map(|p| format!("{p:.0}%")).unwrap_or_default();
+    let pct = state.pct.map(|p| words.percent(p));
+    let title = state.title.as_deref().filter(|t| !t.is_empty());
     match state.phase.as_str() {
-        "downloading" => parts.push(format!("▼ {pct} {}", state.title.as_deref().unwrap_or("")).trim_end().to_string()),
-        "processing" => parts.push(format!("Processing {}", state.title.as_deref().unwrap_or("")).trim_end().to_string()),
-        "starting" => parts.push("Starting a download".into()),
-        "paused" => parts.push(format!("Paused at {pct}").trim_end().to_string()),
+        "downloading" => {
+            parts.push([Some("▼"), pct.as_deref(), title].into_iter().flatten().collect::<Vec<_>>().join(" "));
+        }
+        "processing" => parts.push(match title {
+            Some(title) => words.t("shell.tip.processingItem", &[("title", title)]),
+            None => words.t("shell.tip.processing", &[]),
+        }),
+        "starting" => parts.push(words.t("shell.tip.starting", &[])),
+        "paused" => parts.push(match &pct {
+            Some(pct) => words.t("shell.tip.pausedAt", &[("pct", pct)]),
+            None => words.t("shell.tip.paused", &[]),
+        }),
         _ => {}
     }
     if state.active > 1 {
-        parts.push(format!("{} running", state.active));
+        parts.push(words.t("shell.tip.running", &[("count", &state.active.to_string())]));
     }
     if state.queued > 0 {
-        parts.push(format!("{} waiting", state.queued));
+        parts.push(words.t("shell.tip.waiting", &[("count", &state.queued.to_string())]));
     }
-    if state.scheduled > 0 {
-        let when = state.next_start.as_deref().unwrap_or("later");
-        parts.push(if state.scheduled == 1 {
-            format!("1 download at {when}")
-        } else {
-            format!("{} downloads, first at {when}", state.scheduled)
-        });
+    if let (Some(when), true) = (&state.next_start, state.scheduled > 0) {
+        parts.push(words.t("shell.tip.later", &[("count", &state.scheduled.to_string()), ("when", when)]));
     }
     if state.phase == "idle" || state.phase.is_empty() {
         if let Some(sync) = &state.daily_sync {
-            if sync.folders > 0 {
-                parts.push(format!("Daily sync at {}", sync.time));
+            parts.push(if sync.folders > 0 {
+                words.t("shell.tip.dailySync", &[("time", &sync.time)])
             } else {
-                parts.push("Auto-sync on".into());
-            }
+                words.t("shell.tip.autoSync", &[])
+            });
         }
     }
     let text = if parts.is_empty() { "MellowDLP".to_string() } else { format!("MellowDLP — {}", parts.join(" · ")) };
@@ -146,12 +177,12 @@ pub fn taskbar(state: &State) -> (ProgressBarStatus, Option<u64>) {
     }
 }
 
-/// The pause item: what it says and whether it can be clicked.
+/// The pause item: what it says (its key) and whether it can be clicked.
 pub fn pause_item(state: &State) -> (&'static str, bool) {
     if state.phase == "paused" {
-        ("Resume all downloads", true)
+        ("shell.tray.resume", true)
     } else {
-        ("Pause all downloads", state.active > 0)
+        ("shell.tray.pause", state.active > 0)
     }
 }
 
@@ -159,6 +190,7 @@ pub fn pause_item(state: &State) -> (&'static str, bool) {
 mod tests {
     use super::*;
     use crate::channel::DailySync;
+    use crate::words::{EN, FR};
 
     fn state(phase: &str) -> State {
         State { phase: phase.into(), ..State::default() }
@@ -166,22 +198,43 @@ mod tests {
 
     #[test]
     fn tooltips() {
-        assert_eq!(tooltip(&state("idle")), "MellowDLP");
+        assert_eq!(tooltip(&state("idle"), EN), "MellowDLP");
         let s = State { pct: Some(42.4), title: Some("A song".into()), active: 1, queued: 2, ..state("downloading") };
-        assert_eq!(tooltip(&s), "MellowDLP — ▼ 42% A song · 2 waiting");
+        assert_eq!(tooltip(&s, EN), "MellowDLP — ▼ 42% A song · 2 waiting");
         let s = State { pct: Some(10.0), active: 1, ..state("paused") };
-        assert_eq!(tooltip(&s), "MellowDLP — Paused at 10%");
+        assert_eq!(tooltip(&s, EN), "MellowDLP — Paused at 10%");
         let s = State { scheduled: 1, next_start: Some("02:00".into()), ..state("idle") };
-        assert_eq!(tooltip(&s), "MellowDLP — 1 download at 02:00");
+        assert_eq!(tooltip(&s, EN), "MellowDLP — 1 download at 02:00");
         let sync = DailySync { time: "03:00".into(), folders: 2, other_folders: 0 };
         let s = State { daily_sync: Some(sync), ..state("idle") };
-        assert_eq!(tooltip(&s), "MellowDLP — Daily sync at 03:00");
+        assert_eq!(tooltip(&s, EN), "MellowDLP — Daily sync at 03:00");
+    }
+
+    #[test]
+    fn tooltips_in_french() {
+        let s = State { pct: Some(42.4), title: Some("A song".into()), active: 3, queued: 2, ..state("downloading") };
+        assert_eq!(tooltip(&s, FR), "MellowDLP — ▼ 42\u{a0}% A song · 3 en cours · 2 en attente");
+        let s = State { pct: Some(10.0), active: 1, ..state("paused") };
+        assert_eq!(tooltip(&s, FR), "MellowDLP — En pause à 10\u{a0}%");
+        let s = State { title: Some("A song".into()), active: 1, ..state("processing") };
+        assert_eq!(tooltip(&s, FR), "MellowDLP — Traitement : A song");
+        let sync = DailySync { time: "03:00".into(), folders: 2, other_folders: 0 };
+        let s = State { scheduled: 2, next_start: Some("02:00".into()), daily_sync: Some(sync), ..state("idle") };
+        assert_eq!(tooltip(&s, FR), "MellowDLP — 2 téléchargements, le premier à 02:00 · Synchro du jour à 03:00");
+    }
+
+    #[test]
+    fn a_tooltip_with_nothing_to_name() {
+        let s = State { active: 1, ..state("downloading") };
+        assert_eq!(tooltip(&s, EN), "MellowDLP — ▼");
+        assert_eq!(tooltip(&State { active: 1, ..state("paused") }, EN), "MellowDLP — Paused");
+        assert_eq!(tooltip(&State { active: 1, ..state("processing") }, EN), "MellowDLP — Processing");
     }
 
     #[test]
     fn a_long_tooltip_is_cut() {
         let s = State { pct: Some(1.0), title: Some("x".repeat(300)), ..state("downloading") };
-        let text = tooltip(&s);
+        let text = tooltip(&s, EN);
         assert_eq!(text.chars().count(), TOOLTIP_MAX_CHARS);
         assert!(text.ends_with('…'));
     }
@@ -196,9 +249,9 @@ mod tests {
 
     #[test]
     fn the_pause_item() {
-        assert_eq!(pause_item(&state("idle")), ("Pause all downloads", false));
-        assert_eq!(pause_item(&State { active: 1, ..state("downloading") }), ("Pause all downloads", true));
-        assert_eq!(pause_item(&State { active: 1, ..state("paused") }), ("Resume all downloads", true));
+        assert_eq!(pause_item(&state("idle")), ("shell.tray.pause", false));
+        assert_eq!(pause_item(&State { active: 1, ..state("downloading") }), ("shell.tray.pause", true));
+        assert_eq!(pause_item(&State { active: 1, ..state("paused") }), ("shell.tray.resume", true));
     }
 
     #[test]

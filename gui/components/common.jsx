@@ -1,7 +1,7 @@
 // Small shared components: toggles, mascot renderer, modals, toasts, charts.
 'use strict';
 
-import { API } from '../lib/api.js';
+import { openFile, openFolder } from '../lib/files.js';
 import { togglesFor } from '../lib/formats.js';
 import { cssVar, fmtChartDay, fmtPct, jobName, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
 import { Ico } from './icons.jsx';
@@ -52,8 +52,8 @@ export function FormatToggles({ values, onChange, media, hints }) {
 // OPEN / FOLDER links for a downloaded file (finished-item rows)
 export function FileActions({ path }) {
   if (!path) return null;
-  const open = (e) => { e.stopPropagation(); API.post('/api/vault/open-file', { path }).catch(() => {}); };
-  const folder = (e) => { e.stopPropagation(); API.post('/api/open-folder', { path }).catch(() => {}); };
+  const open = (e) => { e.stopPropagation(); openFile(path); };
+  const folder = (e) => { e.stopPropagation(); openFolder(path); };
   return (
     <span className="file-actions" title={path}>
       <span className="info-prev-link" onClick={open}>{t('files.open')}</span>

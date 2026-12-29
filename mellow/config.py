@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Callable
 
 from .constants import RECENT_OUTPUT_DIRS_KEEP, SPONSORBLOCK_REMOVE_CATEGORIES, UI_THEME_RENAMED
+from .datadir import swap_in
 
 log = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ _DEFAULTS: dict = {
     "global_shortcut": "Ctrl+Alt+D",  # desktop app: download the copied link from anywhere ("" = off)
     "vault_sync_schedule": {},        # per-folder interval overrides
     "vault_budgets": {},              # per-folder storage caps (bytes)
-    "update_check_on_launch": True,   # yt-dlp staleness toast on startup
+    "update_check_on_launch": True,   # look for a newer yt-dlp (at start, once a day) and MellowDLP (at start, every 6 h)
     "last_seen_version": "",          # What's new: the notes since this version show once
     "clipboard_watch": True,          # Feed banner when a media URL is copied
     "completion_sound": False,        # chime when a download finishes
@@ -187,13 +188,13 @@ def _backup_corrupt() -> None:
 
 
 def write_atomic(path: Path, data: bytes) -> None:
-    """Write a file whole or not at all: a temp file next to it, then os.replace.
+    """Write a file whole or not at all: a temp file next to it, then swapped in.
     A crash mid-write leaves the old file, never a torn one."""
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name, suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
-        os.replace(tmp, str(path))
+        swap_in(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)

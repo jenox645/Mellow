@@ -141,7 +141,7 @@
       "notifications": "Notifications du bureau",
       "notificationsSub": "Une notification du système quand un téléchargement finit ou échoue et que la fenêtre est en arrière-plan",
       "updateCheck": "Chercher les mises à jour au lancement",
-      "updateCheckSub": "Une fois par jour, prévient quand yt-dlp n’est plus à jour",
+      "updateCheckSub": "Cherche une nouvelle version de MellowDLP (au démarrage, puis toutes les 6 heures) et de yt-dlp (une fois par jour)",
       "sound": "Son de fin",
       "soundSub": "Un petit carillon quand un téléchargement finit"
     },
@@ -977,7 +977,10 @@
       "lengthsRunning": "■ ARRÊTER · {done}/{total}",
       "lengthsStopHint": "Arrêter la vérification",
       "lyrics": "≡ PAROLES",
-      "lyricsHint": "Chercher les paroles synchronisées des {count} morceau(x) d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit",
+      "lyricsHint": {
+        "one": "Chercher les paroles synchronisées du {count} morceau d’ici qui n’en a pas, et les enregistrer en .lrc à côté. Son nom est envoyé à LRCLIB, un site de paroles gratuit",
+        "other": "Chercher les paroles synchronisées des {count} morceaux d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit"
+      },
       "lyricsRunning": "■ ARRÊTER · {done}/{total}",
       "lyricsStopHint": "Arrêter la recherche de paroles ; celles déjà trouvées restent",
       "lyricsTag": "A des paroles synchronisées (.lrc)",
@@ -1349,6 +1352,7 @@
       },
       "noChanges": "Rien à changer — le dossier correspond à toutes ses playlists.",
       "label": "{name} — synchro miroir",
+      "notYoutube": "⚠ Rien ne sera supprimé : le miroir ne reconnaît que les vidéos de YouTube, pas celles des autres sites.",
       "done": "Miroir appliqué",
       "doneText": {
         "one": "{count} fichier supprimé, les nouveautés arrivent",
@@ -1403,7 +1407,7 @@
       "linkedText": "Playlist liée à {folder}",
       "nameRequired": "Il faut un nom",
       "added": "Ajoutée au VAULT",
-      "addedText": "{name} gardée dans la bibliothèque"
+      "addedText": "{name} gardée dans le Vault"
     }
   },
   "units": {
@@ -2485,6 +2489,7 @@
     "updateNotHere": "La mise à jour automatique n’existe pas sur ce système : téléchargez la nouvelle version.",
     "updateAsInstalled": "{path} ne peut pas être remplacé par cet utilisateur : mettez-le à jour comme il a été installé.",
     "updateNotYours": "{path} ne peut pas être remplacé par cet utilisateur : téléchargez la nouvelle version.",
+    "updateNotStarted": "MellowDLP {version} a été téléchargé mais n’a pas démarré sur ce système : {old} a été remis en place.",
     "updateSource": "Lancé depuis les sources : récupérez la nouvelle version et recompilez.",
     "updatePackage": "Installé depuis un .deb ou un .rpm : votre gestionnaire de paquets le met à jour, ou téléchargez la nouvelle version.",
     "updateNoSum": "{sums} ne donne pas d’empreinte pour {name}",
@@ -2586,7 +2591,10 @@
     "noPlaylist": "Aucune playlist liée",
     "noBudget": "Pas de budget fixé pour ce dossier",
     "noLink": "Aucun lien de playlist",
-    "noKey": "Cette clé n’existe pas"
+    "noKey": "Cette clé n’existe pas",
+    "folderNotFound": "Dossier introuvable",
+    "noDialogsLinux": "Aucune fenêtre de choix de fichiers disponible : installez zenity (ou kdialog), ou le tkinter de Python",
+    "noDialogs": "Aucune fenêtre de choix de fichiers disponible (tkinter manque)"
   },
   "tactical": {
     "feed": {
@@ -3178,6 +3186,126 @@
       "launchReady": "PRÊT À PARTIR",
       "skipAnywhere": "CLIQUEZ POUR PASSER",
       "linkTo": "LIEN {host}"
+    }
+  },
+  "shell": {
+    "tray": {
+      "show": "Afficher MellowDLP",
+      "pause": "Mettre les téléchargements en pause",
+      "resume": "Reprendre les téléchargements",
+      "paste": "Télécharger le lien copié",
+      "sync": "Synchroniser tous les dossiers",
+      "folder": "Ouvrir le dossier de téléchargement",
+      "quit": "Quitter MellowDLP"
+    },
+    "tip": {
+      "processing": "Traitement en cours",
+      "processingItem": "Traitement : {title}",
+      "starting": "Un téléchargement démarre",
+      "paused": "En pause",
+      "pausedAt": "En pause à {pct}",
+      "running": "{count} en cours",
+      "waiting": "{count} en attente",
+      "later": {
+        "one": "{count} téléchargement à {when}",
+        "other": "{count} téléchargements, le premier à {when}"
+      },
+      "dailySync": "Synchro du jour à {time}",
+      "autoSync": "Synchro auto activée"
+    },
+    "startPage": {
+      "again": "Relancer"
+    },
+    "dialog": {
+      "files": "Fichiers {type}",
+      "all": "Tous les fichiers"
+    },
+    "backend": {
+      "stopped": "Le moteur de MellowDLP s’est arrêté : voir {log}",
+      "stoppedEarly": "Le moteur de MellowDLP s’est arrêté avant d’être prêt : voir {log}",
+      "notStarted": "Impossible de lancer {what} : {error}",
+      "badLink": "Lien de connexion inattendu : {url}"
+    },
+    "update": {
+      "unreadable": "Impossible de lire la mise à jour : {error}",
+      "none": "Aucune version plus récente que la {version} n’est publiée.",
+      "unverified": "Le téléchargement n’a pas pu être vérifié : {error}",
+      "notInstalled": "La mise à jour n’a pas pu être installée : {error}"
+    },
+    "someFolder": "un dossier du Vault",
+    "notes": {
+      "inTray": {
+        "title": "MellowDLP tourne toujours",
+        "body": "Les téléchargements et la synchro du jour continuent depuis la zone de notification. Clic droit sur l’icône pour quitter ; pour changer cela : Config → Tourner en arrière-plan."
+      },
+      "stopped": {
+        "title": "MellowDLP s’est arrêté",
+        "body": "{why}"
+      },
+      "shortcut": {
+        "title": "Raccourci non activé",
+        "body": "{shortcut} ne peut pas servir ({error}). Config → En arrière-plan."
+      },
+      "alreadyOpen": {
+        "title": "MellowDLP était déjà ouvert",
+        "body": "Le lien est dans le presse-papiers : collez-le dans le Feed."
+      },
+      "alreadyOpenLink": {
+        "title": "MellowDLP était déjà ouvert",
+        "body": "{url}"
+      },
+      "notUpdated": {
+        "title": "MellowDLP n’a pas été mis à jour",
+        "body": "{why}"
+      },
+      "syncedAlone": {
+        "title": {
+          "one": "{count} nouveauté dans {folder}",
+          "other": "{count} nouveautés dans {folder}"
+        },
+        "body": "Synchro faite en arrière-plan."
+      },
+      "synced": {
+        "title": {
+          "one": "{count} nouveauté dans {folder}",
+          "other": "{count} nouveautés dans {folder}"
+        },
+        "body": "Synchro terminée."
+      },
+      "failed": {
+        "title": "Téléchargement échoué",
+        "body": "{why}"
+      },
+      "finished": {
+        "title": "Téléchargements terminés",
+        "body": {
+          "one": "{count} téléchargement enregistré.",
+          "other": "{count} téléchargements enregistrés."
+        }
+      },
+      "noLink": {
+        "title": "Aucun lien à télécharger",
+        "body": "Copiez le lien d’une vidéo ou d’une playlist, puis réessayez."
+      },
+      "downloading": {
+        "title": "Téléchargement",
+        "body": "{url}"
+      },
+      "nothingSynced": {
+        "title": "Rien de synchronisé",
+        "body": "Introuvable : {folders}. Rebranchez le disque, puis TOUT SYNCHRO."
+      },
+      "nothingToSync": {
+        "title": "Rien à synchroniser",
+        "body": "Liez d’abord une playlist à un dossier du Vault (Vault → un dossier → SYNCHRONISER)."
+      },
+      "resumed": {
+        "title": "Téléchargements repris",
+        "body": {
+          "one": "{count} téléchargement inachevé remis en file.",
+          "other": "{count} téléchargements inachevés remis en file."
+        }
+      }
     }
   }
 }
