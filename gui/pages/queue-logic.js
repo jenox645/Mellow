@@ -12,10 +12,14 @@ import { eachInOurWords } from '../lib/server-text.js';
 import { jobName } from '../lib/util.js';
 
 export function useQueuePage(props) {
-  const { dlState, showNotif, activeJobs, playlistItems, failedItems, syncPlan } = props;
+  const { dlState, showNotif, activeJobs, playlistItems, failedItems, syncPlan, isPaused } = props;
   const isDownloading = dlState && dlState.pct !== undefined;
   // Every running job (Concurrent Downloads > 1), not just the one on the Feed
-  const activeCount = Math.max(Object.keys(activeJobs || {}).length, isDownloading ? 1 : 0);
+  const runningCount = Math.max(Object.keys(activeJobs || {}).length, isDownloading ? 1 : 0);
+  // PAUSE stops them all: each is counted once, as active or as paused
+  const activeCount = isPaused ? 0 : runningCount, pausedCount = isPaused ? runningCount : 0;
+  // The server's list knows no "paused": its running jobs are, while the page is
+  const jobStatus = job => (isPaused && job.status === 'active' ? 'paused' : job.status);
   const queueCount = playlistItems ? playlistItems.length : 0;
   const [qTab, setQTab] = React.useState('pending');
   // The IN FOLDER tab leaves with the sync it belongs to
@@ -98,9 +102,9 @@ export function useQueuePage(props) {
   return {
     ...props,
     // the counters
-    isDownloading, activeCount, queueCount, queuedJobsCount,
+    isDownloading, activeCount, pausedCount, queueCount, queuedJobsCount,
     // the server's job queue
-    jobs, loadJobs, handleCancelJob, startJobNow, retryJob, handleReorder,
+    jobs, jobStatus, loadJobs, handleCancelJob, startJobNow, retryJob, handleReorder,
     // the shown download
     handleCancel,
     // the playlist panel's tabs, failed items

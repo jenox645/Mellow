@@ -36,7 +36,7 @@ export function TacticalQueueView({
         <div className="tq-stats" data-tour="queue-stats">
           <LabelBlock value={pad(activeCount)} caption={t('queue.stats.active')} className={activeCount ? 'live' : ''} />
           <LabelBlock value={pad(queued.length + queueCount)} caption={t('queue.stats.queued')} />
-          <LabelBlock value={pad(isPaused ? activeCount : (pausedCount || 0))} caption={t('queue.stats.paused')} className={isPaused ? 'warn' : ''} />
+          <LabelBlock value={pad(pausedCount)} caption={t('queue.stats.paused')} className={isPaused ? 'warn' : ''} />
           <LabelBlock value={pad(failedCount || 0)} caption={t('queue.stats.failed')} className={failedCount ? 'bad' : ''} />
           {playlistItems && playlistItems.length > 0 && (
             <button type="button" className="tx-btn danger" onClick={() => setPlaylistItems && setPlaylistItems(null)}>{t('tactical.queue.clearList')}</button>
@@ -45,7 +45,7 @@ export function TacticalQueueView({
       </PageHead>
 
       <section className="tx-block tq-lanes" data-tour="queue-active">
-        <Caption num="A" title={t('tactical.queue.lanes')} jp="稼働">{lanes.length ? <span className="tq-cap-note">{t('tactical.queue.running', { count: lanes.length })}{isPaused ? ' · ' + t('tactical.queue.hold') : ''}</span> : null}</Caption>
+        <Caption num="A" title={t('tactical.queue.lanes')} jp="稼働">{lanes.length ? <span className="tq-cap-note">{t('tactical.queue.' + (isPaused ? 'paused' : 'running'), { count: lanes.length })}</span> : null}</Caption>
         {lanes.length === 0 && (
           <div className="tq-idle"><Node kind="dot" size={10} /> <span>{t('tactical.queue.lanesIdle')}</span><span className="tq-idle-sub">{t('tactical.queue.lanesIdleSub')}</span></div>
         )}

@@ -22,10 +22,10 @@ export function QueuePage({ View = ClassicQueueView, ...props }) {
 export function ClassicQueueView({
   dlState, showNotif, activeJobs, playlistItems, setPlaylistItems, completedItems, failedItems, playlistTotalCount,
   playlistCompletedCount, isPaused, pausedCount, failedCount, syncJobLabel, syncPlan, playlistJobId, onPause, onResume,
-  onClearCompleted, onClearFailed, isDownloading, activeCount, queueCount, queuedJobsCount, jobs, handleCancelJob,
+  onClearCompleted, onClearFailed, isDownloading, activeCount, queueCount, queuedJobsCount, jobs, jobStatus, handleCancelJob,
   startJobNow, retryJob, handleReorder, handleCancel, qTab, setQTab, handleRetryFailed, handleRetryAll,
 }) {
-  const JOB_BADGE = { queued: 'queued', active: 'downloading', complete: 'completed', failed: 'failed', cancelled: 'queued' };
+  const JOB_BADGE = { queued: 'queued', active: 'downloading', paused: 'paused', complete: 'completed', failed: 'failed', cancelled: 'queued' };
   const JOB_COLOR = { queued: 'var(--accent)', complete: 'var(--success)', failed: 'var(--danger)', cancelled: 'var(--t4)' };
 
   return (
@@ -50,7 +50,7 @@ export function ClassicQueueView({
           <div className="stat-label">{t('queue.stats.queued')}</div>
           <div className="stat-value cyan">{jobs.filter(j => j.status === 'queued').length + queueCount}</div>
         </div>
-        <div className="stat"><div className="stat-label">{t('queue.stats.paused')}</div><div className="stat-value" style={{ color: 'var(--warn)' }}>{isPaused ? activeCount : (pausedCount || 0)}</div></div>
+        <div className="stat"><div className="stat-label">{t('queue.stats.paused')}</div><div className="stat-value" style={{ color: 'var(--warn)' }}>{pausedCount}</div></div>
         <div className="stat"><div className="stat-label">{t('queue.stats.failed')}</div><div className="stat-value red">{failedCount || 0}</div></div>
       </div>
 
@@ -61,7 +61,7 @@ export function ClassicQueueView({
           <div className="ph">
             <span className="ptag amber">{t('queue.jobs.tag')}</span>
             <span className="ptitle">{t('queue.jobs.title')}</span>
-            <span className="psub">{tp('queue.jobs.counts', { queued: jobs.filter(j => j.status === 'queued').length, active: jobs.filter(j => j.status === 'active').length })}</span>
+            <span className="psub">{tp('queue.jobs.' + (isPaused ? 'countsPaused' : 'counts'), { queued: jobs.filter(j => j.status === 'queued').length, active: jobs.filter(j => j.status === 'active').length })}</span>
           </div>
           {jobs.map(job => {
             const live = activeJobs && activeJobs[job.id];
@@ -76,10 +76,10 @@ export function ClassicQueueView({
                   {job.status === 'active' && live && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3 }}>
                       <div className="prog-bar" style={{ height: 3, flex: 1 }}>
-                        <div className="prog-bar-fill" style={{ width: (live.pct || 0) + '%' }} />
+                        <div className="prog-bar-fill" style={{ width: (live.pct || 0) + '%', background: isPaused ? 'var(--warn)' : undefined }} />
                       </div>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--accent)', flexShrink: 0 }}>
-                        {tp('units.percent', { value: fmtNumber(live.pct || 0, 0) })} · {fmtSpeed(live.speed)}
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: isPaused ? 'var(--warn)' : 'var(--accent)', flexShrink: 0 }}>
+                        {tp('units.percent', { value: fmtNumber(live.pct || 0, 0) })}{isPaused ? '' : <> · {fmtSpeed(live.speed)}</>}
                       </span>
                     </div>
                   )}
@@ -95,7 +95,7 @@ export function ClassicQueueView({
                       onClick={() => startJobNow(job)}>{t('queue.jobs.startNow')}</button>
                   </>
                 ) : (
-                  <span className={'q-st-badge ' + (JOB_BADGE[job.status] || 'queued')} style={{ color: JOB_COLOR[job.status] }}>{job.status ? t('queue.status.' + job.status) : ''}</span>
+                  <span className={'q-st-badge ' + (JOB_BADGE[jobStatus(job)] || 'queued')} style={{ color: JOB_COLOR[jobStatus(job)] }}>{job.status ? t('queue.status.' + jobStatus(job)) : ''}</span>
                 )}
                 {job.status === 'queued' && queuedJobsCount > 1 && (
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -125,8 +125,8 @@ export function ClassicQueueView({
         <div className="panel" style={{ marginBottom: 16 }} data-tour="queue-active">
           <div className="panel-hud" /><div className="panel-hud-br" />
           <div className="ph">
-            <span className="ptag">{t('queue.now.tag')}</span>
-            <span className="ptitle">{t('queue.now.title')}</span>
+            <span className="ptag">{isPaused ? t('queue.status.paused') : t('queue.now.tag')}</span>
+            <span className="ptitle">{isPaused ? t('queue.now.titlePaused') : t('queue.now.title')}</span>
             <span className="psub" style={{ color: 'var(--accent)' }}>
             {playlistTotalCount > 1
               ? `${playlistCompletedCount + 1} / ${playlistTotalCount} — ${fmtPct(dlState.pct || 0, 1)}`
@@ -145,7 +145,7 @@ export function ClassicQueueView({
               </div>
             </div>
             <span className="q-size">{fmtTotal(dlState)}</span>
-            <div className="q-status"><span className={'q-st-badge ' + (isPaused ? 'queued' : 'downloading')}>{isPaused ? t('queue.status.paused') : t('queue.status.active')}</span></div>
+            <div className="q-status"><span className={'q-st-badge ' + (isPaused ? 'paused' : 'downloading')}>{isPaused ? t('queue.status.paused') : t('queue.status.active')}</span></div>
             {isPaused
               ? <button className="btn btn-amber btn-sm" style={{ padding: '4px 8px', fontSize: 10.5 }} onClick={onResume}>▶</button>
               : <button className="btn btn-secondary btn-sm" style={{ padding: '4px 8px', fontSize: 10.5 }} onClick={onPause}>⏸</button>}

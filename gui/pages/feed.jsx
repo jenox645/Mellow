@@ -385,12 +385,12 @@ export function ClassicFeedView({
       <div className={'dl-panel panel' + (isDownloading ? ' open' : '')} style={{ marginBottom: 16 }} data-tour="feed-progress">
         <div className="panel-hud" /><div className="panel-hud-br" />
         <div className="ph">
-          <span className="ptag">{t('feed.progress.tag')}</span>
+          <span className="ptag">{isPaused ? t('feed.progress.paused') : t('feed.progress.tag')}</span>
           <span className="ptitle">{t('feed.progress.title') + ' — 処理中'}</span>
           <span className="psub">
             {playlistTotalCount > 1
-              ? t('feed.progress.activeCount', { done: playlistCompletedCount + 1, total: playlistTotalCount })
-              : isDownloading ? t('feed.progress.downloading') : t('feed.progress.waiting')}
+              ? t('feed.progress.' + (isPaused ? 'pausedCount' : 'activeCount'), { done: playlistCompletedCount + 1, total: playlistTotalCount })
+              : isPaused ? t('feed.progress.paused') : isDownloading ? t('feed.progress.downloading') : t('feed.progress.waiting')}
           </span>
         </div>
         {dlState && (

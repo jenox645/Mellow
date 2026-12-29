@@ -204,7 +204,8 @@ function diskSegments(free) {
 // tape that carries the live speed trace (STANDBY when idle), one health lamp that stays quiet while
 // yt-dlp and FFmpeg are fine and turns into its action when not (GET FFMPEG, its progress, a newer
 // MellowDLP), the disk as a segment gauge, and the download folder, short.
-export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, onAppUpdate, ffmpegInstall, onGetFfmpeg }) {
+export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, onAppUpdate, ffmpegInstall, onGetFfmpeg, dlState, isPaused }) {
+  const paused = !!dlState && isPaused;
   const pts = speedHistory.length ? speedHistory : [0];
   const currentSpeed = pts[pts.length - 1] || 0;
   const live = currentSpeed > 0;
@@ -220,7 +221,7 @@ export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, on
 
   return (
     <div className="statusbar tac-status tx-strip">
-      <div className={'tx-strip-link' + (live ? ' live' : '')}><i aria-hidden="true" />{t(live ? 'tactical.chrome.linkLive' : 'tactical.chrome.linkIdle')}</div>
+      <div className={'tx-strip-link' + (live ? ' live' : '')}><i aria-hidden="true" />{t('tactical.chrome.' + (live ? 'linkLive' : paused ? 'linkPaused' : 'linkIdle'))}</div>
 
       <div className={'tx-strip-tape' + (live ? ' live' : '')} title={t('tactical.chrome.samples')}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -229,7 +230,7 @@ export function TacticalStatusBar({ sysInfo, speedHistory, config, appUpdate, on
           ))}
           {live && <polyline className="ln" points={line} vectorEffect="non-scaling-stroke" />}
         </svg>
-        <span className="rd">{live ? <><b>{num}</b> {(unit || '').toUpperCase()}</> : t('tactical.chrome.standby')}</span>
+        <span className="rd">{live ? <><b>{num}</b> {(unit || '').toUpperCase()}</> : paused ? t('tactical.feed.paused') : t('tactical.chrome.standby')}</span>
       </div>
 
       {ffmpegInstall ? (

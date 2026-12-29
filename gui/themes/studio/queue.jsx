@@ -30,7 +30,7 @@ export function StudioQueueView({
       <div className="st-lib-figs" data-tour="queue-stats">
         <Readout value={activeCount} label="RUNNING" />
         <Readout value={queued.length + queueCount} label="WAITING" />
-        <Readout value={isPaused ? activeCount : (pausedCount || 0)} label="PAUSED" />
+        <Readout value={pausedCount} label="PAUSED" />
         <Readout value={failedCount || 0} label="FAILED" className={failedCount ? 'bad' : ''} />
         {playlistItems && playlistItems.length > 0 && (
           <button type="button" className="st-text-btn danger st-push" onClick={() => setPlaylistItems && setPlaylistItems(null)}>Clear the list</button>

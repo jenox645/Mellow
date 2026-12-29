@@ -117,7 +117,7 @@ details, usually arrives in between); `endedJobs` drops a late duplicate termina
 - `complete` — entire download finished: `title`, `file_path`, `file_size`, `warning` (set when it was saved with limits)
 - `error` (includes `url` for retry, `code: ffmpeg_missing` when that is the likely cause) / `cancelled` — terminal states
 - `error` and `item_failed` also carry `code`, `title`, `hint` and `action` (`update_ytdlp` | `open_config` | null) when `errors.explain()` recognises the message; the UI shows title + hint and a button for the action
-- `paused` / `resumed` — pause toggles
+- `paused` / `resumed` — pause toggles. A paused download sends nothing more, so the server also tells a page that connects (`server._paused_now`: each running job's last progress, then `paused`; `resumed` when it isn't) and every page after a job starts or ends while others are paused (`_tell_paused`; pages only, not `/api/v1/events`). While paused the reducer keeps speed 0 and no ETA; the Queue's counters and `jobStatus(job)` (queue-logic.js) say paused, never active too (`tests/browser/test_paused_everywhere.py`)
 - `queue_done` — the queue ran dry after downloading something: `count`, `folders`; the UI's chime/notification, and with config `on_queue_done: "open_folder"` the last job's folder opens
 - `open_link` — a `mellowdlp://` link was opened in this running copy (or one waited for a window): `url`; the App offers it as a clipboard suggestion on the Feed
 - `ping` — a keepalive line every few seconds so a dead stream is noticed; the reducer ignores it

@@ -104,9 +104,10 @@ const withoutJob = (jobs, jobId) => {
   return next;
 };
 
-// The main panel's job ended: back to idle
+// The main panel's job ended: back to idle (while others are still paused, the server says so
+// right after: _tell_paused in server.py)
 const endPrimary = (s, appState) => ({
-  ...s, primaryJob: null, dlState: null, appState, isPaused: false,
+  ...s, primaryJob: null, dlState: null, appState, isPaused: false, pausedCount: 0,
 });
 
 // A failure in words: which item, then what it was. yt-dlp's message (the line below the
@@ -159,6 +160,8 @@ function withoutFinished(items, data) {
 // list (the server keeps only the last finished ones, or restarted) ends
 // quietly.
 const TERMINAL = new Set(['complete', 'error', 'cancelled']);
+// What a paused download does
+const STANDING = { speed: 0, eta: null };
 const PROGRESS = new Set(['starting', 'downloading', 'processing', 'sync_plan']);
 const TERMINAL_EVENT = { complete: 'complete', failed: 'error', cancelled: 'cancelled' };
 
@@ -223,6 +226,8 @@ export function applyEvent(state, data, now = Date.now()) {
       break;
 
     case 'downloading': {
+      // Sent just before PAUSE took hold, or told again to a page opened since: nothing moves
+      if (s.isPaused) data = { ...data, ...STANDING, paused: true };
       s = { ...s, appState: 'downloading', speedHistory: [...s.speedHistory.slice(1), data.speed || 0] };
       if (jobId) {
         s.activeJobs = { ...s.activeJobs, [jobId]: {
@@ -288,7 +293,10 @@ export function applyEvent(state, data, now = Date.now()) {
     }
 
     case 'paused':
-      s = { ...s, isPaused: true, pausedCount: 1, dlState: s.dlState && { ...s.dlState, paused: true } };
+      // No more progress comes: the last speed and time left stayed on every page and status bar
+      s = { ...s, isPaused: true, pausedCount: 1, dlState: s.dlState && { ...s.dlState, ...STANDING, paused: true },
+        activeJobs: Object.fromEntries(Object.entries(s.activeJobs).map(([id, job]) => [id, { ...job, ...STANDING }])),
+        speedHistory: [...s.speedHistory.slice(1), 0] };
       break;
 
     case 'resumed':
@@ -323,7 +331,7 @@ export function applyEvent(state, data, now = Date.now()) {
       fx.push({ type: 'refreshStats' }, { type: 'refreshVault' });
       s = withoutPlan(s, jobId);
       if (isPrimary) {   // a background job finishing leaves the main panel alone
-        s = { ...endPrimary(s, 'idle'), pausedCount: 0, syncJobLabel: null,
+        s = { ...endPrimary(s, 'idle'), syncJobLabel: null,
           speedHistory: [...s.speedHistory.slice(1), 0], playlistItems: null };
         if (s.playlistActive) {
           s.playlistActive = false;
@@ -366,7 +374,7 @@ export function applyEvent(state, data, now = Date.now()) {
     case 'cancelled':
       s = { ...s, activeJobs: withoutJob(s.activeJobs, jobId), jobItemsDone: withoutJob(s.jobItemsDone, jobId) };
       if (!data.quiet) fx.push({ type: 'notify', title: t('notify.cancelled'), body: t('notify.stopped'), kind: 'info' });
-      if (isPrimary) s = { ...endPrimary(s, 'idle'), pausedCount: 0 };
+      if (isPrimary) s = endPrimary(s, 'idle');
       s = withoutPlan(s, jobId);
       break;
 

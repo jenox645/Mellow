@@ -102,6 +102,8 @@ _sse_lock = threading.Lock()
 def _sse_subscribe(external: bool = False) -> queue.Queue:
     q: queue.Queue = queue.Queue(maxsize=SSE_QUEUE_MAXSIZE)
     with _sse_lock:
+        if not external:
+            _deliver([(q, event) for event in _paused_now()])
         (_sse_external if external else _sse_subscribers).append(q)
     return q
 
@@ -143,12 +145,49 @@ def _fire_webhooks(event_type: str, payload: dict) -> None:
         log.warning(f"webhooks for {event_type} not sent: {exc}")
 
 
+# Each running job's last progress, for a page that wasn't there to hear it (_paused_now)
+_last_progress: dict[str, dict] = {}
+
+
+def _paused_now() -> list[dict]:
+    """What a page has to hear to show the paused downloads. PAUSE is said once and a paused
+    download sends nothing more: a page opened (or reconnected) since showed nothing running, and
+    no RESUME. Nothing running: nothing; not paused: that alone. Read and queued under _sse_lock:
+    a RESUME pressed meanwhile is then heard after it, never before."""
+    running = [{**event, "speed": 0, "eta": None} for event in _last_progress.values()]
+    if not running:
+        return []
+    return [*running, {"status": "paused"}] if downloader.is_paused() else [{"status": "resumed"}]
+
+
+def _tell_paused() -> None:
+    """A job began or ended while the others are paused: the page took its end for the pause's."""
+    with _sse_lock:
+        if downloader.is_paused():
+            _deliver([(q, event) for event in _paused_now() for q in _sse_subscribers])
+
+
 def _push_progress(event: dict) -> None:
     external = _v1_event(event)
+    status, job_id = event.get("status"), event.get("job_id")
     with _sse_lock:
+        if job_id and status in ("starting", "downloading"):
+            _last_progress[job_id] = event
+        elif job_id and status in jobs.TERMINAL_EVENTS:
+            _last_progress.pop(job_id, None)
         deliveries = [(q, event) for q in _sse_subscribers]
         if external is not None:
             deliveries += [(q, external) for q in _sse_external]
+    _deliver(deliveries)
+    if job_id and (status == "starting" or status in jobs.TERMINAL_EVENTS):
+        _tell_paused()
+    if status in ("complete", "error"):
+        threading.Thread(target=_fire_webhooks, args=(status, event), daemon=True).start()
+    # The desktop shell's tray and taskbar button, and its notifications when no window is open
+    shell.observe(event)
+
+
+def _deliver(deliveries: list[tuple[queue.Queue, dict]]) -> None:
     for q, item in deliveries:
         try:
             q.put_nowait(item)
@@ -159,11 +198,6 @@ def _push_progress(event: dict) -> None:
                 q.put_nowait(item)
             except (queue.Empty, queue.Full):
                 pass
-    status = event.get("status")
-    if status in ("complete", "error"):
-        threading.Thread(target=_fire_webhooks, args=(status, event), daemon=True).start()
-    # The desktop shell's tray and taskbar button, and its notifications when no window is open
-    shell.observe(event)
 
 
 # What /api/v1/events passes on: the progress of jobs, never file paths,

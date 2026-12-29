@@ -87,6 +87,28 @@ test('errors: explained ones carry their fix, unexplained extraction errors offe
   assert.equal(ffmpeg.failedCount, 1);
 });
 
+test('a paused download has no speed and no time left', () => {
+  const going = { status: 'downloading', job_id: 'c', pct: 5, speed: 900, eta: 4 };
+  let s = run([{ status: 'starting', job_id: 'c' }, going, { ...going, job_id: 'd' }, { status: 'paused' }]);
+  const still = () => {
+    assert.deepEqual([s.dlState.speed, s.dlState.eta, s.dlState.pct], [0, null, 5]);
+    assert.deepEqual(Object.values(s.activeJobs).map(j => [j.speed, j.eta]), [[0, null], [0, null]]);
+    assert.equal(s.speedHistory.at(-1), 0);
+  };
+  still();
+  s = run([going], s);   // sent just before PAUSE took hold
+  still();
+  s = run([{ status: 'resumed' }, going], s);
+  assert.equal(s.dlState.speed, 900);
+});
+
+test('a job that ends while paused leaves no paused count behind', () => {
+  for (const status of ['cancelled', 'error', 'complete']) {
+    const s = run([{ status: 'starting', job_id: 'c' }, { status: 'paused' }, { status, job_id: 'c', message: 'x' }]);
+    assert.deepEqual([s.isPaused, s.pausedCount], [false, 0], status);
+  }
+});
+
 test('pause, resume and cancel', () => {
   let s = run([{ status: 'starting', job_id: 'c' }, { status: 'downloading', job_id: 'c', pct: 5 }, { status: 'paused' }]);
   assert.equal(s.isPaused, true);
