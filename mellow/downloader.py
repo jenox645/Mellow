@@ -654,6 +654,8 @@ class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
     # Set on a merged item's info by _MergerPP when the merge also wrote what
     # FFmpegMetadata adds; this step then has nothing left to do
     MERGED = "__mellow_metadata_merged"
+    # ffmpeg reads these and can't write them: the file is kept as it came, not reported as failed
+    READ_ONLY = frozenset({".ape"})
 
     @classmethod
     def replacing(cls, ydl: yt_dlp.YoutubeDL) -> bool:
@@ -669,6 +671,9 @@ class _MetadataPP(yt_dlp.postprocessor.FFmpegMetadataPP):
     def run(self, info: dict) -> tuple[list, dict]:
         if info.pop(self.MERGED, False):
             self.to_screen(f'Metadata already added while merging "{info["filepath"]}"')
+            return [], info
+        if Path(info["filepath"]).suffix.lower() in self.READ_ONLY:
+            self.to_screen(f'ffmpeg can\'t write tags into "{info["filepath"]}"')
             return [], info
         return super().run(info)
 

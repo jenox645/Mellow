@@ -78,7 +78,9 @@ export function useQueuePage(props) {
   };
 
   const handleRetryAll = () => {
-    const items = (failedItems || []).filter(i => i.url);
+    // A job that failed as a whole runs its items again itself
+    const whole = new Set((failedItems || []).filter(i => i.wholeJob).map(i => i.jobId));
+    const items = (failedItems || []).filter(i => i.url && (i.wholeJob || !whole.has(i.jobId)));
     const seen = new Set();
     const unique = items.filter(i => !seen.has(i.url) && seen.add(i.url));
     Promise.all(unique.map(i => retryItem(i).then(() => true, () => false)))

@@ -119,6 +119,11 @@ function App() {
     };
   }, []);
   const { setPlaylistItems, setCompletedItems, setFailedItems, setFailedCount, setSyncJobLabel, setPlaylistJobId } = setters;
+  // CLEAR: the server forgets them too, or a reload brought them back
+  const clearOutcomes = React.useCallback(which => {
+    if (which === 'failed') { setFailedItems([]); setFailedCount(0); } else setCompletedItems([]);
+    API.post('/api/queue/outcomes/clear', { which }).catch(() => {});
+  }, [setCompletedItems, setFailedItems, setFailedCount]);
   const [stats, setStats] = React.useState({});
   const [sysInfo, setSysInfo] = React.useState({});
   const [config, setConfig] = React.useState({});
@@ -456,7 +461,12 @@ function App() {
   React.useEffect(() => {
     const es = new EventSource('/api/progress');
     const batch = eventBatch.current;
-    es.onopen = resyncJobs;
+    es.onopen = () => {
+      // What finished and failed while this page wasn't listening, a reload included
+      API.get('/api/queue/outcomes').then(d => { flushEvents(); dispatch({ type: 'recap', events: (d.events || []).map(inOurWords) }); })
+        .catch(() => {});
+      resyncJobs();
+    };
     es.onmessage = (e) => {
       let data;
       try { data = JSON.parse(e.data); } catch { return; }
@@ -560,7 +570,7 @@ function App() {
             setConfig={setConfig}
             suggestedUrl={clipboardSuggestion}
             onSuggestedConsumed={() => setClipboardSuggestion(null)}
-            onPlaylistDownload={(count, name) => dispatch({ type: 'playlist_started', name, count })}
+            onPlaylistDownload={(count, name) => { clearOutcomes('failed'); dispatch({ type: 'playlist_started', name, count }); }}
             playlistItems={playlistItems}
             setPlaylistItems={setPlaylistItems}
             completedItems={completedItems}
@@ -574,7 +584,7 @@ function App() {
             setPlaylistJobId={setPlaylistJobId}
             onPause={() => API.post('/api/download/pause', {}).catch(() => {})}
             onResume={() => API.post('/api/download/resume', {}).catch(() => {})}
-            onClearCompleted={() => setCompletedItems([])}
+            onClearCompleted={() => clearOutcomes('completed')}
             errorActions={errorActions}
           />
         )}
@@ -598,8 +608,8 @@ function App() {
             playlistJobId={playlistJobId}
             onPause={() => API.post('/api/download/pause', {}).catch(() => {})}
             onResume={() => API.post('/api/download/resume', {}).catch(() => {})}
-            onClearCompleted={() => setCompletedItems([])}
-            onClearFailed={() => { setFailedItems([]); setFailedCount(0); }}
+            onClearCompleted={() => clearOutcomes('completed')}
+            onClearFailed={() => clearOutcomes('failed')}
           />
         )}
         {page === 'vault' && (

@@ -95,7 +95,7 @@ def isolated_user_files(tmp_path, request):
     Without this a test run reads and writes the developer's real
     ~/.mellow_dlp.json, ~/.mellow_dlp.duckdb and ~/.mellow_dlp_queue.json.
     """
-    from mellow import analytics, downloader, ffmpeg_locate, jobs, session
+    from mellow import analytics, downloader, ffmpeg_locate, jobs, outcomes, session
 
     cfg_path = tmp_path / 'config.json'
     # find_ffmpeg() caches its answer and extends PATH; neither may leak from
@@ -109,6 +109,7 @@ def isolated_user_files(tmp_path, request):
             patch('mellow.datadir.data_dir', lambda: tmp_path / 'data'), \
             patch('mellow.datadir.cache_dir', lambda: tmp_path / 'cache'), \
             patch('mellow.power.keeper', RecordingKeeper()), \
+            patch.object(outcomes, 'recent', outcomes.Outcomes()), \
             patch('mellow.jobs._sync_plan', _no_sync_plan(request)), \
             patch.dict('os.environ', {}), \
             patch.multiple(ffmpeg_locate, _cached=ffmpeg_locate._cached,

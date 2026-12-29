@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 
 # Calls that hand an event dict to the page (or to the code that does)
-PUSHERS = {"push", "_push_progress", "progress_cb", "_cb", "put_nowait"}
+PUSHERS = {"_push", "push", "_push_progress", "progress_cb", "_cb", "put_nowait"}
 # Sent as a bare string, not a dict
 BARE_EVENTS = {"ping"}
 

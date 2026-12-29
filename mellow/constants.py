@@ -95,6 +95,8 @@ DEFAULT_DOWNLOAD_WORKERS: int = 1    # config default (sequential, original beha
 DEFAULT_SCHEDULE_START: str = "02:00"  # queued-for-later downloads start at (local time)
 WORKER_POLL_SECS: float = 5.0       # idle download workers re-check the queue this often
 JOB_HISTORY_KEEP: int = 20           # finished jobs retained in /api/queue/status
+OUTCOMES_DONE_KEEP: int = 200         # finished / failed items a reopened window gets back; the page keeps as
+OUTCOMES_FAILED_KEEP: int = 100       # many (COMPLETED_ITEMS_KEEP / FAILED_ITEMS_KEEP in gui/lib/constants.js)
 SYNC_REPORT_ITEMS_KEEP: int = 200    # titles/failures listed per sync report
 SYNC_REPORTS_KEEP: int = 10          # past sync reports kept per folder
 # A sync's plan lists every item to download, but at most this many of the

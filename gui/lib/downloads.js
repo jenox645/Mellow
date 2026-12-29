@@ -50,6 +50,8 @@ export function downloadsReducer(state, action) {
       return action.list.reduce((s, data) => applyEvent(s, data, action.now), state);
     case 'resync':
       return resync(state, action.jobs || [], action.now);
+    case 'recap':
+      return recap(state, action.events || []);
     case 'set': {
       // setState-style: a value or an updater function, for one field
       const value = typeof action.value === 'function' ? action.value(state[action.key]) : action.value;
@@ -196,7 +198,31 @@ export function resync(state, jobs, now = Date.now()) {
   return same && s === state ? state : { ...s, resyncPending: pending };
 }
 
+// What finished and failed before this page was there (/api/queue/outcomes, read whenever the
+// stream opens): the same events, through the same reducer, on an empty state. The page adds what
+// it heard since the server answered. Nothing is announced a second time
+export function recap(state, events) {
+  const plan = events.find(e => e.status === 'sync_plan' && !state.endedJobs.includes(e.job_id));
+  const past = events.filter(e => e.status !== 'sync_plan' || e === plan)
+    .reduce((s, e) => applyEvent(s, e), initialDownloads());
+  const since = (mine, theirs, at) => mine.filter(x => !theirs.some(y => y[at] === x[at] && y.jobId === x.jobId));
+  const done = since(state.completedItems, past.completedItems, 'completedAt');
+  const failed = since(state.failedItems, past.failedItems, 'failedAt');
+  const s = { ...state,
+    completedItems: [...done, ...past.completedItems].slice(0, COMPLETED_ITEMS_KEEP),
+    failedItems: [...failed, ...past.failedItems].slice(0, FAILED_ITEMS_KEEP),
+    failedCount: Math.max(state.failedCount, past.failedCount + failed.length) };
+  // The running sync's list, unless this page already shows one
+  if (!plan || state.syncPlan || state.playlistItems || state.playlistActive) return s;
+  const ofPlan = done.filter(x => x.jobId === plan.job_id);
+  return { ...s, syncPlan: past.syncPlan, playlistJobId: past.playlistJobId, playlistTotalCount: past.playlistTotalCount,
+    playlistItems: ofPlan.reduce(withoutFinished, past.playlistItems),
+    playlistCompletedCount: past.playlistCompletedCount + ofPlan.length,
+    jobItemsDone: { ...s.jobItemsDone, [plan.job_id]: (past.jobItemsDone[plan.job_id] || 0) + ofPlan.length } };
+}
+
 export function applyEvent(state, data, now = Date.now()) {
+  if (data && data.at) now = data.at * 1000;   // when it happened, also when it's told again
   // A mellowdlp:// link (the desktop app): the Feed analyzes it, nothing else changes
   if (data && data.status === 'open_link') {
     return { ...state, effects: [...state.effects, { type: 'open_link', url: data.url }] };
@@ -270,8 +296,10 @@ export function applyEvent(state, data, now = Date.now()) {
     case 'item_done': {
       const vid = data.video_id;
       if (vid && s.seenVideoIds.includes(vid)) return state;
-      s = { ...s, playlistItems: withoutFinished(s.playlistItems, data),
-        playlistCompletedCount: s.playlistCompletedCount + 1 };
+      // The list and its "3 / 12" belong to one job: a download beside it isn't one of its items
+      if (!s.playlistJobId || !jobId || jobId === s.playlistJobId) {
+        s = { ...s, playlistItems: withoutFinished(s.playlistItems, data), playlistCompletedCount: s.playlistCompletedCount + 1 };
+      } else s = { ...s };
       if (jobId) s.jobItemsDone = { ...s.jobItemsDone, [jobId]: (s.jobItemsDone[jobId] || 0) + 1 };
       if (vid) s.seenVideoIds = [...s.seenVideoIds, vid];
       if (!(vid && s.completedItems.some(x => x.video_id === vid))) {
@@ -308,6 +336,13 @@ export function applyEvent(state, data, now = Date.now()) {
         failedItems: [{ ...failure(data, jobId, now), title: failedLine(data) || t('notify.unknownItem') },
           ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) };
       break;
+
+    case 'retried': {
+      // It runs again: back in FAILED only if it fails again. No `url`: the whole job
+      const failedItems = s.failedItems.filter(x => x.jobId !== jobId || (data.url && x.url !== data.url));
+      s = { ...s, failedItems, failedCount: Math.max(0, s.failedCount - (s.failedItems.length - failedItems.length)) };
+      break;
+    }
 
     case 'complete': {
       const itemsDone = (jobId && s.jobItemsDone[jobId]) || 0;
@@ -351,7 +386,9 @@ export function applyEvent(state, data, now = Date.now()) {
     case 'error': {
       const item = failure(data, jobId, now);
       s = { ...s, activeJobs: withoutJob(s.activeJobs, jobId), jobItemsDone: withoutJob(s.jobItemsDone, jobId),
-        failedCount: s.failedCount + 1, failedItems: [item, ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) };
+        // (one a recap brought while the stream was down is there already)
+        ...(jobId && s.failedItems.some(x => x.wholeJob && x.jobId === jobId) ? {}
+          : { failedCount: s.failedCount + 1, failedItems: [item, ...s.failedItems].slice(0, FAILED_ITEMS_KEEP) }) };
       if (data.title) {
         // The backend recognised the error: plain words and the fix
         fx.push({ type: 'notify', title: data.title, body: data.hint, kind: 'error', action: data.action });

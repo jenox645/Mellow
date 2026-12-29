@@ -109,6 +109,60 @@ test('a job that ends while paused leaves no paused count behind', () => {
   }
 });
 
+// What the server keeps (mellow/outcomes.py) and what the page heard are the same events
+const told = (e, at) => ({ job_id: 'j', job_type: 'sync', job_label: 'Sync — Mix', ...e, at });
+const recap = (events, state = initialDownloads()) => downloadsReducer(state, { type: 'recap', events });
+const lists = s => [s.completedItems.map(i => [i.title, i.file_path]), s.failedItems.map(i => [i.title, i.jobId, i.url, i.wholeJob]), s.failedCount];
+const PAST = [
+  told({ status: 'sync_plan', total: 4, have: 1, new: 3, items: ['a', 'b', 'c'].map((id, i) => ({ idx: i + 1, id, video_id: id, title: id })) }, 1),
+  told({ status: 'item_done', video_id: 'a', title: 'a' }, 2),
+  told({ status: 'item_saved', file_path: '/m/a.mp3', file_size: 5 }, 3),
+  told({ status: 'item_failed', message: 'gone', url: 'u' }, 4),
+  { status: 'error', job_id: 'k', message: 'no', url: 'k', at: 5 }];
+
+test('a page opened later has the lists of one that was there, and announces nothing', () => {
+  const there = run(PAST), later = recap(PAST);
+  assert.deepEqual(lists(later), lists(there));
+  assert.deepEqual(later.completedItems, there.completedItems);
+  assert.deepEqual(later.effects, []);
+  assert.equal(later.failedCount, 2);
+  assert.deepEqual([later.playlistItems.map(i => i.title), later.playlistCompletedCount, later.playlistTotalCount, later.syncPlan.name, later.playlistJobId],
+    [['b', 'c'], 1, 3, 'Mix', 'j']);
+  assert.deepEqual([later.dlState, later.appState, later.primaryJob], [null, 'idle', null]);
+});
+
+test('a page that was there keeps what it has, once', () => {
+  const there = run(PAST);
+  const again = recap(PAST, there);
+  assert.deepEqual(lists(again), lists(there));
+  assert.deepEqual(again.playlistItems, there.playlistItems);
+  // heard after the server answered
+  const newer = recap(PAST, run([told({ status: 'item_done', video_id: 'b', title: 'b' }, 6), told({ status: 'item_failed', message: 'x' }, 7)]));
+  assert.deepEqual(newer.completedItems.map(i => i.title), ['b', 'a']);
+  assert.equal(newer.failedCount, 3);
+  assert.deepEqual([newer.playlistItems.map(i => i.title), newer.playlistCompletedCount], [['c'], 2]);
+  // a sync that ended since leaves no list behind
+  assert.equal(recap(PAST, run([told({ status: 'complete' }, 8)])).syncPlan, null);
+});
+
+test('a failure told twice counts once', () => {
+  const s = run([{ status: 'error', job_id: 'k', message: 'no', at: 9 }], recap(PAST));
+  assert.equal(s.failedCount, 2);
+});
+
+test('what is retried leaves the failed list', () => {
+  const s = run([...PAST, told({ status: 'item_failed', message: 'gone', url: 'v' }, 6)]);
+  const one = run([{ status: 'retried', job_id: 'j', url: 'u' }], s);
+  assert.deepEqual([one.failedItems.map(i => i.url), one.failedCount], [['v', 'k'], 2]);
+  const whole = run([{ status: 'retried', job_id: 'j', url: null }], s);
+  assert.deepEqual([whole.failedItems.map(i => i.url), whole.failedCount], [['k'], 1]);
+});
+
+test('a download beside a sync is not one of its items', () => {
+  const s = run([PAST[0], { status: 'item_done', job_id: 'other', title: 'b', at: 2 }]);
+  assert.deepEqual([s.playlistItems.length, s.playlistCompletedCount, s.completedItems.length], [3, 0, 1]);
+});
+
 test('pause, resume and cancel', () => {
   let s = run([{ status: 'starting', job_id: 'c' }, { status: 'downloading', job_id: 'c', pct: 5 }, { status: 'paused' }]);
   assert.equal(s.isPaused, true);

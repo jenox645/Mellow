@@ -31,6 +31,7 @@ from . import (
     formats,
     jobs,
     js_runtime,
+    outcomes,
     scheduler,
     session,
     shell,
@@ -168,6 +169,7 @@ def _tell_paused() -> None:
 
 
 def _push_progress(event: dict) -> None:
+    event = outcomes.recent.note(event)
     external = _v1_event(event)
     status, job_id = event.get("status"), event.get("job_id")
     with _sse_lock:
@@ -1170,6 +1172,21 @@ def api_progress() -> Response:
 @app.route("/api/queue/status")
 def api_queue_status() -> Response:
     return jsonify(jobs.manager.status())
+
+
+@app.route("/api/queue/outcomes")
+def api_queue_outcomes() -> Response:
+    """What finished and failed since the app started, for a page that wasn't there (outcomes.py)."""
+    return jsonify({"events": outcomes.recent.events()})
+
+
+@app.route("/api/queue/outcomes/clear", methods=["POST"])
+def api_queue_outcomes_clear() -> Response:
+    which = (request.json or {}).get("which")
+    if which not in ("completed", "failed"):
+        return jsonify({"error": "which must be 'completed' or 'failed'"}), 400
+    outcomes.recent.clear(which)
+    return jsonify({"status": "cleared"})
 
 
 # ── Webhooks ──────────────────────────────────────────────────────────────────
