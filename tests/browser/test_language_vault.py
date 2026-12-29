@@ -248,7 +248,7 @@ ENGLISH = {
     "missing": "⚠ NOT FOUND", "menuArchive": "Generate Archive File", "menuStats": "Stats & Budget",
     "candidates": "VIEW CLEANUP CANDIDATES", "toFree": "Oldest files to free 1.0 GB", "menuLink": "Link Playlist",
     "menuSync": "Sync", "autoOff": "Auto-sync is OFF globally", "mirror": "MIRROR", "previewMirror": "PREVIEW MIRROR",
-    "toDelete": "− 1 item(s) will be deleted", "menuRename": "Rename", "menuMove": "Move to…",
+    "toDelete": "− 1 item will be deleted", "menuRename": "Rename", "menuMove": "Move to…",
     "mirrorHint": "MIRROR runs from the folder's SYNC OPTIONS", "details": "DETAILS", "pick": "PICK",
     "picked": "4 selected", "selected": "2 SELECTED", "deleteTwo": "DELETE (2)", "undone": "This cannot be undone.",
     "player": "Open in Player", "delete": "Delete", "preview": "PREVIEW — DRIZZLE.MP3", "retagGo": "♪ RE-TAG 3 FILES",

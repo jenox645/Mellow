@@ -632,8 +632,10 @@ def api_clipboard() -> Response:
 def api_open_folder() -> Response:
     data = request.get_json(force=True) or {}
     path = _text(data, "path")
-    if path:
-        threading.Thread(target=desktop.show_in_folder, args=(path,), daemon=True).start()
+    # A file that is gone still shows its folder (show_in_folder); with neither, there is nothing to show
+    if not path or not (os.path.exists(path) or os.path.isdir(os.path.dirname(path))):
+        return jsonify({"error": "Folder not found"}), 404
+    threading.Thread(target=desktop.show_in_folder, args=(path,), daemon=True).start()
     return jsonify({"ok": True})
 
 
@@ -644,7 +646,7 @@ _NO_DIALOGS = ("File dialogs unavailable: install zenity (or kdialog) or Python'
 @app.route("/api/browse-file", methods=["POST"])
 def api_browse_file() -> Response:
     if not desktop.dialogs_available():
-        return jsonify({"path": "", "error": _NO_DIALOGS})
+        return jsonify({"path": "", "error": _NO_DIALOGS}), 501
     data = request.get_json(force=True) or {}
     return jsonify({"path": desktop.ask_open_file(_text(data, "filter"), data.get("initial") or "")})
 
@@ -668,7 +670,7 @@ def api_read_url_file() -> Response:
 @app.route("/api/browse-folder", methods=["POST"])
 def api_browse_folder() -> Response:
     if not desktop.dialogs_available():
-        return jsonify({"path": "", "error": _NO_DIALOGS})
+        return jsonify({"path": "", "error": _NO_DIALOGS}), 501
     data = request.get_json(force=True) or {}
     # Opens where the field already points (the page sends it), else in the download folder
     return jsonify({"path": desktop.ask_folder(data.get("initial") or str(download_root(load_config())))})
@@ -1370,7 +1372,7 @@ def api_vault_open_file() -> Response:
     path = _text(data, "path")
     p = Path(path)
     if not path or not p.exists():
-        return jsonify({"ok": True})
+        return jsonify({"error": "File not found"}), 404
     # The default app runs what it's given: only a file MellowDLP shows, named in full (#130)
     if not p.is_absolute() or not p.is_file() or p.suffix.lower() not in OPENABLE_EXTS:
         return jsonify({"error": "Only media files, pictures and subtitles can be opened from MellowDLP"}), 400
