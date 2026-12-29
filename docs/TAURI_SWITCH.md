@@ -133,8 +133,8 @@ Next to today's jobs, until the switch, then instead of them:
 
 ## 5. Signing
 
-- **Decide / Owner:** Windows code signing (e.g. Azure Trusted Signing through
-  `bundle.windows.signCommand`). It must sign every exe: the shell, `mellowdlp-backend.exe` and the
+- **Prepared, off:** Windows code signing with Certum ([WINDOWS_SIGNING.md](WINDOWS_SIGNING.md); the owner
+  buys the certificate and turns it on). It signs every exe: the shell, `mellowdlp-backend.exe` and the
   installer; antivirus heuristics dislike an unsigned exe started by a signed one.
 - macOS (when built): Developer ID + notarization, every Mach-O in `backend/` signed with the
   hardened runtime.
@@ -143,7 +143,8 @@ Next to today's jobs, until the switch, then instead of them:
 
 - **Done:** the install folder. Tauri's NSIS default per user is `%LOCALAPPDATA%\MellowDLP`, MellowDLP's
   own data folder (instance file, launch pages, API keys), where an install must never live. The bundle
-  uses Tauri's template with one change (`src-tauri/nsis/installer.nsi`, "MellowDLP:"): the default is
+  uses Tauri's template with two changes (`src-tauri/nsis/installer.nsi`, "MellowDLP"; the other is the
+  compression dictionary): the default is
   `%LOCALAPPDATA%\Programs\MellowDLP`, the Inno app's folder (re-fetch the template when the CLI is bumped).
 - **Decide:** the installed shell's name: `mellowdlp-shell.exe` today. `MellowDLP.exe` reads better
   once the Inno app is gone (the bridge removes it first, so NSIS's "is it running?" check, which goes

@@ -22,6 +22,11 @@ name: Release
 # in-app update for real: a copy built as 0.0.1, installed by its installer,
 # updates itself to the latest published release (update-windows), and a
 # portable exe swaps itself for a served build (update-windows-portable).
+#
+# Windows code signing (docs/WINDOWS_SIGNING.md) is off until the repository variable
+# WINDOWS_SIGNING is `certum`: the publishing run then signs with Certum's certificate, whose
+# login lives in the environment `windows-signing`. A run that doesn't publish signs with a
+# throwaway certificate instead, so every signing step is tested without any secret.
 on:
   push:
     tags: ['v*']
@@ -46,7 +51,13 @@ on:
       - scripts/smoke_binary.py
       - scripts/update_e2e.py
       - scripts/release_gate.py
+      - scripts/windows_signing.py
   workflow_dispatch:
+    inputs:
+      certum:
+        description: 'Rehearsal on main: sign with the real Certum certificate (publishes nothing)'
+        type: boolean
+        default: false
 
 # Every run that may publish (pushes to main and tags) shares one queue, so two
 # of them never decide "not released yet" at the same time
@@ -66,6 +77,7 @@ jobs:
       publish: ${{ steps.v.outputs.publish }}
       build: ${{ steps.v.outputs.build }}
       sha: ${{ steps.v.outputs.sha }}
+      signing: ${{ steps.signing.outputs.with }}   # certum | test | none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,6 +89,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         # The rules (and their tests, tests/test_release_gate.py) are in the script
         run: python3 scripts/release_gate.py decide
+      - id: signing
+        name: Decide which certificate signs the Windows files
+        env:
+          PUBLISH: ${{ steps.v.outputs.publish }}
+          SWITCH: ${{ vars.WINDOWS_SIGNING }}
+          REHEARSAL: ${{ inputs.certum }}
+        run: |
+          if [[ "$PUBLISH" == true ]]; then
+            [[ "$SWITCH" == certum ]] && with=certum || with=none
+          elif [[ "$REHEARSAL" == true && "$GITHUB_REF" == refs/heads/main ]]; then
+            with=certum
+          else
+            with=test
+          fi
+          echo "with=$with" >> "$GITHUB_OUTPUT"
+          echo "Windows files are signed with: $with"
 
   # The full suite on the exact commit this run builds and would publish
   validate:
@@ -91,6 +119,11 @@ jobs:
     if: needs.version.outputs.build == 'true' && needs.validate.result == 'success' && needs.validate.outputs.sha == needs.version.outputs.sha
     runs-on: windows-latest
     timeout-minutes: 40
+    # Certum's login is in this environment and nowhere else; one job at a time, as Certum takes
+    # each one-time code once
+    environment: ${{ needs.version.outputs.signing == 'certum' && 'windows-signing' || '' }}
+    concurrency:
+      group: ${{ needs.version.outputs.signing == 'certum' && 'certum-login' || format('windows-{0}', github.run_id) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,12 +143,29 @@ jobs:
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup -y --no-progress
           }
+      - name: Log in to Certum
+        if: needs.version.outputs.signing == 'certum'
+        env:
+          CERTUM_USER: ${{ secrets.CERTUM_USER }}
+          CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+        run: python scripts/windows_signing.py login
+      - name: Make a throwaway certificate
+        if: needs.version.outputs.signing == 'test'
+        run: python scripts/windows_signing.py test-certificate
       - name: Build
         run: python build_setup.py
       - name: Smoke-test the portable exe and the installed build
         run: |
           python scripts/smoke_binary.py dist/MellowDLP.exe
           python scripts/smoke_binary.py dist/MellowDLP-app/MellowDLP.exe
+      - name: Check the signatures, the installed app's and its uninstaller's too
+        if: needs.version.outputs.signing != 'none'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'MellowDLP-installed'
+          Start-Process dist\MellowDLP_Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$dir" -Wait
+          python scripts/windows_signing.py check dist/MellowDLP_Setup.exe dist/MellowDLP.exe "$dir\MellowDLP.exe" "$dir\unins000.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
@@ -168,6 +218,11 @@ jobs:
     if: needs.version.outputs.build == 'true' && needs.validate.result == 'success' && needs.validate.outputs.sha == needs.version.outputs.sha
     runs-on: windows-latest
     timeout-minutes: 60
+    # Certum's login is in this environment and nowhere else; one job at a time, as Certum takes
+    # each one-time code once
+    environment: ${{ needs.version.outputs.signing == 'certum' && 'windows-signing' || '' }}
+    concurrency:
+      group: ${{ needs.version.outputs.signing == 'certum' && 'certum-login' || format('windows-tauri-{0}', github.run_id) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -185,6 +240,15 @@ jobs:
       - name: Shell tests (cargo test)
         working-directory: src-tauri
         run: cargo test --locked
+      - name: Log in to Certum
+        if: needs.version.outputs.signing == 'certum'
+        env:
+          CERTUM_USER: ${{ secrets.CERTUM_USER }}
+          CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+        run: python scripts/windows_signing.py login
+      - name: Make a throwaway certificate
+        if: needs.version.outputs.signing == 'test'
+        run: python scripts/windows_signing.py test-certificate
       - name: Build
         env:
           # The updater's key (docs/TAURI_SWITCH.md, section 5): only on the run that publishes, so each
@@ -209,6 +273,10 @@ jobs:
           }
           python scripts/smoke_binary.py --shell "$dir\backend\mellowdlp-backend.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($env:MELLOW_SIGN_THUMBPRINT) {
+            python scripts/windows_signing.py check $setup[0].FullName "$dir\mellowdlp-shell.exe" "$dir\backend\mellowdlp-backend.exe" "$dir\uninstall.exe"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
