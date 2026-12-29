@@ -278,6 +278,7 @@ WINDOWS_MAX_PATH: int = 259          # a whole path without long-path support (2
 LINUX_MAX_PATH: int = 4095           # bytes: PATH_MAX (4096 with the NUL); open() refuses a longer path
 MACOS_MAX_PATH: int = 1023           # bytes: macOS's PATH_MAX is 1024
 NAME_SUFFIX_RESERVE: int = 48        # what yt-dlp adds while working: .f<format>, .temp, .part, .en.vtt…
+FILE_SWAP_WAITS: tuple = (0.05, 0.1, 0.2, 0.4, 0.8)   # Windows: a saved file's place held by a scan, tried again after each
 NAME_WAIT_POLL_SECS: float = 0.5     # a download waiting for another run of the same video looks for a cancel this often
 OWN_FILE_SLACK_SECS: float = 2.0     # a resumed job's own leftover was made at most this long before its first start (clock steps)
 NAME_FIELD_RESERVE: int = 24         # any other field (an [id], a date) as it will be expanded
