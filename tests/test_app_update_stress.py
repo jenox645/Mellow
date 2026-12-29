@@ -129,6 +129,7 @@ def test_a_version_that_starts_drops_the_old_one(installed, feed, monkeypatch):
     _update(monkeypatch)
     assert (installed.parent / "MellowDLP.started").read_text() == "new\n" and installed.read_bytes() == STARTS
     monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")       # on a Mac too: only Linux files are swapped like this
     app_update.started()        # main.py, once it serves
     assert _files(installed) == ["MellowDLP", "MellowDLP.started"]
 
