@@ -23,9 +23,10 @@ import threading
 import zipfile
 from pathlib import Path
 from typing import Callable
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 
-from .constants import PYPI_CHECK_TIMEOUT_SECS, YTDLP_DOWNLOAD_TIMEOUT_SECS
+from . import fetch
+from .constants import DOWNLOAD_READ_TIMEOUT_SECS, PYPI_CHECK_TIMEOUT_SECS
 
 log = logging.getLogger(__name__)
 
@@ -193,9 +194,7 @@ def check() -> dict:
 
 
 def _fetch(url: str) -> bytes:
-    req = Request(url, headers={"User-Agent": "MellowDLP"})
-    with urlopen(req, timeout=YTDLP_DOWNLOAD_TIMEOUT_SECS) as resp:
-        return resp.read()
+    return fetch.read(url, DOWNLOAD_READ_TIMEOUT_SECS)     # 3 MB; a lost connection is waited out
 
 
 def download_latest() -> str:

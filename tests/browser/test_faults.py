@@ -113,6 +113,7 @@ def _flaky_site(data: bytes, cut_after: int, cuts: int):
     return site
 
 
+@pytest.mark.usefixtures("short_waits")
 @pytest.mark.parametrize("cuts, ends", [(1, "complete"), (6, "error")])
 def test_a_dropped_connection_is_retried_then_explained(client, media_site, tmp_path, cuts, ends):
     """One drop: yt-dlp's retries finish the file, whole (same length as an undisturbed one).

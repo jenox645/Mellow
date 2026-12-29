@@ -226,7 +226,7 @@ def test_tactical_guide_lights_its_own_parts(page, downloads):
     _walk_guide(page, "vault", set())
     page.locator(".tv-bay", has_text="Lofi").click()
     page.locator(".tv-fname").wait_for()
-    _walk_guide(page, "vault_folder", {"vault-sync", "vault-sync-options", "vault-report"})
+    _walk_guide(page, "vault_folder", {"vault-sync", "vault-sync-options", "vault-report", "vault-lengths"})
 
 
 def test_tactical_guide_walks_its_other_pages(page, downloads):

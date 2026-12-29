@@ -9,6 +9,7 @@ import { failedHint, failedLine } from '../lib/downloads.js';
 import { Ico } from '../components/icons.jsx';
 import { ListBlock, Modal, Mascot } from '../components/common.jsx';
 import { LyricsMark, MediaMark, SubfolderMark } from '../components/media-mark.jsx';
+import { ShortFilesModal } from '../components/short-files.jsx';
 import { ThumbImg } from '../components/thumb-img.jsx';
 import {
   MASCOT_CHILLING, MASCOT_TIRED, MASCOT_FRUSTRATED, MASCOT_COMFY_SAFE,
@@ -100,7 +101,7 @@ export function ClassicVaultView(v) {
     setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, pickMoveTarget, handleWatchFolder, dragOver,
     handleDragOver, handleDragLeave, handleDrop, setSyncModal, setDupModal, folderName, selectedFolderMeta,
     libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount,
-    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist, lengthsRun, handleLengths,
     setRetagOpen, files, shownFiles, fileBlocks, renderedFolders, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch,
     vaultSort, setVaultSort, handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles,
     setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
@@ -305,6 +306,12 @@ export function ClassicVaultView(v) {
           {taggableCount > 0 && (
             <button className="btn btn-secondary btn-sm" data-tour="vault-retag" onClick={() => setRetagOpen(true)}
               title={t('vault.folder.retagHint')}>{t('vault.folder.retag')}</button>
+          )}
+          {canSync && (
+            <button className="btn btn-secondary btn-sm" data-tour="vault-lengths" onClick={handleLengths}
+              title={t(lengthsRun ? 'vault.folder.lengthsStopHint' : 'vault.folder.lengthsHint')}>
+              {lengthsRun ? t('vault.folder.lengthsRunning', { done: lengthsRun.done, total: lengthsRun.total || '…' }) : t('vault.folder.lengths')}
+            </button>
           )}
           {(songsWithoutLyrics > 0 || lyricsRun) && (
             <button className="btn btn-secondary btn-sm" data-tour="vault-lyrics" onClick={handleLyrics}
@@ -676,6 +683,7 @@ export function VaultRootDialogs(v) {
 
 export function VaultFolderDialogs(v) {
   const {
+    shortFound, setShortFound, fetchShortFiles,
     selectedFolder, showNotif, onRefreshVault, isDownloading, onSyncStart, dropModal, setDropModal, syncModal,
     setSyncModal, canSync, taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
     handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, ctxMenu,
@@ -701,6 +709,10 @@ export function VaultFolderDialogs(v) {
             <Ico name="trash" />{' ' + t('vault.file.delete')}
           </div>
         </div>
+      )}
+
+      {shortFound && shortFound.folder === selectedFolder && (
+        <ShortFilesModal found={shortFound} onFetch={fetchShortFiles} onClose={() => setShortFound(null)} />
       )}
 
       {retagOpen && (

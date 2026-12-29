@@ -59,6 +59,7 @@ def test_a_sync_merges_video_and_audio(app_url, linked_folder):
     assert leftovers == []
 
 
+@pytest.mark.usefixtures("short_waits")
 def test_an_item_whose_audio_fails_is_finished_by_the_next_sync(app_url, linked_folder):
     """The silent-video bug: the failed item's video part stayed behind, showed
     in the vault as a finished video with no sound, and was never redone."""

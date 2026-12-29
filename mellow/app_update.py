@@ -263,8 +263,8 @@ def check() -> dict:
 
 # ── Download and verify ──────────────────────────────────────────────────────
 
-def _expected_sha256(sums_url: str, name: str) -> str:
-    expected = fetch.checksum_for(fetch.text(sums_url, UPDATE_CHECK_TIMEOUT_SECS), name)
+def _expected_sha256(sums_url: str, name: str, on_wait: Callable[[], None] = lambda: None) -> str:
+    expected = fetch.checksum_for(fetch.text(sums_url, UPDATE_CHECK_TIMEOUT_SECS, on_wait=on_wait), name)
     if not expected:
         raise UpdateError(f"{APP_ASSET_SUMS} lists no checksum for {name}")
     return expected
@@ -395,23 +395,52 @@ def _shell_install(version: str, push: Callable[[dict], None]) -> None:
     log.info(f"app update: {APP_VERSION} → {version} handed to the desktop shell")
 
 
+def _setup_folder() -> Path:
+    """Where the Windows installer is downloaded to."""
+    return Path(tempfile.gettempdir()) / "MellowDLP-update"
+
+
+def tidy() -> None:
+    """At the start (main.py): remove the download an update was killed in."""
+    if not getattr(sys, "frozen", False):
+        return
+    final = Path(sys.executable) if sys.platform == "win32" else _target()
+    left = [final.with_name(final.name + ".download")]
+    if sys.platform == "win32":
+        left += _setup_folder().glob("*.download")
+    for part in left:
+        try:
+            part.unlink(missing_ok=True)
+        except OSError as exc:
+            log.warning(f"an unfinished update couldn't be removed: {exc}")
+
+
 def install(push: Callable[[dict], None]) -> None:
     """Download, verify and install the latest release, then restart.
 
-    Reports `app_update` events: downloading (pct) → installing →
-    restarting, or error. Returns only when the update didn't happen.
+    Reports `app_update` events: downloading (pct; `waiting` while the
+    connection is away) → installing → restarting, or error. Returns only when the update didn't happen.
     """
     if not _installing.acquire(blocking=False):
         push({"status": "app_update", "stage": "error", "message": "An update is already running."})
         return
+    at = {"status": "app_update", "stage": "downloading", "pct": 0, "version": ""}
+
+    def waiting() -> None:
+        push({**at, "waiting": True})
+
+    def progress(pct: int) -> None:
+        at["pct"] = pct
+        push(dict(at))
+
     staged: Path | None = None
     kept: Path | None = None        # the version being replaced, until the new one starts
     try:
         kind, note = install_kind()
         if not kind:
             raise UpdateError(note)
-        release = _latest_release()
-        version = _version_of(release)
+        release = fetch.patiently(_latest_release, on_wait=waiting)
+        at["version"] = version = _version_of(release)
         if not (version and parse_version(version) > parse_version(APP_VERSION)):
             raise UpdateError(f"MellowDLP {APP_VERSION} is already the latest version.")
         asset, sums = _release_assets(release, kind)
@@ -420,14 +449,10 @@ def install(push: Callable[[dict], None]) -> None:
         if kind == "tauri":
             _shell_install(version, push)
             return
-        expected = _expected_sha256(sums["url"], asset["name"])
-
-        def progress(pct: int) -> None:
-            push({"status": "app_update", "stage": "downloading", "pct": pct, "version": version})
-
         progress(0)
+        expected = _expected_sha256(sums["url"], asset["name"], waiting)
         if kind == "windows-installer":
-            folder = Path(tempfile.gettempdir()) / "MellowDLP-update"
+            folder = _setup_folder()
             folder.mkdir(exist_ok=True)
             final = folder / asset["name"]
         elif kind == "windows-portable":
@@ -436,7 +461,7 @@ def install(push: Callable[[dict], None]) -> None:
             final = _target()   # same folder: the swap is a rename
         staged = final.with_name(final.name + ".download")
         log.info(f"app update: downloading {asset['url']} ({asset['size']:,} bytes)")
-        if fetch.download(asset["url"], staged, asset["size"], progress) != expected:
+        if fetch.download(asset["url"], staged, asset["size"], progress, on_wait=waiting) != expected:
             raise UpdateError("The download doesn't match its published checksum.")
 
         push({"status": "app_update", "stage": "installing", "version": version})

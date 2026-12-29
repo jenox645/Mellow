@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import itertools
 import json
 import logging
 import os
@@ -51,6 +52,8 @@ from .constants import (
     OWN_FILE_SLACK_SECS,
     PAUSE_POLL_SECS,
     PROGRESS_EVENT_MIN_SECS,
+    RETRY_WAIT_MAX_SECS,
+    RETRY_WAIT_SECS,
     SEARCH_QUERY_MAX_LEN,
     SEARCH_RESULTS,
     SOCKET_TIMEOUT_SECS,
@@ -849,13 +852,15 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
     """
 
     def __init__(self, downloader, names: OutputNames, *, cancelled: Callable[[], bool] = lambda: False,
-                 own_since: float | None = None, renames: bool = True, clip: str = ""):
+                 own_since: float | None = None, renames: bool = True, clip: str = "",
+                 beside: bool = False):
         super().__init__(downloader)
         self._names = names
         self._cancelled = cancelled
         # A resumed job: files it made before the app stopped are its own (own_files_since)
         self._own_since = own_since
         self._renames = renames   # the template has DUP_FIELD
+        self._beside = beside     # fetch_again: next to the file already there, the same video's too
         self._clip = clip         # a clip under a typed name: its times, for when the name is taken
 
     def _take(self, info: dict, shared: bool = False) -> bool:
@@ -872,11 +877,21 @@ class _UniqueNamePP(yt_dlp.postprocessor.PostProcessor):
             return any(path.with_name(_stem(path) + ext).is_file() for ext in MEDIA_EXTS)
         return bool(info.get("id")) and _name_taken_by_another(path, info, self._own_since)
 
+    def _in_use(self, info: dict) -> bool:
+        path = Path(self._downloader.prepare_filename(info))
+        return any(not _own_leftover(f, self._own_since) for f in _media_named(path))
+
     def run(self, info):
         if not self._renames or info.get(DUP_FIELD) is not None:
             self._take(info, shared=True)
             return [], info
         info[DUP_FIELD] = ""
+        if self._beside:
+            n = 1
+            while not self._take(info) or self._in_use(info):
+                n += 1
+                info[DUP_FIELD] = f" ({n})"
+            return [], info
         if self._take(info) and not self._taken(info):
             return [], info
         vid = str(info.get("id") or "")
@@ -1450,7 +1465,8 @@ def _build_ydl_opts(url: str, out_dir: Path, opts: dict, *, ffmpeg: str | None,
         # is also the vault's sidecar thumbnail.
         ydl_opts["writethumbnail"] = True
         ydl_opts["outtmpl"] = {"default": outtmpl, "pl_thumbnail": ""}
-    if _opt_str(opts, "mode", "video").lower() == "library":
+    # (fetch_again: the archive has it already, that is why it is asked for)
+    if _opt_str(opts, "mode", "video").lower() == "library" and not opts.get("fetch_again"):
         _apply_archive(ydl_opts, out_dir)
     if embed_subs:
         # With ffmpeg, _build_postprocessors added the FFmpegEmbedSubtitle step
@@ -1774,7 +1790,89 @@ def _apply_tuning_opts(ydl_opts: dict, opts: dict) -> None:
         ydl_opts["sleep_interval"] = sleep_i
     retries = _safe_int(opts.get("retries"))
     if retries is not None:
-        ydl_opts["retries"] = retries
+        ydl_opts["retries"] = ydl_opts["fragment_retries"] = retries
+    # A video that comes in pieces (HLS, DASH) is whole or an error: yt-dlp leaves
+    # out a piece it didn't get and calls the shorter file finished
+    ydl_opts["skip_unavailable_fragments"] = False
+
+
+def _retry_wait(cancel_event: threading.Event, n: int) -> float:
+    """yt-dlp's retry_sleep_functions: wait before retry `n` (from 0). Without one
+    every retry is over within milliseconds, long before a connection is back.
+    It waits here, where CANCEL ends it, and leaves yt-dlp nothing to sleep."""
+    if cancel_event.wait(min(RETRY_WAIT_SECS * 2 ** n, RETRY_WAIT_MAX_SECS)):
+        raise yt_dlp.utils.DownloadCancelled()
+    return 0
+
+
+# A run (or a sync's whole job, connection_lost) that lost the network; errors.py explains it
+CONNECTION_LOST = "The connection was lost"
+
+
+def connection_lost(terminal: dict) -> bool:
+    """Whether a run's terminal event says it stopped because nothing answered any more."""
+    return (terminal.get("message") or "").startswith(CONNECTION_LOST)
+
+
+def _wait_out_drops(ydl: yt_dlp.YoutubeDL, link: str) -> None:
+    """Have the run wait for a lost connection while it reads its links too.
+
+    A download has yt-dlp's retries (_retry_wait); an item's page or address was asked for
+    once. A connection gone for six seconds failed every item left of a playlist in two, and
+    the sync counted as done until its next turn. Each request now waits as a download does.
+    When the run's own link, read before, doesn't answer either, the run stops there
+    (_RunStopped) and a sync is tried again soon; when it does, only that item's address is
+    dead, and the next items there aren't waited for."""
+    wait, retries = ydl.params["retry_sleep_functions"]["http"], ydl.params.get("retries") or 0
+    ask, process = ydl.urlopen, ydl.process_info
+    reading, answered, dead = True, False, set()
+
+    def reachable() -> bool:
+        try:
+            ask(yt_dlp.networking.HEADRequest(link)).close()
+        except yt_dlp.networking.exceptions.TransportError:
+            return False
+        except Exception:       # an answer, if not a page
+            pass
+        return True
+
+    def urlopen(req):
+        nonlocal answered
+        if not reading:
+            return ask(req)
+        host = urlsplit(req if isinstance(req, str) else req.url).netloc
+        for n in itertools.count():
+            try:
+                response = ask(req)
+            except yt_dlp.networking.exceptions.CertificateVerifyError:
+                raise
+            except yt_dlp.networking.exceptions.TransportError as exc:
+                if host in dead or n > retries:
+                    dead.add(host)
+                    raise
+                if n < retries:
+                    wait(n=n)
+                elif answered and not reachable():
+                    raise _RunStopped(f"{CONNECTION_LOST}: {exc}") from exc
+                # else: the link answers (the connection may be back just now): a last try
+            except yt_dlp.networking.exceptions.HTTPError:
+                answered = True
+                dead.discard(host)
+                raise
+            else:
+                answered = True
+                dead.discard(host)
+                return response
+
+    def process_info(info):
+        nonlocal reading
+        reading = False     # downloading and finishing a file have their own ways to retry
+        try:
+            return process(info)
+        finally:
+            reading = True
+
+    ydl.urlopen, ydl.process_info = urlopen, process_info
 
 
 def _apply_ranges(ydl_opts: dict, chapters: list[dict], start_time: str, end_time: str,
@@ -2093,6 +2191,7 @@ def _run_ydl(url: str, ydl_opts: dict, *, out_dir: Path, normalize_audio: bool, 
             ydl.add_post_processor(
                 _EmbedThumbnailBestEffort(ydl, already_have_thumbnail=True),
                 when="post_process")
+        _wait_out_drops(ydl, url)
         if analysed_info is not None:
             info = _download_analysed(ydl, *analysed_info)
         else:
@@ -2210,6 +2309,8 @@ def _download_video(
         save_sidecar=not embed_thumb, rate_limit=ydl_opts.get("ratelimit"))]
     names = OutputNames(cancel_event.is_set)
     ydl_opts["post_hooks"] = [_make_saved_hook(progress_cb, library_id, names)]
+    wait = partial(_retry_wait, cancel_event)
+    ydl_opts["retry_sleep_functions"] = {"http": wait, "fragment": wait}
     logger: _GeoBlockLogger | None = None
     if ydl_opts.get("ignoreerrors"):
         # With ignoreerrors yt-dlp only logs failures; the logger turns them
@@ -2247,7 +2348,8 @@ def _download_video(
             run = partial(_run_ydl, url, ydl_opts, out_dir=out_dir, normalize_audio=normalize_audio,
                           embed_thumb=embed_thumb, speed_tracker=speed_tracker, logger=logger,
                           unique_name=partial(_UniqueNamePP, names=names, cancelled=cancel_event.is_set,
-                                              clip=_clip_mark(opts) if _opt_str(opts, "file_name") else ""),
+                                              clip=_clip_mark(opts) if _opt_str(opts, "file_name") else "",
+                                              beside=bool(opts.get("fetch_again"))),
                           tag_music=tag_music, save_lyrics=bool(want_audio and opts.get("lyrics")),
                           record_item=_record_item, current_item=current_item,
                           own_since=own_files_since(opts))

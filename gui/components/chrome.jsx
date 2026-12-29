@@ -266,8 +266,8 @@ export function StatusBar({
   const actions = [];
   if (ffmpegInstall) {
     actions.push({ key: 'ffmpeg', kind: 'warn', busy: true, pct: ffmpegInstall.stage === 'downloading' ? ffmpegInstall.pct || 0 : 100,
-      text: ffmpegInstall.stage === 'downloading' ? t('chrome.status.ffmpegPct', { pct: ffmpegInstall.pct || 0 }) : t('chrome.status.ffmpegInstalling'),
-      title: t('chrome.status.ffmpegGetting') });
+      text: ffmpegInstall.stage === 'downloading' ? t(ffmpegInstall.waiting ? 'chrome.status.ffmpegWaiting' : 'chrome.status.ffmpegPct', { pct: ffmpegInstall.pct || 0 }) : t('chrome.status.ffmpegInstalling'),
+      onClick: onOpenConfig, title: t('chrome.status.ffmpegGetting') });
   } else if (sysInfo.ffmpeg === false) {
     actions.push(sysInfo.ffmpeg_installable
       ? { key: 'ffmpeg', kind: 'err', text: t('chrome.status.ffmpegGet'), onClick: onGetFfmpeg, cls: 'sb-ffmpeg-get',
@@ -341,7 +341,7 @@ export function StatusBar({
         {actions.length > 0 && <div className="sb-acts">
           {actions.map(a => (
             <button key={a.key} type="button" className={'sb-cell sb-act sb-update' + (a.kind === 'err' ? ' err' : '') + (a.busy ? ' busy' : '') + (a.cls ? ' ' + a.cls : '')}
-              style={{ '--i': i++ }} title={a.title} onClick={a.onClick} disabled={a.busy}>
+              style={{ '--i': i++ }} title={a.title} onClick={a.onClick} disabled={a.busy && !a.onClick}>
               <Hatch />{a.text}
               {a.busy && <span className="meter" style={{ '--p': a.pct }}><b /></span>}
             </button>
