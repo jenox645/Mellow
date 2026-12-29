@@ -994,7 +994,9 @@
       "player": "Open in Player",
       "explorer": "Open in Explorer",
       "delete": "Delete",
-      "previewTitle": "PREVIEW — {name}"
+      "previewTitle": "PREVIEW — {name}",
+      "cannotPlay": "This file can't be played here. Your own player may open it.",
+      "soundOnly": "Only the sound plays here: the file has no picture, or one this window can't show."
     },
     "drop": {
       "title": "DROP DETECTED",

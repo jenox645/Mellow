@@ -1401,6 +1401,14 @@ def default_sync_format(path: str, lib: dict | None, cfg: dict) -> dict:
     return infer_folder_format(path) if path else {}
 
 
+def shown_sync_format(path: str, lib: dict | None, cfg: dict) -> dict:
+    """The whole format a sync of this folder uses, Config's defaults included:
+    the sync dialog starts from it. default_sync_format() alone leaves out what
+    it doesn't know, and the dialog filled that with choices of its own."""
+    used = build_sync_opts({}, lib, cfg, path)
+    return {k: used[k] for k in SYNC_FORMAT_KEYS}
+
+
 def build_sync_opts(data: dict, lib: dict | None, cfg: dict, path: str = "") -> dict:
     """Build a yt-dlp opts dict for a vault sync request.
 

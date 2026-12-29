@@ -30,7 +30,7 @@ def test_the_frontend_offers_the_formats_the_backend_accepts():
     js = (Path(__file__).resolve().parent.parent / 'gui' / 'lib' / 'constants.js').read_text(encoding='utf-8')
 
     def js_list(name):
-        return set(re.findall(r"'(\w+)'", re.search(rf"export const {name} = \[(.*?)\]", js).group(1)))
+        return set(re.findall(r"'(\w+)'", re.search(rf"export const {name} = \[(.*?)\]", js, re.S).group(1)))
     assert js_list('AUDIO_FORMATS') == set(constants.AUDIO_FORMATS)
     assert js_list('CONTAINERS') == set(constants.VIDEO_CONTAINERS)
     # The vault's video files (▶ and the preview player) are the backend's

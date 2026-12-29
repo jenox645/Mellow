@@ -1051,7 +1051,9 @@
       "player": "Ouvrir dans le lecteur",
       "explorer": "Ouvrir le dossier",
       "delete": "Supprimer",
-      "previewTitle": "APERÇU — {name}"
+      "previewTitle": "APERÇU — {name}",
+      "cannotPlay": "Ce fichier ne peut pas être lu ici. Votre lecteur pourra peut-être l’ouvrir.",
+      "soundOnly": "Seul le son est lu ici : le fichier n’a pas d’image, ou cette fenêtre ne peut pas l’afficher."
     },
     "drop": {
       "title": "FICHIER DÉPOSÉ",

@@ -1417,7 +1417,7 @@ def api_vault_playlists_get() -> Response:
         "playlists": cfg.get("vault_playlists", {}).get(path, []),
         # What a sync of this folder will use unless told otherwise — the
         # sync dialog starts from it instead of always offering 1080p video
-        "sync_format": _vault.default_sync_format(path, lib, cfg) if path else {},
+        "sync_format": _vault.shown_sync_format(path, lib, cfg) if path else {},
         # ADD PLAYLIST's SYNC MODE: the sync dialog opens on it (MIRROR shows
         # the mirror preview before anything is deleted)
         "sync_mode": "mirror" if _library.wants_mirror(lib) else "add",

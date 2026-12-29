@@ -668,6 +668,7 @@ function App() {
 
       {addVaultModal && (
         <AddVaultModal
+          config={config}
           onClose={() => setAddVaultModal(false)}
           onSaved={() => { setAddVaultModal(false); refreshVault(); showNotif(t('notify.addedVault'), t('notify.playlistSaved'), 'success'); }}
           showNotif={showNotif}
