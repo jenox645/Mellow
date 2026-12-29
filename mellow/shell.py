@@ -10,7 +10,9 @@ Tauri IPC:
     state   what the shell shows and does: progress for the taskbar button
             and the tray's tooltip, pause, and whether closing the window
             keeps MellowDLP in the tray (state())
-    notify  a system notification ("title", "body"), sent when no visible
+    notify  a system notification: "note", one of the dictionaries'
+            shell.notes, and the "values" it names; the shell says it in the
+            app's language (src-tauri/src/words.rs). Sent when no visible
             window shows the app (a page on screen shows its own)
     launch  a fresh one-time sign-in link ("url"), for a new window
     open    a file or web page to open with the user's own program ("target";
@@ -250,6 +252,7 @@ def state(queue: dict, paused: bool, cfg: dict | None = None) -> dict:
         "start_with_system": bool(cfg.get("start_with_system", False)),
         "tray_notice_seen": bool(cfg.get("tray_notice_seen", False)),
         "global_shortcut": str(cfg.get("global_shortcut") or ""),
+        "ui_language": str(cfg.get("ui_language") or "auto"),
         "keep_running": bool(cfg.get("run_in_background", True)) and has_work,
     }
 
@@ -330,12 +333,16 @@ def observe(event: dict) -> None:
 
 # ── Notifications ───────────────────────────────────────────────────────────
 
-def notify(title: str, body: str = "") -> bool:
-    """A system notification through the shell (no-op without one)."""
-    title = _short(title) or "MellowDLP"
+def notify(note: str, **values: str | int | None) -> bool:
+    """A system notification through the shell (no-op without one).
+
+    note: which one, a key of shell.notes in gui/i18n/<id>.json; values: what
+    fills it (a "count" picks its plural)."""
     if active():
-        log.info(f"notification: {title}")
-    return send("notify", title=title, body=str(body or "")[:SHELL_NOTIFY_BODY_MAX_CHARS])
+        log.info(f"notification: {note} {values or ''}".rstrip())
+    return send("notify", note=note, values={
+        name: value[:SHELL_NOTIFY_BODY_MAX_CHARS] if isinstance(value, str) else value
+        for name, value in values.items() if value is not None})
 
 
 def background_notifications(cfg: dict | None = None) -> bool:
@@ -344,13 +351,15 @@ def background_notifications(cfg: dict | None = None) -> bool:
 
 
 def sync_folder_name(label: str | None) -> str:
-    """The folder a sync job's label names ("Sync — Lo-fi (2 playlist(s))" → "Lo-fi")."""
+    """The folder a sync job's label names ("Sync — Lo-fi (2 playlist(s))",
+    "Library sync — Lo-fi" → "Lo-fi"); "" when it names none."""
     name = str(label or "")
-    if name.startswith("Sync — "):
-        name = name[len("Sync — "):]
+    if name.startswith("Library sync — "):
+        return name[len("Library sync — "):]
+    name = name.removeprefix("Sync — ")
     if name.endswith(")") and " (" in name:
         name = name[:name.rindex(" (")]
-    return name or "a vault folder"
+    return name.strip()
 
 
 def _notify_for(event: dict) -> None:
@@ -362,12 +371,10 @@ def _notify_for(event: dict) -> None:
     if status == "complete" and event.get("job_type") == "sync":
         new = (event.get("sync_summary") or {}).get("new") or 0
         if new:
-            what = "1 new item" if new == 1 else f"{new} new items"
-            notify(f"{what} in {sync_folder_name(event.get('job_label'))}",
-                   "Synced in the background." if event.get("auto") else "Sync finished.")
+            notify("syncedAlone" if event.get("auto") else "synced", count=new,
+                   folder=_short(sync_folder_name(event.get("job_label"))) or "")
     elif status == "error":
-        notify("Download failed", event.get("title") if event.get("hint") is None
-               else f"{event.get('title') or ''} — {event.get('hint')}".strip(" —"))
+        notify("failed", error_title=event.get("title") or "", error_hint=event.get("hint"))
 
 
 def queue_finished(done: list[dict], open_pages: int) -> None:
@@ -377,7 +384,7 @@ def queue_finished(done: list[dict], open_pages: int) -> None:
         return
     saved = [j for j in done if j.get("type") != "sync"]
     if saved:
-        notify("Downloads finished", "1 download saved." if len(saved) == 1 else f"{len(saved)} downloads saved.")
+        notify("finished", count=len(saved))
 
 
 # The shell's window shown or hidden (to the tray, or closed there for good)

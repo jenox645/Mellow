@@ -89,6 +89,12 @@ Now the conversion writes `.temp.` and renames it when ffmpeg ends, and a resume
 ### Switching themes and pages mid-download
 `tests/browser/test_switch_stress.py`: about 50 page switches and 8 theme switches (Tactical, Archive, Classic) during a playlist download. It lost and doubled nothing: one victory, 3 done, 0 pending, no console error, in 10 of 10 runs. Nothing to fix; the test stays.
 
+### MellowDLP updating itself (Linux binary, from a local feed)
+- **A new version that doesn't start** (it needs a newer C library than the system has, say) left no working MellowDLP: the old file was already replaced, and nothing said so. The old one now stays next to it until the new one has started; otherwise it is put back, starts again and says which version didn't.
+- Held up: a download cut off halfway or damaged (the app stays as it was, nothing is left behind, the next try works), a second click while one runs (409), a download started during the update (offered again after the restart).
+- Not fixed: two clicks at the very same moment both get through the check. Only one update runs, but the page says "Update failed" while it goes on.
+- Not tried: the Windows portable exe, whose helper is another one (PowerShell) and keeps no old version.
+
 ## The tests that stay
 Each marker below is described in `pyproject.toml`.
 
@@ -104,11 +110,11 @@ Each marker below is described in `pyproject.toml`.
 | `tests/browser/test_pause.py` (#166–#168) | `browser` | PAUSE and CANCEL-while-paused during a clip and chapters; a dropped connection mid-clip; a clip that comes out short |
 | `tests/browser/test_leaks.py` (#169) | `browser` | a finished playlist leaves no logger (and job) alive |
 | `tests/browser/test_big_playlist.py` (#162) | `slow` | a 1,000-item playlist from the Feed |
+| `tests/test_app_update_stress.py` | | the app's own update: cut off, damaged, clicked twice, a new version that doesn't start |
 | `tests/browser/test_soak.py` | `slow` | the 2-hour soak (`MELLOW_SOAK_SECS`, `MELLOW_SOAK_LOG`) |
 
 ## Left to do
 - **Cancel during analyze:** the page lets go (#154), but the server's yt-dlp extraction runs on to its end.
 - **ffmpeg builds other than the distribution's:** GET FFMPEG's static build, an LGPL build without libx264 (close to Fedora's `ffmpeg-free`) and RPM Fusion's. Downloading and running them was refused here, so this needs the owner's machine or CI.
-- **A removable drive unplugged during a sync:** yt-dlp makes a missing folder at each item, so the next items could land on the system drive (#131).
 - **Security:** `POST /api/vault/open-file` opens any path with its default app, executables included, and `DELETE /api/vault/file` deletes any media file by path. Both are for the security audit (#130) to decide.
-- **The yt-dlp update, GET FFMPEG and the app update from a local feed** under stress: their double-clicks are refused (409), and nothing more has been tried.
+- **GET FFMPEG and the app update from a local feed** under stress: their double-clicks are refused (409), and nothing more has been tried. The yt-dlp update has: a second one used to break every site not used yet until the restart (`tests/test_ytdlp_update_running.py`).
