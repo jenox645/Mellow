@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+import os
 import threading
 import time
 import uuid
@@ -43,9 +44,9 @@ log = logging.getLogger(__name__)
 QUEUE_STATE_PATH = Path.home() / ".mellow_dlp_queue.json"
 
 _PERSIST_KEYS = ("id", "type", "label", "url", "multi_urls",
-                 "output_dir", "opts", "library_id", "sync_path", "not_before")
+                 "output_dir", "opts", "library_id", "sync_path", "not_before", "folder_there")
 # Internal fields stripped from /api/queue/status responses
-PUBLIC_SKIP_KEYS = ("opts", "multi_urls", "cancel_event", "_t0", "stopped")
+PUBLIC_SKIP_KEYS = ("opts", "multi_urls", "cancel_event", "_t0", "stopped", "folder_there")
 
 TERMINAL_STATUSES = ("complete", "failed", "cancelled")
 # SSE events that end a job; the UI expects exactly one per job
@@ -149,8 +150,10 @@ class JobManager:
                 label: str = "",
                 multi_urls: list | None = None,
                 sync_path: str | None = None,
-                not_before: float | None = None) -> dict:
-        """Queue a job. not_before (epoch seconds) holds it until that time."""
+                not_before: float | None = None,
+                folder_there: bool = False) -> dict:
+        """Queue a job. not_before (epoch seconds) holds it until that time.
+        folder_there: a resumed sync's folder was there before."""
         job: dict = {
             "id": str(uuid.uuid4()),
             "type": job_type,
@@ -162,6 +165,9 @@ class JobManager:
             "library_id": library_id,
             "sync_path": sync_path,
             "not_before": not_before,
+            # A sync's folder that goes away while it waits isn't made again (run_job); one
+            # that isn't there when somebody asks for the sync is
+            "folder_there": job_type == "sync" and (folder_there or os.path.isdir(output_dir)),
             "status": "queued",
             "cancel_event": threading.Event(),
             "counts": {"new": 0, "errors": 0},
@@ -425,7 +431,9 @@ class JobManager:
                 {**(j.get("opts") or {}), "resumed": True}, j.get("library_id"),
                 job_type=j.get("type", "feed"), label=j.get("label", ""),
                 multi_urls=j.get("multi_urls"), sync_path=j.get("sync_path"),
-                not_before=j.get("not_before"))  # a scheduled job keeps its time
+                not_before=j.get("not_before"),  # a scheduled job keeps its time
+                # Once started, it made its folder
+                folder_there=bool(j.get("folder_there") or (j.get("opts") or {}).get("started_at")))
             restored.append(job["id"])
         self.restorable = []
         self._persist()   # they are in the queue's own list now, once
@@ -533,6 +541,11 @@ class JobManager:
         # Items ✕'d in the Queue (ids or links); skip() adds to this very list
         removed = job["opts"].setdefault("skip_items", [])
         push = self._make_cb(job)
+        if job.get("folder_there") and not os.path.isdir(job["output_dir"]):
+            log.warning(f"not synced: {job['output_dir']} isn't there any more (its drive unplugged?)")
+            job["stopped"] = {"status": "error", "message": downloader.FOLDER_GONE, "url": job["url"],
+                              "library_id": job.get("library_id")}
+            return self._emit_terminal(job, [], push)
         if job["type"] == "sync":
             # What the sync will download and what the folder already has,
             # before the first download starts (the Queue lists it)
@@ -577,8 +590,8 @@ class JobManager:
                 job.get("library_id"), cancel_event=cancel_event,
                 pause_event=downloader._pause_event)
             outcomes.append((url, result, terminal, bool(reported)))
-            if result == "error" and downloader.stops_the_run(terminal.get("message")):
-                # The drive is full: every link after this one would fail the same way
+            if result == "error" and downloader.stops_the_run(terminal.get("message"), job["output_dir"]):
+                # The drive is full or gone: every link after this one would fail the same way
                 job["stopped"] = terminal
                 break
         return self._emit_terminal(job, outcomes, push)
@@ -590,7 +603,7 @@ class JobManager:
             return "cancelled"
         failed = [(url, t, reported) for url, r, t, reported in outcomes if r == "error"]
         if job.get("stopped"):
-            # Stopped part-way (the drive is full): an error whatever the links before
+            # Stopped part-way (the drive is full or gone): an error whatever the links before
             # it saved, so a sync isn't stamped as done and tries again (scheduler.hold_off)
             terminal = job["stopped"]
             job["error"] = terminal.get("message") or "Download failed"
