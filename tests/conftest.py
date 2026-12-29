@@ -63,6 +63,17 @@ from mellow import scheduler  # noqa: E402
 
 scheduler.start = lambda *args, **kwargs: None
 
+# What the backend writes itself follows the system's language ("auto"): the tests read it in English
+from mellow import words  # noqa: E402
+
+_system_languages = words.system_languages
+words.system_languages = lambda: []
+
+
+@pytest.fixture
+def real_system_languages():
+    return _system_languages
+
 
 class RecordingKeeper:
     """Stands in for power.keeper: a test run must never block the computer's sleep."""

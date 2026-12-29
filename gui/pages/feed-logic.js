@@ -4,6 +4,7 @@
 'use strict';
 
 import { API, cancelShownDownload } from '../lib/api.js';
+import { openFile, openFolder, pickFile, pickFolder } from '../lib/files.js';
 import { estimateDownloadBytes, idxRanges, isLinkLike, savedQuality, videoInPlaylist } from '../lib/util.js';
 import { defaultToggles, togglesFrom } from '../lib/formats.js';
 import { hasSession, useSessionState } from '../lib/hooks.js';
@@ -272,13 +273,13 @@ export function useFeedPage(props) {
   };
 
   const handleImportFile = React.useCallback(() => {
-    API.post('/api/browse-file', { filter: '.txt' })
-      .then(d => {
-        if (!d.path) return;
-        API.post('/api/read-url-file', { path: d.path })
+    pickFile('.txt')
+      .then(path => {
+        if (!path) return;
+        API.post('/api/read-url-file', { path })
           .then(r => {
             const urls = r.urls || [];
-            const fname = d.path.split(/[\\/]/).pop();
+            const fname = path.split(/[\\/]/).pop();
             const isArchive = r.format === 'archive';
             if (!urls.length) {
               showNotif(t('feed.toast.noUrls'), t('feed.toast.noUrlsText', { file: fname }), 'error');
@@ -364,8 +365,7 @@ export function useFeedPage(props) {
   }, [url, info, importedUrls, onPlaylistDownload]);
 
   const browseDownloadPath = React.useCallback(() => {
-    API.post('/api/browse-folder', { initial: downloadPath || '' })
-      .then(d => { if (d.path) setDownloadPath(d.path); }).catch(() => {});
+    pickFolder(downloadPath || '').then(path => { if (path) setDownloadPath(path); });
   }, [downloadPath]);
 
   const startDownload = React.useCallback((extra) => {
@@ -466,10 +466,10 @@ export function useFeedPage(props) {
   const chooseNoChapters = React.useCallback(() => setChapterSel(new Set()), []);
   const cancelPreset = React.useCallback(() => { setSavingPreset(false); setPresetName(''); }, []);
   const openPreviousDownload = React.useCallback(() => {
-    API.post('/api/vault/open-file', { path: info.previous_download.file_path }).catch(() => {});
+    openFile(info.previous_download.file_path);
   }, [info]);
   const showPreviousDownload = React.useCallback(() => {
-    API.post('/api/open-folder', { path: info.previous_download.file_path }).catch(() => {});
+    openFolder(info.previous_download.file_path);
   }, [info]);
   // A video opened from a playlist or Mix: analyze the whole list instead
   const analyzeWholeList = React.useCallback(() => {

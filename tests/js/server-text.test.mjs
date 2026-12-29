@@ -19,6 +19,8 @@ test("a known text is said in French, with the server's values in it", () => inF
   assert.equal(serverText('An update is already running.'), 'Une mise à jour est déjà en cours.');
   assert.equal(serverText('Only 1.2 GB free on the download drive.'), 'Il ne reste que 1,2 Go sur le disque des téléchargements.');
   assert.equal(serverText('MellowDLP 2.18 is already the latest version.'), 'MellowDLP 2.18 est déjà la dernière version.');
+  assert.equal(serverText("MellowDLP 9.9.9 was downloaded but didn't start on this system, so 2.17.0 was put back."),
+    'MellowDLP 9.9.9 a été téléchargé mais n’a pas démarré sur ce système : 2.17.0 a été remis en place.');
   assert.equal(serverText('There is already a "Rock (live)" there.'), 'Il y a déjà un « Rock (live) » là-bas.');
   // A value that is itself one of the server's texts
   const { clipKeyframes, keyframesWebm } = dictionaries.en.server;

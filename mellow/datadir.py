@@ -12,7 +12,10 @@ import os
 import stat
 import sys
 import tempfile
+import time
 from pathlib import Path
+
+from .constants import FILE_SWAP_WAITS
 
 
 def data_dir(environ: dict | None = None) -> Path:
@@ -58,6 +61,17 @@ def ensure_private() -> Path:
     return folder
 
 
+def swap_in(tmp: str, path: Path) -> None:
+    """os.replace, with patience on Windows: an antivirus scan, the search index or a backup
+    program can hold the old file for a moment ("Access is denied"), and the save was lost."""
+    for wait in FILE_SWAP_WAITS if sys.platform == "win32" else ():
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:
+            time.sleep(wait)
+    os.replace(tmp, path)
+
+
 def write_private(path: Path, text: str) -> None:
     """Replace `path` with `text`, whole, readable by this account only (mkstemp: 0600)."""
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name, suffix=".tmp")
@@ -66,7 +80,7 @@ def write_private(path: Path, text: str) -> None:
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
-        os.replace(tmp, path)
+        swap_in(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)

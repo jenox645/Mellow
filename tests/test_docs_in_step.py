@@ -3,6 +3,7 @@ keep its most fragile claims true (issue #141): every event the backend sends
 to the page is described there, and the files, constants and names it cites
 exist."""
 import ast
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -70,3 +71,58 @@ def test_the_constants_and_functions_claude_md_names_exist():
     names |= set(re.findall(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?:\(\))?`", DOC))
     missing = sorted(n for n in names if n not in sources)
     assert not missing, f"CLAUDE.md names things the code doesn't have: {missing}"
+
+
+def test_claude_md_names_every_backend_module():
+    missing = sorted(p.name for p in (ROOT / "mellow").glob("*.py") if p.name != "__init__.py" and p.name not in DOC)
+    assert not missing, f"backend modules CLAUDE.md doesn't mention: {missing}"
+
+
+# ── docs/CONFIG.md: every setting, by its name and with its default ──────────
+
+CONFIG_DOC = (ROOT / "docs" / "CONFIG.md").read_text(encoding="utf-8")
+
+
+def _texts(node) -> list[str]:
+    if isinstance(node, str):
+        return [node]
+    return [text for value in (node.values() if isinstance(node, dict) else node) for text in _texts(value)]
+
+
+def _config_names() -> set[str]:
+    """What Config shows, in English."""
+    return set(_texts(json.loads((ROOT / "gui" / "i18n" / "en.json").read_text(encoding="utf-8"))["config"]))
+
+
+def _config_rows() -> list[list[str]]:
+    """The tables' rows as cells, without their headings."""
+    return [[cell.strip() for cell in line.strip("|").split(" | ")] for line in CONFIG_DOC.splitlines()
+            if line.startswith("| `")]
+
+
+def test_config_md_lists_every_setting_with_its_default():
+    from mellow import config
+    rows = {row[0].strip("`"): row[1:] for row in _config_rows()}
+    assert set(rows) == set(config._DEFAULTS) | set(config._KEPT_TYPES)
+    names = _config_names()
+    for key, default in config._DEFAULTS.items():
+        cells = rows[key]
+        if len(cells) == 3:                       # on the Config page: under the name it has there
+            assert cells[0] in names, f"{key}: Config shows no {cells[0]!r}"
+        shown = "~/Downloads/MellowDLP" if key == "output_dir" else json.dumps(default)
+        assert cells[-2] == f"`{shown}`", key
+
+
+def test_config_md_says_which_settings_the_config_page_has():
+    source = (ROOT / "gui" / "pages" / "config-logic.js").read_text(encoding="utf-8")
+    saved = source[source.index("const CONFIG_PAGE_KEYS"):]
+    on_the_page = set(re.findall(r"'(\w+)'", saved[:saved.index("];")])) | {"ui_theme", "ui_language"}   # saved at once
+    assert {row[0].strip("`") for row in _config_rows() if len(row) == 4} == on_the_page
+
+
+def test_the_readme_sends_readers_to_names_config_has():
+    names = sorted((name.lower() for name in _config_names() | {"FFmpeg"}), key=len, reverse=True)
+    text = (ROOT / "README.md").read_text(encoding="utf-8").replace("**", "")
+    steps = re.findall(r"Config → (.{1,60})", text)
+    assert len(steps) >= 10
+    assert not [step for step in steps if not any(step.lower().startswith(name) for name in names)]

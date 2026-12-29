@@ -55,11 +55,23 @@ def test_open_file_still_opens_media_pictures_and_subtitles(client, files, name)
     assert thread.call_args.kwargs == {"target": desktop.open_file, "args": (str(files[name]),), "daemon": True}
 
 
-def test_open_file_on_a_file_that_is_gone_answers_as_before(client, tmp_path):
+def test_open_file_on_a_file_that_is_gone_says_so(client, tmp_path):
+    """It answered "ok" and nothing happened: OPEN looked broken (#142)."""
     with patch("mellow.desktop.open_file") as opened:
         r = client.post("/api/vault/open-file", json={"path": str(tmp_path / "gone.mp3")})
-    assert r.status_code == 200
+    assert r.status_code == 404 and r.get_json() == {"error": "File not found"}
     opened.assert_not_called()
+
+
+def test_open_folder_shows_a_gone_files_folder_and_says_when_there_is_none(client, tmp_path):
+    with patch("mellow.server.threading.Thread") as thread:
+        assert client.post("/api/open-folder", json={"path": str(tmp_path / "gone.mp3")}).status_code == 200
+        assert thread.call_args.kwargs["args"] == (str(tmp_path / "gone.mp3"),)
+        thread.reset_mock()
+        for path in (str(tmp_path / "no" / "gone.mp3"), ""):
+            r = client.post("/api/open-folder", json={"path": path})
+            assert r.status_code == 404 and r.get_json() == {"error": "Folder not found"}
+        thread.assert_not_called()
 
 
 # ── PLAY (a player's command line) ───────────────────────────────────────────

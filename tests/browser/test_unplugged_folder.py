@@ -39,7 +39,7 @@ def test_an_unplugged_folder_stays_on_the_vault_and_sync_all_leaves_it_out(page,
     with patch("mellow.downloader.download_video", return_value="success") as dl:
         page.locator("[data-tour=vault-sync-all]").click()
         expect(page.locator(".notif", has_text="Sync All Queued")).to_contain_text(
-            "1 folder(s) queued. 1 not found: is the drive plugged in?")
+            "1 folder queued. 1 not found: is the drive plugged in?")
         jobs.manager.wait_idle()
     assert [call.args[1] for call in dl.call_args_list] == [str(here)]
     assert not music.exists()

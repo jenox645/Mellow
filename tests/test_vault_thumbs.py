@@ -273,7 +273,7 @@ def test_a_pictures_bytes_say_what_it_is(data, mime):
 def test_the_cache_folder_follows_each_systems_convention(monkeypatch):
     # conftest replaces datadir.cache_dir for every test: load the module's own, as a separate copy
     import importlib.util
-    spec = importlib.util.spec_from_file_location("datadir_copy", datadir.__file__)
+    spec = importlib.util.spec_from_file_location("mellow.datadir_copy", datadir.__file__)
     own = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(own)
     if os.name == "nt":

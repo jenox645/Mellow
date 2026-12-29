@@ -2,6 +2,7 @@
 'use strict';
 
 import { API } from '../lib/api.js';
+import { pickFile, pickFolder } from '../lib/files.js';
 import { fmtBytes, qualityName } from '../lib/util.js';
 import { t, tp } from '../lib/i18n.js';
 import { FormatToggles, Modal } from './common.jsx';
@@ -38,7 +39,7 @@ export function AddVaultModal({ config, onClose, onSaved, showNotif }) {
   const [saving, setSaving] = React.useState(false);
 
   const browseFolder = () => {
-    API.post('/api/browse-folder', { initial: folder || '' }).then(d => { if (d.path) setFolder(d.path); });
+    pickFolder(folder || '').then(path => { if (path) setFolder(path); });
   };
 
   const handleSave = () => {
@@ -168,8 +169,8 @@ export function LinkPlaylistModal({ folder, onClose, showNotif }) {
   React.useEffect(() => {
     API.get('/api/vault/playlists?path=' + encodeURIComponent(folder.path))
       .then(d => setPlaylists(d.playlists || []))
-      .catch(() => {});
-  }, [folder.path]);
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
+  }, [folder.path, showNotif]);
 
   const handleAdd = () => {
     const u = newUrl.trim();
@@ -189,10 +190,10 @@ export function LinkPlaylistModal({ folder, onClose, showNotif }) {
 
   const handleImportFile = () => {
     setImporting(true);
-    API.post('/api/browse-file', { filter: '.txt' })
-      .then(d => {
-        if (!d.path) { setImporting(false); return; }
-        return API.post('/api/read-url-file', { path: d.path })
+    pickFile('.txt')
+      .then(path => {
+        if (!path) { setImporting(false); return; }
+        return API.post('/api/read-url-file', { path })
           .then(r => {
             const urls = r.urls || [];
             if (!urls.length) { showNotif(t('feed.toast.noUrls'), t('vaultDialogs.link.noUrlsText'), 'error'); setImporting(false); return; }
@@ -263,7 +264,6 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
 
   // Auto-sync schedule for this folder ('inherit' follows the Config default)
   const [schedule, setSchedule] = React.useState(null);
-  const [scheduleMap, setScheduleMap] = React.useState({});
   const [autoSyncEnabled, setAutoSyncEnabled] = React.useState(false);
 
   React.useEffect(() => {
@@ -284,7 +284,6 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
       .catch(() => { setPlaylists([]); setSelectedPlaylists(new Set()); });
     API.get('/api/config').then(c => {
       const map = c.vault_sync_schedule || {};
-      setScheduleMap(map);
       setSchedule(map[folder.path] || 'default');
       setAutoSyncEnabled(c.auto_sync_enabled === true);
     }).catch(() => {});
@@ -292,11 +291,13 @@ export function SyncPlaylistModal({ folder, onClose, showNotif, onRefreshVault, 
 
   const updateSchedule = (val) => {
     setSchedule(val);
-    const next = { ...scheduleMap };
-    if (val === 'default') delete next[folder.path];
-    else next[folder.path] = val;
-    setScheduleMap(next);
-    API.post('/api/config', { vault_sync_schedule: next })
+    // The setting holds every folder's schedule: read now, or one that hadn't come (or had changed) was lost
+    API.get('/api/config').then(c => {
+      const next = { ...c.vault_sync_schedule };
+      if (val === 'default') delete next[folder.path];
+      else next[folder.path] = val;
+      return API.post('/api/config', { vault_sync_schedule: next });
+    })
       .catch(e => showNotif(t('common.error'), e.message, 'error'));
   };
 
@@ -660,7 +661,7 @@ export function VaultLinkPromptModal({ info, url, config, opts, onClose, onJustD
   }, [step]);
 
   const browseNewFolder = () => {
-    API.post('/api/browse-folder', {}).then(d => { if (d.path) setNewFolder(d.path); }).catch(() => {});
+    pickFolder().then(path => { if (path) setNewFolder(path); });
   };
 
   const handleLinkExisting = () => {
