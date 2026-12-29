@@ -34,6 +34,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,8 @@ log = logging.getLogger(__name__)
 INSTALLER_LOG_PATH = Path.home() / ".mellow_dlp_update.log"
 # Set by the Tauri shell (src-tauri/src/backend.rs) for the backend it starts
 TAURI_SHELL_ENV = "MELLOW_SHELL"
+# Set by the update helper for the old version it put back: the version that wouldn't start
+UPDATE_FAILED_ENV = "MELLOW_UPDATE_FAILED"
 _HEADERS = {"User-Agent": f"MellowDLP/{APP_VERSION}"}
 
 _installing = threading.Lock()
@@ -117,6 +120,31 @@ def _replaceable(target: Path, kind: str) -> tuple[str | None, str | None]:
 def _target() -> Path:
     """The file an AppImage or Linux binary update replaces."""
     return Path(os.environ.get("APPIMAGE") or sys.executable)
+
+
+def _before_update(target: Path) -> Path:
+    """Where the replaced version stays until the new one has started."""
+    return target.with_name(target.name + ".before-update")
+
+
+def _keep(target: Path) -> Path:
+    """Keep `target` under a second name (no copy where the drive can link)."""
+    kept = _before_update(target)
+    kept.unlink(missing_ok=True)
+    try:
+        os.link(target, kept)
+    except OSError:
+        shutil.copy2(target, kept)
+    return kept
+
+
+def started() -> None:
+    """This copy came up (main.py): the version it replaced isn't needed any more."""
+    if getattr(sys, "frozen", False) and sys.platform.startswith("linux"):
+        try:
+            _before_update(_target()).unlink(missing_ok=True)
+        except OSError as exc:
+            log.warning(f"the version before the update couldn't be removed: {exc}")
 
 
 # ── The release ──────────────────────────────────────────────────────────────
@@ -219,7 +247,10 @@ def check() -> dict:
         "url": release.get("html_url"),
         "notes": (release.get("body") or "")[:2000],
     }
-    if newer and kind:
+    if newer and latest == os.environ.get(UPDATE_FAILED_ENV):
+        result["install_note"] = (f"MellowDLP {latest} was downloaded but didn't start on this system, "
+                                  f"so {APP_VERSION} was put back.")
+    elif newer and kind:
         asset, sums = _release_assets(release, kind)
         if asset and sums:
             result.update(can_install=True, download_size=asset["size"] or None)
@@ -252,6 +283,7 @@ def _relaunch_env() -> dict:
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     child_env.restore(env)
     env["MELLOW_PID"] = str(os.getpid())
+    env.pop(UPDATE_FAILED_ENV, None)
     return env
 
 
@@ -272,10 +304,16 @@ _PORTABLE_HELPER = (
     "if ($env:MELLOW_ARGS) { Start-Process -FilePath $env:MELLOW_EXE -ArgumentList $env:MELLOW_ARGS } "
     "else { Start-Process -FilePath $env:MELLOW_EXE }"
 )
-_POSIX_HELPER = 'while kill -0 "$MELLOW_PID" 2>/dev/null; do sleep 0.2; done; exec "$@"'
+# A new version that ends with an error before it came up (started() removes the old one then)
+# can't run here: the old one goes back, and is told which version it was
+_POSIX_HELPER = (
+    'while kill -0 "$MELLOW_PID" 2>/dev/null; do sleep 0.2; done; "$@" && exit; '
+    '[ -e "$MELLOW_BEFORE" ] && mv -f "$MELLOW_BEFORE" "$1" && '
+    f'{UPDATE_FAILED_ENV}="$MELLOW_NEW_VERSION" exec "$@"'
+)
 
 
-def helper_command(kind: str, staged: Path) -> tuple[list[str], dict]:
+def helper_command(kind: str, staged: Path, version: str = "") -> tuple[list[str], dict]:
     """The detached command that finishes the update once this process exits."""
     env = _relaunch_env()
     args = sys.argv[1:]
@@ -291,6 +329,7 @@ def helper_command(kind: str, staged: Path) -> tuple[list[str], dict]:
                    MELLOW_ARGS=subprocess.list2cmdline(args))
         return ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
                 "-Command", _PORTABLE_HELPER], env
+    env.update(MELLOW_BEFORE=str(_before_update(_target())), MELLOW_NEW_VERSION=version)
     return ["/bin/sh", "-c", _POSIX_HELPER, "mellow-relaunch", str(_target()), *args], env
 
 
@@ -366,6 +405,7 @@ def install(push: Callable[[dict], None]) -> None:
         push({"status": "app_update", "stage": "error", "message": "An update is already running."})
         return
     staged: Path | None = None
+    kept: Path | None = None        # the version being replaced, until the new one starts
     try:
         kind, note = install_kind()
         if not kind:
@@ -406,9 +446,10 @@ def install(push: Callable[[dict], None]) -> None:
             final = staged = staged.replace(final.with_name(final.name + ".new"))
         else:
             staged.chmod(0o755)
+            kept = _keep(final)
             os.replace(staged, final)   # the running copy keeps its open file
             staged = None
-        cmd, env = helper_command(kind, final)
+        cmd, env = helper_command(kind, final, version)
         push({"status": "app_update", "stage": "restarting", "version": version})
         log.info(f"app update: {APP_VERSION} → {version} ({kind}), restarting")
         _hand_over(cmd, env)
@@ -417,6 +458,9 @@ def install(push: Callable[[dict], None]) -> None:
         log.warning(f"app update failed: {exc}")
         if staged is not None:
             staged.unlink(missing_ok=True)
+        if kept is not None:
+            os.replace(kept, _target())
+            kept.unlink(missing_ok=True)    # renaming one link of a file onto its other keeps both
         push({"status": "app_update", "stage": "error", "message": message})
     finally:
         _installing.release()
