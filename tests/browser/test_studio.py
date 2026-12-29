@@ -123,4 +123,4 @@ def test_studio_guide_lands_on_its_parts(page, downloads):
     _walk_guide(page, "vault", {"vault-sync-all"})       # no folder is linked to a playlist
     page.locator(".st-index-row", has_text="Lofi").click()
     page.locator(".st-folder-name").wait_for()
-    _walk_guide(page, "vault_folder", {"vault-sync", "vault-sync-options", "vault-report"})
+    _walk_guide(page, "vault_folder", {"vault-sync", "vault-sync-options", "vault-report", "vault-lengths"})

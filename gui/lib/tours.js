@@ -72,6 +72,7 @@ export const TOURS = {
     { target: 'vault-view' },
     { target: 'vault-files' },
     { target: 'vault-retag', example: { kind: 'pairs' } },
+    { target: 'vault-lengths' },
     { target: 'vault-lyrics' },
     { target: 'vault-playlist' },
     { target: 'vault-open' },

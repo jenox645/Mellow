@@ -47,6 +47,22 @@ The owner found the clip trimmer, the chapter picker and CANCEL broken in real u
 
 All three are now explained, with a title and a hint. A full drive already was. One dropped connection is retried to a whole file.
 
+### A connection gone for a few seconds, on a video in pieces
+Many sites send a video in pieces (HLS, DASH). With the connection away for 6 seconds, a 40-second video ended as "complete" with a 6 or 14 s file, or as "[Errno 2] No such file or directory". yt-dlp leaves out a piece it didn't get, and its retries were over within milliseconds. In a sync, the short file also counted as done for good.
+
+Each retry now waits first (2, 4, 8… seconds, 30 at most; CANCEL ends the wait), and a piece that never comes fails the download, explained. RETRY goes on from the pieces already there.
+
+Files saved short before that stay in their folder, and its archive has them as done. The Vault's CHECK LENGTHS (`mellow/short_files.py`) compares each file with the length the history has and names the short ones; FETCH AGAIN saves a whole copy next to them. Whole files, clips, SponsorBlock cuts and unknown lengths aren't named. One limit: MellowDLP up to 2.17.0 noted the whole video's length for a clip, so an old clip can be named when it is the folder's only file of a video its archive has.
+
+### A connection gone between two items of a playlist
+The waiting above only helped a file being downloaded. With the connection away for 6 seconds while a sync asked for its next item, 8 of 12 episodes failed in under two seconds, and the sync counted as done until the next day. A run now waits while it reads its links too (`downloader._wait_out_drops`). If the playlist's own link doesn't answer after that, the run and its job stop as failed, so auto-sync tries again after an hour. One address that is dead doesn't stop the other items, and is waited for once.
+
+### The connection gone during GET FFMPEG
+Any drop, however short, ended GET FFMPEG at once and threw away what it had; at the checksum list the message was Python's own ("Remote end closed connection without response"), and nothing could stop the 65-200 MB download. `fetch.py` now waits a lost connection out (3 retries, about 14 seconds) and goes on from the byte it had, for MellowDLP's own updates too. The status bar and Config say NO CONNECTION meanwhile, and Config's FFmpeg row has a CANCEL. A longer outage ends with a clear error whose GET FFMPEG button starts again from the beginning. The download is only unpacked once its checksum fits, and what a killed install left goes at the next start (`ffmpeg_install.tidy`).
+
+### The connection gone during an update
+yt-dlp's update failed at any drop, with Python's words for it ("IncompleteRead(1601964 bytes read…"), and could say nothing for two minutes on a silent line. MellowDLP's own waited since GET FFMPEG's fix, except at its first request, and its window stood still without a word. Both now wait like GET FFMPEG (`fetch.py`), and the update window says NO CONNECTION. After a longer outage or a kill the old version is still the one that starts, and the next try works. The half-downloaded update a kill left next to the app goes at the next start (`app_update.tidy`).
+
 ### Killed mid-conversion (#158)
 The real app was killed (SIGKILL, as a power cut) right after queueing, mid-download and mid-conversion of an mp3, then restarted and resumed. Killed mid-conversion, it ended with three files:
 - a cut-short `long.mp3`: ffmpeg wrote the final name from its start
@@ -89,6 +105,12 @@ Now the conversion writes `.temp.` and renames it when ffmpeg ends, and a resume
 ### Switching themes and pages mid-download
 `tests/browser/test_switch_stress.py`: about 50 page switches and 8 theme switches (Tactical, Archive, Classic) during a playlist download. It lost and doubled nothing: one victory, 3 done, 0 pending, no console error, in 10 of 10 runs. Nothing to fix; the test stays.
 
+### MellowDLP updating itself (Linux binary, from a local feed)
+- **A new version that doesn't start** (it needs a newer C library than the system has, say) left no working MellowDLP: the old file was already replaced, and nothing said so. The old one now stays next to it until the new one has started; otherwise it is put back, starts again and says which version didn't.
+- Held up: a download cut off halfway or damaged (the app stays as it was, nothing is left behind, the next try works), a second click while one runs (409), a download started during the update (offered again after the restart).
+- Not fixed: two clicks at the very same moment both get through the check. Only one update runs, but the page says "Update failed" while it goes on.
+- Not tried: the Windows portable exe, whose helper is another one (PowerShell) and keeps no old version.
+
 ## The tests that stay
 Each marker below is described in `pyproject.toml`.
 
@@ -98,17 +120,22 @@ Each marker below is described in `pyproject.toml`.
 | `tests/browser/test_analyze.py` (#154) | `browser` | late answers for an edited link, STOP (Classic and Tactical) |
 | `tests/test_garbage_in.py` (#155) | — | every route fuzzed; wrong-typed settings; history deletes |
 | `tests/browser/test_faults.py` (#156) | `browser` | folder deleted, dropped connections, read-only and full drives (the last two need root to mount, and skip otherwise) |
+| `tests/browser/test_network_drop.py` | `browser` | the connection away for seconds, or for good, or one piece gone, on a video in pieces; CANCEL during the wait |
+| `tests/test_update_drops.py`, `tests/browser/test_update_drops_ui.py` | unit, `browser` | MellowDLP's and yt-dlp's own updates with the connection away at each request; what a killed one leaves |
+| `tests/test_fetch_drops.py`, `tests/browser/test_get_ffmpeg.py` | unit, `browser` | GET FFMPEG with the connection away for seconds or for good, closed or silent; a newer build published meanwhile; a full disk; CANCEL; a killed install |
+| `tests/browser/test_drop_between_items.py` | `browser` | the connection away between two items of a sync, for seconds or for good; one dead address; CANCEL during the wait |
+| `tests/browser/test_short_files_ui.py` | `browser` | a 14 s file recorded as done for a 40 s video: named, fetched again next to it, in every theme |
 | `tests/browser/test_switch_stress.py` | `browser` | theme and page switching during a download |
 | `tests/browser/test_crash_recovery.py` | `browser` | the app SIGKILLed mid-sync, mid-download, mid-conversion of an mp3 (#158) and mid-merge (#170), restarted and resumed |
 | `tests/browser/test_crash_random.py` (#158) | `slow` | ten SIGKILLs at random moments (`MELLOW_CRASH_SEED` picks other moments) |
 | `tests/browser/test_pause.py` (#166–#168) | `browser` | PAUSE and CANCEL-while-paused during a clip and chapters; a dropped connection mid-clip; a clip that comes out short |
 | `tests/browser/test_leaks.py` (#169) | `browser` | a finished playlist leaves no logger (and job) alive |
 | `tests/browser/test_big_playlist.py` (#162) | `slow` | a 1,000-item playlist from the Feed |
+| `tests/test_app_update_stress.py` | | the app's own update: cut off, damaged, clicked twice, a new version that doesn't start |
 | `tests/browser/test_soak.py` | `slow` | the 2-hour soak (`MELLOW_SOAK_SECS`, `MELLOW_SOAK_LOG`) |
 
 ## Left to do
 - **Cancel during analyze:** the page lets go (#154), but the server's yt-dlp extraction runs on to its end.
 - **ffmpeg builds other than the distribution's:** GET FFMPEG's static build, an LGPL build without libx264 (close to Fedora's `ffmpeg-free`) and RPM Fusion's. Downloading and running them was refused here, so this needs the owner's machine or CI.
-- **A removable drive unplugged during a sync:** yt-dlp makes a missing folder at each item, so the next items could land on the system drive (#131).
 - **Security:** `POST /api/vault/open-file` opens any path with its default app, executables included, and `DELETE /api/vault/file` deletes any media file by path. Both are for the security audit (#130) to decide.
-- **The yt-dlp update, GET FFMPEG and the app update from a local feed** under stress: their double-clicks are refused (409), and nothing more has been tried.
+- **GET FFMPEG and the app update from a local feed** under stress: their double-clicks are refused (409), and nothing more has been tried. The yt-dlp update has: a second one used to break every site not used yet until the restart (`tests/test_ytdlp_update_running.py`).

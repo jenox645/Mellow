@@ -8,12 +8,13 @@ import os
 import threading
 import time
 import zipfile
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import duckdb
 import pytest
 
-from mellow import analytics, backup, jobs, ytdlp_update
+from mellow import analytics, backup, config, datadir, jobs, ytdlp_update
 from mellow.constants import PRE_RESTORE_KEEP
 
 # ── Custom SQL: one SELECT ────────────────────────────────────────────────────
@@ -73,7 +74,46 @@ def _restore_times(times: list[str]):
     with patch.object(backup, "_stamp", side_effect=times):
         for n in range(len(times)):
             cfg.write_text(json.dumps({"output_dir": f"before-{n}"}), encoding="utf-8")
-            assert backup.restore_backup(_backup_zip(config=b'{"output_dir": "restored"}'))["ok"]
+            result = backup.restore_backup(_backup_zip(config=b'{"output_dir": "restored"}'))
+            assert result["ok"], (n, result)
+
+
+@pytest.mark.parametrize("write", [lambda p: config.write_atomic(p, b"new"), lambda p: datadir.write_private(p, "new")])
+def test_a_file_another_program_reads_for_a_moment_is_still_saved(tmp_path, write):
+    """An antivirus scan or a backup program: on Windows nothing can take an open file's place."""
+    path = tmp_path / "save" / "settings.json"
+    path.parent.mkdir()
+    path.write_text("old")
+    reading = open(path)
+    threading.Timer(0.3, reading.close).start()
+    write(path)
+    reading.close()
+    assert path.read_text() == "new" and list(path.parent.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("platform, refusals, saved", [
+    ("win32", 2, True), ("win32", 99, False), ("linux", 1, False)])
+def test_a_refused_swap_is_tried_again_only_on_windows_and_not_for_ever(tmp_path, monkeypatch, platform, refusals, saved):
+    path, new, real, tries = tmp_path / "a", tmp_path / "a.tmp", os.replace, []
+    path.write_text("old")
+    new.write_text("new")
+
+    def replace(src, dst):
+        tries.append(1)
+        if len(tries) <= refusals:
+            raise PermissionError(13, "Access is denied")
+        real(src, dst)
+
+    monkeypatch.setattr(datadir, "sys", SimpleNamespace(platform=platform))
+    monkeypatch.setattr(datadir, "FILE_SWAP_WAITS", (0.001,) * 5)
+    monkeypatch.setattr(os, "replace", replace)
+    if saved:
+        datadir.swap_in(str(new), path)
+    else:
+        with pytest.raises(PermissionError):
+            datadir.swap_in(str(new), path)
+    assert path.read_text() == ("new" if saved else "old")
+    assert len(tries) == {(True, 2): 3, (False, 99): 6, (False, 1): 1}[saved, refusals]
 
 
 def _kept():

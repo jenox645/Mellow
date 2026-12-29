@@ -153,12 +153,16 @@ def main() -> None:
     ytdlp_update.activate_overlay()
     from mellow.server import init_app
     flask_app = init_app()
-    from mellow import js_runtime
+    from mellow import app_update, ffmpeg_install, js_runtime
+    ffmpeg_install.tidy()
+    app_update.tidy()
     threading.Thread(target=js_runtime.log_found, daemon=True).start()
     port = _choose_port()
     LEGACY_PORT_FILE.unlink(missing_ok=True)
     session.start_instance(port)
     atexit.register(_stop_instance)
+    from mellow import app_update
+    app_update.started()
 
     if "--no-window" in sys.argv:
         # Just the server, for your own browser (and the build's smoke test).
@@ -212,7 +216,7 @@ def _run_shell(flask_app, port: int, stdin=None, background: bool = False) -> No
     if background and jobs.manager.restorable:
         resumed = jobs.manager.restore_pending()
         log.info(f"started in the background: {len(resumed)} unfinished download(s) queued again")
-        shell.notify("Downloads resumed", f"{len(resumed)} unfinished download(s) queued again.")
+        shell.notify("resumed", count=len(resumed))
     server.serve_forever()
 
 

@@ -421,5 +421,7 @@ def test_browse_folder_opens_in_the_download_folder(client, tmp_path):
 def test_browse_without_any_dialog_says_so(client):
     with patch.object(desktop, "dialogs_available", return_value=False):
         for route in ("/api/browse-folder", "/api/browse-file"):
-            body = client.post(route, json={}).get_json()
+            answer = client.post(route, json={})
+            assert answer.status_code == 501        # an error: the page shows it (it was a 200 nobody read)
+            body = answer.get_json()
             assert body["path"] == "" and "unavailable" in body["error"]

@@ -532,7 +532,7 @@ export function CfgBehavior(props) {
 
 export function CfgDatabase(props) {
   const {
-    installAppUpdate, installFfmpeg, ffmpegInstall, showWhatsNew, sysInfo, local, set, vacuuming, doVacuum, openLog,
+    installAppUpdate, installFfmpeg, cancelFfmpeg, ffmpegInstall, showWhatsNew, sysInfo, local, set, vacuuming, doVacuum, openLog,
     downloadBackup, restoreInputRef, restoring, handleRestoreFile, appUpdate, checkingApp, checkAppUpdate, updateInfo,
     checking, checkUpdate, updating, updateYtdlp, openReleasePage,
   } = props;
@@ -612,7 +612,7 @@ export function CfgDatabase(props) {
             <div className="sl-sub" title={sysInfo.ffmpeg_path || ''}>
               {ffmpegInstall
                 ? <span style={{ color: 'var(--warn)' }}>
-                    {ffmpegInstall.stage === 'downloading' ? t('config.ffmpeg.downloading', { pct: ffmpegInstall.pct }) : t('config.ffmpeg.installing')}
+                    {ffmpegInstall.stage === 'downloading' ? t(ffmpegInstall.waiting ? 'config.ffmpeg.waiting' : 'config.ffmpeg.downloading', { pct: ffmpegInstall.pct }) : t('config.ffmpeg.installing')}
                   </span>
                 : sysInfo.ffmpeg
                 ? <span style={{ color: 'var(--success)' }}>
@@ -629,7 +629,9 @@ export function CfgDatabase(props) {
             </div>
           </div>
           <div className="settings-ctrl">
-            {!sysInfo.ffmpeg && sysInfo.ffmpeg_installable && (
+            {ffmpegInstall && ffmpegInstall.stage === 'downloading' ? (
+              <button className="btn btn-ghost btn-sm" onClick={cancelFfmpeg}>{t('config.ffmpeg.cancel')}</button>
+            ) : !sysInfo.ffmpeg && sysInfo.ffmpeg_installable && (
               <button className="btn btn-amber btn-sm" onClick={installFfmpeg} disabled={!!ffmpegInstall}>
                 {ffmpegInstall ? '...' : t('config.ffmpeg.get')}
               </button>

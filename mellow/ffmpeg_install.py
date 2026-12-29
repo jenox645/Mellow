@@ -5,7 +5,7 @@ is missing, GET FFMPEG downloads a static build from BtbN/FFmpeg-Builds (the
 newest release branch, not the nightly master), checks it against the
 published checksums.sha256, and keeps only ffmpeg and ffprobe, in
 ffmpeg_locate.MANAGED_DIR — a folder the lookup searches, so nothing touches PATH and no
-restart is needed. Progress goes out as `ffmpeg_install` events.
+restart is needed. Progress goes out as `ffmpeg_install` events; cancel() ends it.
 """
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ SUMS_NAME = "checksums.sha256"
 _EXE = ".exe" if os.name == "nt" else ""
 
 _installing = threading.Lock()
+_cancel = threading.Event()
 
 
 class InstallError(Exception):
@@ -169,30 +170,64 @@ def installing() -> bool:
     return _installing.locked()
 
 
+def cancel() -> bool:
+    """Stop the download that runs (it ends with stage `cancelled`); False when none does."""
+    if not installing():
+        return False
+    _cancel.set()
+    return True
+
+
+def _beside() -> tuple[Path, Path, Path]:
+    """Next to MANAGED_DIR while installing: the download, the new folder, the one it replaces."""
+    target = ffmpeg_locate.MANAGED_DIR
+    return tuple(target.with_name(target.name + end) for end in (".download", ".new", ".old"))
+
+
+def tidy() -> None:
+    """At the start: clear up after an install the app was closed or killed in."""
+    download, staging, previous = _beside()
+    try:
+        if previous.exists() and not ffmpeg_locate.MANAGED_DIR.exists():
+            previous.replace(ffmpeg_locate.MANAGED_DIR)     # stopped between the swap's two renames
+        download.unlink(missing_ok=True)
+    except OSError as exc:
+        log.warning(f"ffmpeg install: couldn't clear up: {exc}")
+    for folder in (staging, previous):
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def install(push: Callable[[dict], None]) -> None:
     """Download, verify and install ffmpeg; reports `ffmpeg_install` events:
-    downloading (pct) → installing → done (path, version), or error."""
+    downloading (pct; `waiting` while the connection is away) → installing → done (path,
+    version), or error, or cancelled."""
     if not _installing.acquire(blocking=False):
         push({"status": "ffmpeg_install", "stage": "error", "message": "ffmpeg is already being installed."})
         return
-    target = ffmpeg_locate.MANAGED_DIR
-    download = target.with_name(target.name + ".download")
-    staging = target.with_name(target.name + ".new")
+    _cancel.clear()
+    download, staging, _ = _beside()
+    at = {"status": "ffmpeg_install", "stage": "downloading", "pct": 0, "version": ""}
+
+    def waiting() -> None:
+        push({**at, "waiting": True})
+
+    def progress(pct: int) -> None:
+        at["pct"] = pct
+        push(dict(at))
+
     try:
         plat = build_platform()
         if not plat:
             raise InstallError(unavailable_reason())
-        build = pick_build(fetch.text(FFMPEG_BUILDS_URL + SUMS_NAME, UPDATE_CHECK_TIMEOUT_SECS), plat)
+        progress(0)
+        sums = fetch.text(FFMPEG_BUILDS_URL + SUMS_NAME, UPDATE_CHECK_TIMEOUT_SECS, _cancel, waiting)
+        build = pick_build(sums, plat)
         if not build:
             raise InstallError("No ffmpeg build for this system was found.")
         name, version, expected = build
-
-        def progress(pct: int) -> None:
-            push({"status": "ffmpeg_install", "stage": "downloading", "pct": pct, "version": version})
-
-        progress(0)
+        at["version"] = version
         log.info(f"ffmpeg install: downloading {name}")
-        if fetch.download(FFMPEG_BUILDS_URL + name, download, 0, progress) != expected:
+        if fetch.download(FFMPEG_BUILDS_URL + name, download, 0, progress, _cancel, waiting) != expected:
             raise InstallError("The ffmpeg download doesn't match its published checksum.")
 
         push({"status": "ffmpeg_install", "stage": "installing", "version": version})
@@ -201,11 +236,14 @@ def install(push: Callable[[dict], None]) -> None:
         _extract(download, name, staging)
         first_line = _probe(staging / f"ffmpeg{_EXE}")
         # Swap the folder in whole: a half-written ffmpeg is never the one found
-        _swap_in(staging, target)
+        _swap_in(staging, ffmpeg_locate.MANAGED_DIR)
         found = ffmpeg_locate.find_ffmpeg(refresh=True)
         log.info(f"ffmpeg install: {first_line} → {found}")
         push({"status": "ffmpeg_install", "stage": "done", "version": version,
               "path": found, "detail": first_line})
+    except fetch.CancelledError:
+        log.info("ffmpeg install: cancelled")
+        push({"status": "ffmpeg_install", "stage": "cancelled"})
     except Exception as exc:
         known = (InstallError, fetch.DownloadError)
         message = str(exc) if isinstance(exc, known) else f"ffmpeg install failed: {exc}"

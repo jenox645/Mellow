@@ -175,7 +175,7 @@ The classic build's window is a Chrome, Edge, Brave or Chromium app window (Wind
 - **Formats**: video as MP4, MKV or WebM at best, 4K, 1080p, 720p, 480p or 360p. Audio as MP3, M4A, AAC or Opus (best, 320, 256, 192 or 128 kbps), FLAC or WAV.
 
 **The queue**
-- Live progress per job (speed, ETA, thumbnails). Pause, resume, reorder, cancel; run up to 3 downloads at once (Config → `download_workers`).
+- Live progress per job (speed, ETA, thumbnails). Pause, resume, reorder, cancel; run up to 3 downloads at once (Config → Concurrent Downloads).
 - **Download later**: ⏾ LATER queues a download for a set time of day, like the middle of the night (Config → "Later" Downloads Start At; the app must be running).
 - **Keeps the computer awake** while downloads run or wait, so a laptop doesn't fall asleep halfway through a playlist (the screen can still turn off; Config → Keep the Computer Awake).
 - Unfinished jobs survive a restart; failed items retry with their original options.
@@ -253,11 +253,13 @@ MellowDLP is a personal project, not a company product, so here is what you can 
 
 **What it connects to.**
 - The sites you download from.
-- GitHub and PyPI, to look for MellowDLP and yt-dlp updates: at start and every 6 hours while open. Config → **Update Check on Launch** turns both off.
+- GitHub, to look for a newer MellowDLP at start and every 6 hours while open, and PyPI, for a newer yt-dlp at start, at most once a day. Config → **Update Check on Launch** turns both off.
 - GitHub, when you click GET FFMPEG or UPDATE.
 - [SponsorBlock](https://sponsor.ajay.app/), only when that option is on.
 - [LRCLIB](https://lrclib.net/), only for Synced Lyrics or ≡ LYRICS: it is sent the artist, title, album and length of the song.
 - Webhooks, only those you set up yourself.
+
+Every setting, with its default: [docs/CONFIG.md](docs/CONFIG.md).
 
 There are no accounts and no telemetry: your history and the Analytics page live in a database on your computer. The app's own server listens on `127.0.0.1` only, refuses requests from web pages, and answers only the windows MellowDLP itself opened.
 

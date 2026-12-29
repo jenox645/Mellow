@@ -141,7 +141,7 @@
       "notifications": "Notifications du bureau",
       "notificationsSub": "Une notification du système quand un téléchargement finit ou échoue et que la fenêtre est en arrière-plan",
       "updateCheck": "Chercher les mises à jour au lancement",
-      "updateCheckSub": "Une fois par jour, prévient quand yt-dlp n’est plus à jour",
+      "updateCheckSub": "Cherche une nouvelle version de MellowDLP (au démarrage, puis toutes les 6 heures) et de yt-dlp (une fois par jour)",
       "sound": "Son de fin",
       "soundSub": "Un petit carillon quand un téléchargement finit"
     },
@@ -170,12 +170,14 @@
     },
     "ffmpeg": {
       "downloading": "Téléchargement {pct} %",
+      "waiting": "Pas de connexion à {pct} % — nouvel essai…",
       "installing": "Installation…",
       "byApp": "Installé par MellowDLP",
       "found": "Trouvé",
       "wontStart": "Ne démarre pas — {path} : {reason}",
       "missing": "Absent — il sert à assembler, convertir et couper",
-      "get": "INSTALLER FFMPEG"
+      "get": "INSTALLER FFMPEG",
+      "cancel": "ANNULER"
     },
     "app": {
       "name": "Version de MellowDLP",
@@ -970,8 +972,15 @@
       "syncOptions": "OPTIONS DE SYNCHRO",
       "retagHint": "Album, numéros de piste et artistes pour les morceaux de ce dossier",
       "retag": "♪ RETAGUER",
+      "lengths": "⧗ VÉRIFIER LES DURÉES",
+      "lengthsHint": "Trouver les fichiers d’ici plus courts que ce que leur site annonçait : une connexion perdue pendant un téléchargement pouvait laisser un bout de la vidéo de côté",
+      "lengthsRunning": "■ ARRÊTER · {done}/{total}",
+      "lengthsStopHint": "Arrêter la vérification",
       "lyrics": "≡ PAROLES",
-      "lyricsHint": "Chercher les paroles synchronisées des {count} morceau(x) d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit",
+      "lyricsHint": {
+        "one": "Chercher les paroles synchronisées du {count} morceau d’ici qui n’en a pas, et les enregistrer en .lrc à côté. Son nom est envoyé à LRCLIB, un site de paroles gratuit",
+        "other": "Chercher les paroles synchronisées des {count} morceaux d’ici qui n’en ont pas, et les enregistrer en .lrc à côté des morceaux. Leurs noms sont envoyés à LRCLIB, un site de paroles gratuit"
+      },
       "lyricsRunning": "■ ARRÊTER · {done}/{total}",
       "lyricsStopHint": "Arrêter la recherche de paroles ; celles déjà trouvées restent",
       "lyricsTag": "A des paroles synchronisées (.lrc)",
@@ -1101,6 +1110,24 @@
       "toFree": "Les fichiers les plus anciens pour libérer {size} (rien n’est supprimé tout seul) :",
       "open": "OUVRIR LE DOSSIER"
     },
+    "short": {
+      "title": "FICHIERS TROP COURTS",
+      "intro": {
+        "one": "Ce fichier est plus court que ce que son site annonçait. Le dossier le compte comme fait, donc aucune synchro ne le retélécharge.",
+        "other": "Ces {count} fichiers sont plus courts que ce que leur site annonçait. Le dossier les compte comme faits, donc aucune synchro ne les retélécharge."
+      },
+      "length": "{length} sur {expected}",
+      "fetch": "RETÉLÉCHARGER",
+      "fetchAll": "RETÉLÉCHARGER LES {count}",
+      "asked": "DANS LA FILE",
+      "noLink": "Pas de lien",
+      "noLinkHint": "Il vient d’une page avec plusieurs vidéos : retéléchargez-le depuis cette page",
+      "note": "La nouvelle copie est enregistrée à côté du fichier trop court, qui reste jusqu’à ce que vous le supprimiez.",
+      "unknown": {
+        "one": "La durée d’un fichier n’a pas pu être vérifiée.",
+        "other": "La durée de {count} fichiers n’a pas pu être vérifiée."
+      }
+    },
     "retag": {
       "title": "RETAGUER — TAGS D’ALBUM",
       "tagging": "TAGS EN COURS…",
@@ -1171,6 +1198,12 @@
         "other": " · {count} impossibles à écrire"
       },
       "retagFailed": "Échec des tags",
+      "lengthsFailed": "Durées non vérifiées",
+      "lengthsWhole": "Aucun fichier trop court",
+      "lengthsWholeText": {
+        "one": "1 vidéo a la durée annoncée par son site",
+        "other": "{count} vidéos ont la durée annoncée par leur site"
+      },
       "lyricsDone": "Paroles",
       "lyricsFound": {
         "one": "Enregistrées pour {count} morceau",
@@ -1319,6 +1352,7 @@
       },
       "noChanges": "Rien à changer — le dossier correspond à toutes ses playlists.",
       "label": "{name} — synchro miroir",
+      "notYoutube": "⚠ Rien ne sera supprimé : le miroir ne reconnaît que les vidéos de YouTube, pas celles des autres sites.",
       "done": "Miroir appliqué",
       "doneText": {
         "one": "{count} fichier supprimé, les nouveautés arrivent",
@@ -1373,7 +1407,7 @@
       "linkedText": "Playlist liée à {folder}",
       "nameRequired": "Il faut un nom",
       "added": "Ajoutée au VAULT",
-      "addedText": "{name} gardée dans la bibliothèque"
+      "addedText": "{name} gardée dans le Vault"
     }
   },
   "units": {
@@ -1437,7 +1471,7 @@
         "other": "+{count} TÂCHES"
       },
       "moreJobsHint": "{count} téléchargements en cours : la File les montre",
-      "ffmpegGetting": "Téléchargement et vérification de FFmpeg",
+      "ffmpegGetting": "Téléchargement et vérification de FFmpeg. Cliquez pour l’annuler dans Config",
       "ffmpegInstalling": "FFMPEG : INSTALLATION…",
       "ffmpegGet": "FFMPEG ABSENT — INSTALLER",
       "ffmpegGetHint": "FFmpeg assemble, convertit et coupe. Cliquez pour le télécharger dans MellowDLP (vérifié avec son empreinte publiée)",
@@ -1464,7 +1498,8 @@
       "diskHint": "Espace libre sur le disque des téléchargements (la règle : 0,1 Go · 1 Go · 10 Go · 100 Go · 1 To)",
       "out": "DEST.",
       "outHint": "Ouvrir le dossier de téléchargement : {folder}",
-      "ffmpegPct": "FFMPEG {pct} %"
+      "ffmpegPct": "FFMPEG {pct} %",
+      "ffmpegWaiting": "FFMPEG {pct} % · PAS DE CONNEXION"
     }
   },
   "app": {
@@ -1523,6 +1558,7 @@
     "update": {
       "title": "MISE À JOUR VERS v{version}",
       "downloading": "TÉLÉCHARGEMENT",
+      "waiting": "PAS DE CONNEXION — NOUVEL ESSAI…",
       "installing": "INSTALLATION",
       "restarting": "REDÉMARRAGE",
       "closes": "MellowDLP se ferme et se rouvre sur la nouvelle version. Les téléchargements inachevés seront proposés à nouveau.",
@@ -2038,6 +2074,12 @@
             ]
           ]
         },
+        "vault-lengths": {
+          "title": "Trouver les vidéos écourtées",
+          "text": "⧗ VÉRIFIER LES DURÉES compare chaque vidéo synchronisée à la durée donnée par son site. Une connexion perdue pendant un téléchargement pouvait laisser un bout de la vidéo de côté, et le dossier la compte quand même comme faite. RETÉLÉCHARGER enregistre une copie entière à côté de la courte.",
+          "missing": "Apparaît dans un dossier lié à une playlist.",
+          "tip": "Rien n’est supprimé ni remplacé : il ne fait que lire. Une fois la copie entière là, supprimez vous-même la courte."
+        },
         "vault-lyrics": {
           "title": "Les paroles qui suivent le morceau",
           "text": "≡ PAROLES cherche des paroles synchronisées pour les morceaux d’ici qui n’en ont pas et les enregistre à côté de chacun dans un fichier .lrc, que les lecteurs de musique affichent ligne par ligne. Un ≡ après le type ou la taille d’un morceau dit qu’il les a.",
@@ -2447,6 +2489,7 @@
     "updateNotHere": "La mise à jour automatique n’existe pas sur ce système : téléchargez la nouvelle version.",
     "updateAsInstalled": "{path} ne peut pas être remplacé par cet utilisateur : mettez-le à jour comme il a été installé.",
     "updateNotYours": "{path} ne peut pas être remplacé par cet utilisateur : téléchargez la nouvelle version.",
+    "updateNotStarted": "MellowDLP {version} a été téléchargé mais n’a pas démarré sur ce système : {old} a été remis en place.",
     "updateSource": "Lancé depuis les sources : récupérez la nouvelle version et recompilez.",
     "updatePackage": "Installé depuis un .deb ou un .rpm : votre gestionnaire de paquets le met à jour, ou téléchargez la nouvelle version.",
     "updateNoSum": "{sums} ne donne pas d’empreinte pour {name}",
@@ -2491,6 +2534,8 @@
     "templatePath": "Écrivez un chemin à partir du dossier de téléchargement.",
     "diskFree": "Il ne reste que {size} Go sur le disque des téléchargements.",
     "fetchShort": "Le téléchargement s’est arrêté trop tôt ({done} octets sur {size})",
+    "fetchDisk": "Le téléchargement n’a pas pu être enregistré : {reason}",
+    "fetchLost": "La connexion a été perdue et n’est pas revenue. Réessayez une fois en ligne.",
     "ffmpegPackage": "Pas de ffmpeg tout prêt pour ce système : installez-le avec votre gestionnaire de paquets.",
     "ffmpegBrew": "Installez-le avec Homebrew : brew install ffmpeg",
     "ffmpegMove": "Windows a empêché MellowDLP de mettre ffmpeg en place (une analyse antivirus ?). Réessayez INSTALLER FFMPEG dans une minute.",
@@ -2511,6 +2556,7 @@
     "retagBusy": "Un téléchargement vers ce dossier attend ou tourne. Retaguez-le une fois que c’est fini.",
     "lyricsQuiet": "LRCLIB n’a pas répondu ; nouvel essai plus tard",
     "lyricsHttp": "LRCLIB a répondu {code}",
+    "noFfprobe": "MellowDLP lit la durée d’un fichier avec ffprobe, fourni avec FFmpeg : il est introuvable.",
     "lyricsUnsaved": "Les paroles n’ont pas pu être enregistrées : {reason}",
     "playlistEmpty": "Il n’y a encore rien à lire dans ce dossier",
     "playlistUnwritten": "La playlist n’a pas pu être écrite : {reason}",
@@ -2545,7 +2591,10 @@
     "noPlaylist": "Aucune playlist liée",
     "noBudget": "Pas de budget fixé pour ce dossier",
     "noLink": "Aucun lien de playlist",
-    "noKey": "Cette clé n’existe pas"
+    "noKey": "Cette clé n’existe pas",
+    "folderNotFound": "Dossier introuvable",
+    "noDialogsLinux": "Aucune fenêtre de choix de fichiers disponible : installez zenity (ou kdialog), ou le tkinter de Python",
+    "noDialogs": "Aucune fenêtre de choix de fichiers disponible (tkinter manque)"
   },
   "tactical": {
     "feed": {
@@ -3072,7 +3121,8 @@
       "standby": "EN VEILLE",
       "health": "yt-dlp {ytdlp} · FFmpeg {ffmpeg}",
       "healthMissing": "absent",
-      "ffmpegGetting": "Téléchargement et vérification de FFmpeg",
+      "ffmpegGetting": "Téléchargement et vérification de FFmpeg. Cliquez pour l’annuler dans Config",
+      "noConnection": "PAS DE CONNEXION",
       "installing": "INSTALLATION…",
       "ffmpegGetHint": "FFmpeg assemble, convertit et coupe. Cliquez pour le télécharger dans MellowDLP (vérifié avec son empreinte publiée)",
       "ffmpegGet": "⚠ FFMPEG ABSENT — L’OBTENIR",
@@ -3136,6 +3186,126 @@
       "launchReady": "PRÊT À PARTIR",
       "skipAnywhere": "CLIQUEZ POUR PASSER",
       "linkTo": "LIEN {host}"
+    }
+  },
+  "shell": {
+    "tray": {
+      "show": "Afficher MellowDLP",
+      "pause": "Mettre les téléchargements en pause",
+      "resume": "Reprendre les téléchargements",
+      "paste": "Télécharger le lien copié",
+      "sync": "Synchroniser tous les dossiers",
+      "folder": "Ouvrir le dossier de téléchargement",
+      "quit": "Quitter MellowDLP"
+    },
+    "tip": {
+      "processing": "Traitement en cours",
+      "processingItem": "Traitement : {title}",
+      "starting": "Un téléchargement démarre",
+      "paused": "En pause",
+      "pausedAt": "En pause à {pct}",
+      "running": "{count} en cours",
+      "waiting": "{count} en attente",
+      "later": {
+        "one": "{count} téléchargement à {when}",
+        "other": "{count} téléchargements, le premier à {when}"
+      },
+      "dailySync": "Synchro du jour à {time}",
+      "autoSync": "Synchro auto activée"
+    },
+    "startPage": {
+      "again": "Relancer"
+    },
+    "dialog": {
+      "files": "Fichiers {type}",
+      "all": "Tous les fichiers"
+    },
+    "backend": {
+      "stopped": "Le moteur de MellowDLP s’est arrêté : voir {log}",
+      "stoppedEarly": "Le moteur de MellowDLP s’est arrêté avant d’être prêt : voir {log}",
+      "notStarted": "Impossible de lancer {what} : {error}",
+      "badLink": "Lien de connexion inattendu : {url}"
+    },
+    "update": {
+      "unreadable": "Impossible de lire la mise à jour : {error}",
+      "none": "Aucune version plus récente que la {version} n’est publiée.",
+      "unverified": "Le téléchargement n’a pas pu être vérifié : {error}",
+      "notInstalled": "La mise à jour n’a pas pu être installée : {error}"
+    },
+    "someFolder": "un dossier du Vault",
+    "notes": {
+      "inTray": {
+        "title": "MellowDLP tourne toujours",
+        "body": "Les téléchargements et la synchro du jour continuent depuis la zone de notification. Clic droit sur l’icône pour quitter ; pour changer cela : Config → Tourner en arrière-plan."
+      },
+      "stopped": {
+        "title": "MellowDLP s’est arrêté",
+        "body": "{why}"
+      },
+      "shortcut": {
+        "title": "Raccourci non activé",
+        "body": "{shortcut} ne peut pas servir ({error}). Config → En arrière-plan."
+      },
+      "alreadyOpen": {
+        "title": "MellowDLP était déjà ouvert",
+        "body": "Le lien est dans le presse-papiers : collez-le dans le Feed."
+      },
+      "alreadyOpenLink": {
+        "title": "MellowDLP était déjà ouvert",
+        "body": "{url}"
+      },
+      "notUpdated": {
+        "title": "MellowDLP n’a pas été mis à jour",
+        "body": "{why}"
+      },
+      "syncedAlone": {
+        "title": {
+          "one": "{count} nouveauté dans {folder}",
+          "other": "{count} nouveautés dans {folder}"
+        },
+        "body": "Synchro faite en arrière-plan."
+      },
+      "synced": {
+        "title": {
+          "one": "{count} nouveauté dans {folder}",
+          "other": "{count} nouveautés dans {folder}"
+        },
+        "body": "Synchro terminée."
+      },
+      "failed": {
+        "title": "Téléchargement échoué",
+        "body": "{why}"
+      },
+      "finished": {
+        "title": "Téléchargements terminés",
+        "body": {
+          "one": "{count} téléchargement enregistré.",
+          "other": "{count} téléchargements enregistrés."
+        }
+      },
+      "noLink": {
+        "title": "Aucun lien à télécharger",
+        "body": "Copiez le lien d’une vidéo ou d’une playlist, puis réessayez."
+      },
+      "downloading": {
+        "title": "Téléchargement",
+        "body": "{url}"
+      },
+      "nothingSynced": {
+        "title": "Rien de synchronisé",
+        "body": "Introuvable : {folders}. Rebranchez le disque, puis TOUT SYNCHRO."
+      },
+      "nothingToSync": {
+        "title": "Rien à synchroniser",
+        "body": "Liez d’abord une playlist à un dossier du Vault (Vault → un dossier → SYNCHRONISER)."
+      },
+      "resumed": {
+        "title": "Téléchargements repris",
+        "body": {
+          "one": "{count} téléchargement inachevé remis en file.",
+          "other": "{count} téléchargements inachevés remis en file."
+        }
+      }
     }
   }
 }

@@ -9,6 +9,7 @@ import { failedHint, failedLine } from '../lib/downloads.js';
 import { Ico } from '../components/icons.jsx';
 import { ListBlock, Modal, Mascot } from '../components/common.jsx';
 import { LyricsMark, MediaMark, SubfolderMark } from '../components/media-mark.jsx';
+import { ShortFilesModal } from '../components/short-files.jsx';
 import { ThumbImg } from '../components/thumb-img.jsx';
 import {
   MASCOT_CHILLING, MASCOT_TIRED, MASCOT_FRUSTRATED, MASCOT_COMFY_SAFE,
@@ -100,7 +101,7 @@ export function ClassicVaultView(v) {
     setScale, refreshAll, syncAll, cardMenuData, setCardMenuData, pickMoveTarget, handleWatchFolder, dragOver,
     handleDragOver, handleDragLeave, handleDrop, setSyncModal, setDupModal, folderName, selectedFolderMeta,
     libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem, taggableCount,
-    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist, lengthsRun, handleLengths,
     setRetagOpen, files, shownFiles, fileBlocks, renderedFolders, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch,
     vaultSort, setVaultSort, handleOpenFolder, setCtxMenu, randomizerCount, setRandomizerCount, randomizedFiles,
     setRandomizedFiles, handleRandomize, handlePlayAll, handlePlayRandom, filesBoxRef, marquee, onFileClick,
@@ -306,6 +307,12 @@ export function ClassicVaultView(v) {
             <button className="btn btn-secondary btn-sm" data-tour="vault-retag" onClick={() => setRetagOpen(true)}
               title={t('vault.folder.retagHint')}>{t('vault.folder.retag')}</button>
           )}
+          {canSync && (
+            <button className="btn btn-secondary btn-sm" data-tour="vault-lengths" onClick={handleLengths}
+              title={t(lengthsRun ? 'vault.folder.lengthsStopHint' : 'vault.folder.lengthsHint')}>
+              {lengthsRun ? t('vault.folder.lengthsRunning', { done: lengthsRun.done, total: lengthsRun.total || '…' }) : t('vault.folder.lengths')}
+            </button>
+          )}
           {(songsWithoutLyrics > 0 || lyricsRun) && (
             <button className="btn btn-secondary btn-sm" data-tour="vault-lyrics" onClick={handleLyrics}
               title={lyricsRun ? t('vault.folder.lyricsStopHint') : t('vault.folder.lyricsHint', { count: songsWithoutLyrics })}>
@@ -477,6 +484,28 @@ export function ClassicVaultView(v) {
   );
 }
 
+// CONFIRM DELETE for one file: from the open folder, or a cleanup candidate of the folder's stats
+function DeleteFileDialog({ deleteConfirm, setDeleteConfirm, confirmDelete }) {
+  return (
+    <Modal title={t('vault.delete.title')} onClose={() => setDeleteConfirm(null)}
+      footer={
+        <>
+          <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirm(null)}>{t('common.cancel')}</button>
+          <button className="btn btn-danger btn-sm" onClick={confirmDelete}>{t('vault.delete.go')}</button>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+        <Mascot src={MASCOT_FRUSTRATED} className="error-mascot" wrapClass="error-mascot" style={{ width: 80 }} />
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center' }}>
+          {tp('vault.delete.ask', { name: <span key="name" style={{ color: 'var(--danger)' }}>{deleteConfirm.name}</span> })}<br />
+          <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.delete.undone')}</span>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 // The Classic view's dialogs and menus, shared with a theme's own view of the Vault (they only draw what
 // the hook returns): the folder grid's, and an open folder's
 export function VaultRootDialogs(v) {
@@ -486,7 +515,7 @@ export function VaultRootDialogs(v) {
     handleWatchFolder, confirmWatchFolder, watchArchivePrompt, setWatchArchivePrompt, dropModal, setDropModal,
     linkPlModal, setLinkPlModal, syncModal, setSyncModal, renameModal, setRenameModal, dupModal, setDupModal,
     folderStatsModal, setFolderStatsModal, folderStatsData, budgetInput, setBudgetInput, handleSetBudget,
-    cleanupData, loadCleanupCandidates, deleteCleanupCandidate, handleOpenFolder
+    cleanupData, loadCleanupCandidates, deleteCleanupCandidate, handleOpenFolder, deleteConfirm
   } = v;
   return (
     <>
@@ -565,7 +594,7 @@ export function VaultRootDialogs(v) {
       )}
 
       {folderStatsModal && (
-        <Modal title={t('vault.stats.title', { name: folderStatsModal.name.toUpperCase() })} onClose={() => setFolderStatsModal(null)}>
+        <Modal title={t('vault.stats.title', { name: folderStatsModal.name.toUpperCase() })} onClose={() => { if (!deleteConfirm) setFolderStatsModal(null); }}>
           {!folderStatsData ? (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--t3)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>{t('vault.stats.loading')}</div>
           ) : folderStatsData.error ? (
@@ -646,17 +675,20 @@ export function VaultRootDialogs(v) {
           )}
         </Modal>
       )}
+
+      {deleteConfirm && folderStatsModal && <DeleteFileDialog {...v} />}
     </>
   );
 }
 
 export function VaultFolderDialogs(v) {
   const {
+    shortFound, setShortFound, fetchShortFiles,
     selectedFolder, showNotif, onRefreshVault, isDownloading, onSyncStart, dropModal, setDropModal, syncModal,
     setSyncModal, canSync, taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
-    handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, setDeleteConfirm, confirmDelete, ctxMenu,
+    handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, ctxMenu,
     setCtxMenu, ctxMenuRef, previewFile, setPreviewFile, selectedFiles, deleteManyConfirm, setDeleteManyConfirm,
-    handleDeleteSelected
+    handleDeleteSelected, folderStatsModal
   } = v;
   // A word the RE-TAG dialog puts in bold (or italics) inside its sentence
   const retagWord = (key, Tag = 'b') => <Tag key={key}>{t('vault.retag.' + key + 'Word')}</Tag>;
@@ -677,6 +709,10 @@ export function VaultFolderDialogs(v) {
             <Ico name="trash" />{' ' + t('vault.file.delete')}
           </div>
         </div>
+      )}
+
+      {shortFound && shortFound.folder === selectedFolder && (
+        <ShortFilesModal found={shortFound} onFetch={fetchShortFiles} onClose={() => setShortFound(null)} />
       )}
 
       {retagOpen && (
@@ -706,24 +742,7 @@ export function VaultFolderDialogs(v) {
         </Modal>
       )}
 
-      {deleteConfirm && (
-        <Modal title={t('vault.delete.title')} onClose={() => setDeleteConfirm(null)}
-          footer={
-            <>
-              <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirm(null)}>{t('common.cancel')}</button>
-              <button className="btn btn-danger btn-sm" onClick={confirmDelete}>{t('vault.delete.go')}</button>
-            </>
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-            <Mascot src={MASCOT_FRUSTRATED} className="error-mascot" wrapClass="error-mascot" style={{ width: 80 }} />
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', textAlign: 'center' }}>
-              {tp('vault.delete.ask', { name: <span key="name" style={{ color: 'var(--danger)' }}>{deleteConfirm.name}</span> })}<br />
-              <span style={{ color: 'var(--t4)', fontSize: 10.5 }}>{t('vault.delete.undone')}</span>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {deleteConfirm && !folderStatsModal && <DeleteFileDialog {...v} />}
 
       {deleteManyConfirm && selectedFiles.size > 0 && (
         <Modal title={t('vault.delete.title')} onClose={() => setDeleteManyConfirm(false)}

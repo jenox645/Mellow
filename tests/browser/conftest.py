@@ -300,6 +300,15 @@ def downloads(isolated_user_files):
 
 
 @pytest.fixture
+def short_waits(monkeypatch):
+    """The waits between retries are 2, 4, 8 s: for the tests of what comes after them, a
+    twentieth of that. tests/browser/test_network_drop.py has the real ones."""
+    from mellow import downloader, fetch
+    monkeypatch.setattr(downloader, "RETRY_WAIT_SECS", 0.1)
+    monkeypatch.setattr(fetch, "RETRY_WAIT_SECS", 0.1)
+
+
+@pytest.fixture
 def page(browser, app_url, downloads):
     """The app in a fresh browser context. Fails the test on any page error
     or a request that leaves this machine."""
@@ -312,6 +321,9 @@ def page(browser, app_url, downloads):
     # Signed in as MellowDLP signs its own window in (session.py)
     from mellow import session
     page.goto(f"{app_url}/launch?t={session.launch_token()}")
+    # A click skips the start screen's minimum time. It goes to that screen alone, never to the page
+    page.locator(".loading-screen, .nav-item").first.wait_for()
+    page.evaluate("document.querySelector('.loading-screen')?.click()")
     page.locator(".nav-item").first.wait_for()
     yield page
     context.close()

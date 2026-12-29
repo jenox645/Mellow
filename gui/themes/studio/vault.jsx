@@ -23,7 +23,7 @@ export function StudioVaultView(props) {
     randomizerCount, setRandomizerCount, randomizedFiles, setRandomizedFiles, handleRandomize, handlePlayAll,
     handlePlayRandom, filesBoxRef, marquee, onFileClick, selectedFiles, setSelectedFiles, selectionMode, setSelectionMode,
     showChecks, handlePlaySelected, setDeleteManyConfirm,
-    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
+    songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist, lengthsRun, handleLengths,
   } = props;
   const totalFiles = vaultFolders.reduce((n, f) => n + (f.item_count || 0), 0);
   const totalBytes = vaultFolders.reduce((n, f) => n + (f.size_bytes || 0), 0);
@@ -150,13 +150,19 @@ export function StudioVaultView(props) {
         <div className="st-folder-tools">
           {canSync && selectedFolderMeta && <button type="button" className="st-text-btn" data-tour="vault-sync-options" onClick={() => setSyncModal(selectedFolderMeta)}>Sync options</button>}
           {taggableCount > 0 && <button type="button" className="st-text-btn" data-tour="vault-retag" title="Album, track numbers and artists for the songs in this folder" onClick={() => setRetagOpen(true)}>♪ Re-tag</button>}
+          {canSync && (
+            <button type="button" className="st-text-btn" data-tour="vault-lengths" onClick={handleLengths}
+              title={t(lengthsRun ? 'vault.folder.lengthsStopHint' : 'vault.folder.lengthsHint')}>
+              {lengthsRun ? t('vault.folder.lengthsRunning', { done: lengthsRun.done, total: lengthsRun.total || '…' }) : t('vault.folder.lengths')}
+            </button>
+          )}
           {(songsWithoutLyrics > 0 || lyricsRun) && (
             <button type="button" className="st-text-btn" data-tour="vault-lyrics" onClick={handleLyrics}
               title={lyricsRun ? t('vault.folder.lyricsStopHint') : t('vault.folder.lyricsHint', { count: songsWithoutLyrics })}>
               {lyricsRun ? t('vault.folder.lyricsRunning', { done: lyricsRun.done, total: lyricsRun.total || '…' }) : t('vault.folder.lyrics')}
             </button>
           )}
-          <button type="button" className="st-text-btn" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>Open in Explorer</button>
+          <button type="button" className="st-text-btn" data-tour="vault-open" onClick={() => handleOpenFolder(selectedFolder)}>Open Folder</button>
           <button type="button" className="st-text-btn" data-tour="vault-move" title="Move this folder somewhere else; its playlists, sync settings and history follow"
             onClick={() => pickMoveTarget(selectedFolderMeta || { path: selectedFolder, name: folderName })}>Move…</button>
           <button type="button" className="st-text-btn" onClick={() => loadFolder(selectedFolder)}>Refresh</button>

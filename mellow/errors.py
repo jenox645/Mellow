@@ -136,8 +136,9 @@ _RULES: list[tuple[str, str, str, str, str | None]] = [
      "hibernated by Fast Startup (mounted read-only). Pick another folder, or make the drive writable.",
      OPEN_CONFIG),
     # The folder vanished while its file was being written (deleted, moved, drive unplugged);
-    # yt-dlp makes a missing folder at the start, so this is always mid-download
-    (r"unable to (rename file|open for writing): \[(errno|winerror) [23]\]", "folder_gone",
+    # a missing folder is made at the start, so this is always mid-download (or a sync that waited
+    # for its turn: downloader.FOLDER_GONE)
+    (r"^the download folder is gone$|unable to (rename file|open for writing): \[(errno|winerror) [23]\]", "folder_gone",
      "The download folder disappeared",
      "It was moved or deleted, or its drive was unplugged, while the file was being written. "
      "Plug the drive back in or pick the folder again, then retry.",
@@ -150,7 +151,7 @@ _RULES: list[tuple[str, str, str, str, str | None]] = [
      "The clip came out short",
      "The connection dropped while it was being cut and didn't come back. RETRY downloads it again.",
      None),
-    (r"timed? ?out|getaddrinfo failed|name or service not known|temporary failure in name resolution"
+    (r"^the connection was lost|timed? ?out|getaddrinfo failed|name or service not known|temporary failure in name resolution"
      r"|network is unreachable|connection (reset|refused|aborted)|urlopen error|remote end closed"
      r"|bytes read, \d+ more expected|incompleteread|content too short",
      "network",

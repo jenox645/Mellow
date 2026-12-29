@@ -5,6 +5,7 @@
 'use strict';
 
 import { API } from '../lib/api.js';
+import { openFile, openFolder, pickFolder } from '../lib/files.js';
 import { fmtBytes } from '../lib/util.js';
 import {
   MOSAIC_PRELOAD_MARGIN, TAGGABLE_AUDIO, VIDEO_EXTS, PROGRESSIVE_FILES_FIRST, PROGRESSIVE_FILES_CHUNK,
@@ -122,9 +123,9 @@ export function useVaultPage(props) {
           .then(r => setThumbsFor({ folder, thumbs: r.thumbs || {} }))
           .catch(() => setThumbsFor({ folder, thumbs: {} }));
       })
-      .catch(() => {})
+      .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [showNotif]);
 
   // Reloaded when the folder changes on disk too: a sync (or a move) that
   // finished while it was open refreshes the vault, and its counts with it
@@ -263,6 +264,50 @@ export function useVaultPage(props) {
     if (found && openFolderRef.current === selectedFolder) loadFolder(selectedFolder);
   }, [lyricsRun, selectedFolder, showNotif, loadFolder]);
 
+  // CHECK LENGTHS: this folder's files that are shorter than their site said. Asked for a few seconds'
+  // worth at a time, like the lyrics; pressed again, it stops. `shortFound` opens the dialog
+  const [lengthsRun, setLengthsRun] = React.useState(null);
+  const [shortFound, setShortFound] = React.useState(null);
+  const lengthsStop = React.useRef(false);
+  React.useEffect(() => () => { lengthsStop.current = true; }, []);
+  const handleLengths = React.useCallback(async () => {
+    if (lengthsRun) { lengthsStop.current = true; return; }
+    const folder = selectedFolder;
+    const stopped = () => lengthsStop.current || openFolderRef.current !== folder;
+    lengthsStop.current = false;
+    setLengthsRun({ done: 0, total: 0 });
+    const short = [];
+    let unknown = 0, total = 0, after = '';
+    try {
+      while (after !== null && !stopped()) {
+        const r = await API.post('/api/vault/short-files', { path: folder, after });
+        short.push(...r.short);
+        unknown += r.unknown;
+        total = r.total;
+        after = r.next;
+        setLengthsRun({ done: r.done, total });
+      }
+    } catch (e) {
+      showNotif(t('vault.toast.lengthsFailed'), e.message, 'error');
+      return;
+    } finally {
+      setLengthsRun(null);
+    }
+    if (openFolderRef.current !== folder) return;
+    if (short.length) setShortFound({ folder, short, unknown, asked: [] });
+    else if (after === null) {
+      showNotif(t('vault.toast.lengthsWhole'), t('vault.toast.lengthsWholeText', { count: total - unknown })
+        + (unknown ? ' · ' + t('vault.short.unknown', { count: unknown }) : ''), 'success');
+    }
+  }, [lengthsRun, selectedFolder, showNotif]);
+
+  // Download short files again, each next to the one that is there
+  const fetchShortFiles = React.useCallback((files) => files.forEach(f => {
+    API.post('/api/vault/retry-item', { path: shortFound.folder, url: f.url, again: true })
+      .then(() => setShortFound(s => s && { ...s, asked: [...s.asked, f.path] }))
+      .catch(e => showNotif(t('common.error'), e.message, 'error'));
+  }), [shortFound, showNotif]);
+
   // The folder as an .m3u8 any player opens, saved inside it
   const handleSavePlaylist = React.useCallback(() => {
     API.post('/api/vault/playlist-file', { path: selectedFolder })
@@ -366,6 +411,7 @@ export function useVaultPage(props) {
       .then(results => {
         const deleted = new Set(results.filter(Boolean));
         setFiles(f => f.filter(x => !deleted.has(x.path)));
+        if (deleted.size) deletedHere.current = true;
         const failed = paths.length - deleted.size;
         if (deleted.size) showNotif(t('vault.toast.deleted'), t('vault.toast.deletedCount', { count: deleted.size }));
         if (failed) showNotif(t('vault.toast.notDeleted'), t('vault.toast.notDeletedText', { count: failed }), 'error');
@@ -375,12 +421,21 @@ export function useVaultPage(props) {
       });
   }, [selectedFiles, showNotif]);
 
+  // Files deleted in the open folder: its card counts them again once the folder is left (at once, the
+  // open folder would be read again under the reader)
+  const deletedHere = React.useRef(false);
+  React.useEffect(() => () => {
+    if (!deletedHere.current) return;
+    deletedHere.current = false;
+    onRefreshVault && onRefreshVault();
+  }, [selectedFolder, onRefreshVault]);
+
   const handleOpenFile = React.useCallback((path) => {
-    API.post('/api/vault/open-file', { path }).catch(() => {});
+    openFile(path);
   }, []);
 
   const handleOpenFolder = React.useCallback((path) => {
-    API.post('/api/open-folder', { path }).catch(() => {});
+    openFolder(path);
   }, []);
 
   const handleDeleteFile = React.useCallback((file) => {
@@ -393,11 +448,15 @@ export function useVaultPage(props) {
     API.del('/api/vault/file', { path: deleteConfirm.path })
       .then(() => {
         setFiles(f => f.filter(x => x.path !== deleteConfirm.path));
+        setSelectedFiles(sel => new Set([...sel].filter(path => path !== deleteConfirm.path)));
         showNotif(t('vault.toast.deleted'), deleteConfirm.name);
+        // One of a folder's cleanup candidates: the next ones, and its card's new size
+        if (folderStatsModal) { loadCleanupCandidates(folderStatsModal.path); onRefreshVault && onRefreshVault(); }
+        else deletedHere.current = true;
       })
       .catch(e => showNotif(t('common.error'), e.message, 'error'))
       .finally(() => setDeleteConfirm(null));
-  }, [deleteConfirm, showNotif]);
+  }, [deleteConfirm, showNotif, folderStatsModal, loadCleanupCandidates, onRefreshVault]);
 
   React.useEffect(() => {
     const close = () => { setCtxMenu(null); setCardMenuData(null); };
@@ -433,9 +492,7 @@ export function useVaultPage(props) {
   const pickMoveTarget = React.useCallback((folder) => {
     setCardMenuData(null);
     const parent = folder.path.replace(/[\\/][^\\/]+[\\/]?$/, '');
-    API.post('/api/browse-folder', { initial: parent })
-      .then(d => { if (d.path) setMoveModal({ folder, into: d.path }); })
-      .catch(() => {});
+    pickFolder(parent).then(path => { if (path) setMoveModal({ folder, into: path }); });
   }, []);
 
   const handleMove = React.useCallback(() => {
@@ -455,10 +512,7 @@ export function useVaultPage(props) {
 
 
   const handleWatchFolder = React.useCallback(() => {
-    API.post('/api/browse-folder', {}).then(d => {
-      if (!d.path) return;
-      setWatchArchivePrompt({ path: d.path });
-    }).catch(() => {});
+    pickFolder().then(path => { if (path) setWatchArchivePrompt({ path }); });
   }, []);
 
   const confirmWatchFolder = React.useCallback((folderPath, createArchive) => {
@@ -549,11 +603,8 @@ export function useVaultPage(props) {
   }, [showNotif]);
 
   // One of the cleanup candidates (oldest files of a folder over its budget)
-  const deleteCleanupCandidate = React.useCallback((f) => {
-    API.del('/api/vault/file', { path: f.path })
-      .then(() => { showNotif(t('vault.toast.deleted'), f.name); loadCleanupCandidates(folderStatsModal.path); onRefreshVault && onRefreshVault(); })
-      .catch(e => showNotif(t('common.error'), e.message, 'error'));
-  }, [showNotif, loadCleanupCandidates, folderStatsModal, onRefreshVault]);
+  // asks first, as every other delete does
+  const deleteCleanupCandidate = setDeleteConfirm;
 
   // A failed item of the last sync, into this folder in the format it syncs with
   const retrySyncItem = React.useCallback((url) => API.post('/api/vault/retry-item', { path: selectedFolder, url })
@@ -578,6 +629,7 @@ export function useVaultPage(props) {
     folderName, selectedFolderMeta, libEntry, lastSynced, canSync, syncingId, handleSync, syncReport, retrySyncItem,
     taggableCount, retagOpen, setRetagOpen, retagging, handleRetag,
     songsWithoutLyrics, lyricsRun, handleLyrics, handleSavePlaylist,
+    lengthsRun, handleLengths, shortFound, setShortFound, fetchShortFiles,
     files, shownFiles, fileBlocks, renderedFolders, loading, loadFolder, fileThumbs, fileThumbUrl, vaultSearch, setVaultSearch, vaultSort, setVaultSort,
     handleOpenFile, handleOpenFolder, handleDeleteFile, deleteConfirm, setDeleteConfirm, confirmDelete,
     ctxMenu, setCtxMenu, ctxMenuRef, previewFile, setPreviewFile,

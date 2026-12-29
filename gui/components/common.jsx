@@ -1,7 +1,7 @@
 // Small shared components: toggles, mascot renderer, modals, toasts, charts.
 'use strict';
 
-import { API } from '../lib/api.js';
+import { openFile, openFolder } from '../lib/files.js';
 import { togglesFor } from '../lib/formats.js';
 import { cssVar, fmtChartDay, fmtPct, jobName, matchFolders, splitFolder, stepHistory, themeRgba } from '../lib/util.js';
 import { Ico } from './icons.jsx';
@@ -52,8 +52,8 @@ export function FormatToggles({ values, onChange, media, hints }) {
 // OPEN / FOLDER links for a downloaded file (finished-item rows)
 export function FileActions({ path }) {
   if (!path) return null;
-  const open = (e) => { e.stopPropagation(); API.post('/api/vault/open-file', { path }).catch(() => {}); };
-  const folder = (e) => { e.stopPropagation(); API.post('/api/open-folder', { path }).catch(() => {}); };
+  const open = (e) => { e.stopPropagation(); openFile(path); };
+  const folder = (e) => { e.stopPropagation(); openFolder(path); };
   return (
     <span className="file-actions" title={path}>
       <span className="info-prev-link" onClick={open}>{t('files.open')}</span>
@@ -277,7 +277,7 @@ export function AppUpdateOverlay({ update }) {
       <div className="modal-box" style={{ minWidth: 380, maxWidth: 440 }}>
         <div className="modal-hud" /><div className="modal-hud-br" />
         <div className="modal-header">
-          <div className="modal-title">{tp('app.update.title', { version: update.version })}</div>
+          <div className="modal-title">{tp('app.update.title', { version: update.version || '…' })}</div>
         </div>
         <div className="modal-body">
           <div className="prog-row">
@@ -287,7 +287,7 @@ export function AppUpdateOverlay({ update }) {
             <div className="prog-pct">{update.stage === 'downloading' ? fmtPct(update.pct) : '✓'}</div>
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--t2)', letterSpacing: '0.08em' }}>
-            {APP_UPDATE_STAGES.includes(update.stage) ? t('app.update.' + update.stage) : update.stage.toUpperCase()}
+            {update.waiting ? t('app.update.waiting') : APP_UPDATE_STAGES.includes(update.stage) ? t('app.update.' + update.stage) : update.stage.toUpperCase()}
           </div>
           <div style={{ fontSize: 12, color: 'var(--t3)', marginTop: 10 }}>
             {t(restarting ? 'app.update.closes' : 'app.update.checked')}

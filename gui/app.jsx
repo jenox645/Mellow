@@ -7,6 +7,7 @@
 'use strict';
 
 import { API } from './lib/api.js';
+import { onFileProblem, openFile, openFolder } from './lib/files.js';
 import { applyTheme, fmtPct, jobName, jobTypeName } from './lib/util.js';
 import { everyWhileVisible, useLanguage } from './lib/hooks.js';
 // Registers the languages and applies the one last used, before the first render
@@ -71,8 +72,8 @@ function ShortcutHelpOverlay({ onClose }) {
 // OPEN FILE / FOLDER buttons for a "Download Complete" toast
 function fileActions(path) {
   return [
-    { label: t('notify.openFile'), primary: true, onClick: () => API.post('/api/vault/open-file', { path }).catch(() => {}) },
-    { label: t('notify.folder'), onClick: () => API.post('/api/open-folder', { path }).catch(() => {}) },
+    { label: t('notify.openFile'), primary: true, onClick: () => openFile(path) },
+    { label: t('notify.folder'), onClick: () => openFolder(path) },
   ];
 }
 
@@ -163,8 +164,12 @@ function App() {
 
   // GET FFMPEG: download, check and install it (progress: ffmpeg_install events)
   const installFfmpeg = React.useCallback(() => {
+    setNotif(null);     // the offer to get it: a second click there would only say it's running
     API.post('/api/ffmpeg/install', {}).catch(err => showNotif(t('notify.ffmpegFailed'), err.message, 'error'));
   }, [showNotif]);
+  const cancelFfmpeg = React.useCallback(() => {
+    API.post('/api/ffmpeg/install/cancel', {}).catch(() => {});
+  }, []);
 
   // UPDATE YT-DLP (the toast, the status bar): its outcome comes as a ytdlp_updated event
   const updateYtdlp = React.useCallback(() => {
@@ -172,9 +177,8 @@ function App() {
     API.post('/api/update-ytdlp', {}).catch(err => showNotif(t('notify.ytdlpFailed'), err.message, 'error'));
   }, [showNotif]);
 
-  const openFolder = React.useCallback(path => {
-    API.post('/api/open-folder', { path }).catch(() => {});
-  }, []);
+  // OPEN, FOLDER and BROWSE, wherever they are: what went wrong, as a toast
+  React.useEffect(() => onFileProblem(message => showNotif(t('common.error'), message, 'error')), [showNotif]);
 
   // Buttons for the fixes the backend can name (errors.py actions)
   const errorActions = React.useCallback((action) => {
@@ -620,7 +624,7 @@ function App() {
         {page === 'analytics' && (
           <AnalyticsPage View={S.pages.analytics} stats={stats} refreshStats={refreshStats} showNotif={showNotif} />
         )}
-        {page === 'signal' && <SignalApiPage View={S.pages.signal} />}
+        {page === 'signal' && <SignalApiPage View={S.pages.signal} showNotif={showNotif} />}
         {page === 'config' && (
           <ConfigPage
             View={S.pages.config}
@@ -629,7 +633,7 @@ function App() {
             showNotif={showNotif}
             installAppUpdate={installAppUpdate}
             showWhatsNew={() => API.get('/api/whats-new?all=1').then(setWhatsNew).catch(() => {})}
-            installFfmpeg={installFfmpeg}
+            installFfmpeg={installFfmpeg} cancelFfmpeg={cancelFfmpeg}
             ffmpegInstall={ffmpegInstall}
             onAppUpdateChecked={u => { if (u && !u.error) setAppUpdateOffer(u.update_available ? u : null); }}
             sysInfo={sysInfo}
