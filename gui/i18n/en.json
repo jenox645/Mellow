@@ -170,12 +170,14 @@
     },
     "ffmpeg": {
       "downloading": "Downloading {pct}%",
+      "waiting": "No connection at {pct}% — trying again…",
       "installing": "Installing…",
       "byApp": "Installed by MellowDLP",
       "found": "Found",
       "wontStart": "Won't start — {path}: {reason}",
       "missing": "Missing — needed to merge, convert and trim",
-      "get": "GET FFMPEG"
+      "get": "GET FFMPEG",
+      "cancel": "CANCEL"
     },
     "app": {
       "name": "MellowDLP Version",
@@ -934,6 +936,10 @@
       "syncOptions": "SYNC OPTIONS",
       "retagHint": "Album, track numbers and artists for the songs in this folder",
       "retag": "♪ RE-TAG",
+      "lengths": "⧗ CHECK LENGTHS",
+      "lengthsHint": "Find files here that are shorter than their site said: a connection lost during a download could leave part of a video out",
+      "lengthsRunning": "■ STOP · {done}/{total}",
+      "lengthsStopHint": "Stop checking",
       "lyrics": "≡ LYRICS",
       "lyricsHint": {
         "one": "Look up synced lyrics for the {count} song here without any, and save them as .lrc files next to the songs. The names are sent to LRCLIB, a free lyrics site",
@@ -1052,6 +1058,24 @@
       "toFree": "Oldest files to free {size} (nothing is deleted automatically):",
       "open": "OPEN IN EXPLORER"
     },
+    "short": {
+      "title": "SHORT FILES",
+      "intro": {
+        "one": "This file is shorter than its site said. The folder counts it as done, so no sync downloads it again.",
+        "other": "These {count} files are shorter than their site said. The folder counts them as done, so no sync downloads them again."
+      },
+      "length": "{length} of {expected}",
+      "fetch": "FETCH AGAIN",
+      "fetchAll": "FETCH ALL {count} AGAIN",
+      "asked": "QUEUED",
+      "noLink": "No link",
+      "noLinkHint": "It came from a page with several videos: download it again from that page",
+      "note": "The new copy is saved next to the short file, which stays until you delete it.",
+      "unknown": {
+        "one": "The length of 1 couldn't be checked.",
+        "other": "The lengths of {count} couldn't be checked."
+      }
+    },
     "retag": {
       "title": "RE-TAG — ALBUM TAGS",
       "tagging": "TAGGING…",
@@ -1104,6 +1128,12 @@
       "unchanged": " · {count} already right",
       "notWritten": " · {count} couldn't be written",
       "retagFailed": "Re-tag Failed",
+      "lengthsFailed": "Lengths Not Checked",
+      "lengthsWhole": "No Short Files",
+      "lengthsWholeText": {
+        "one": "1 video is as long as its site said",
+        "other": "{count} videos are as long as their site said"
+      },
       "lyricsDone": "Lyrics",
       "lyricsFound": {
         "one": "Saved for {count} song",
@@ -1365,7 +1395,7 @@
         "other": "+{count} JOBS"
       },
       "moreJobsHint": "{count} downloads running: the Queue lists them",
-      "ffmpegGetting": "Downloading and checking FFmpeg",
+      "ffmpegGetting": "Downloading and checking FFmpeg. Click for Config, where it can be cancelled",
       "ffmpegInstalling": "FFMPEG INSTALLING…",
       "ffmpegGet": "FFMPEG MISSING — GET IT",
       "ffmpegGetHint": "FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)",
@@ -1392,7 +1422,8 @@
       "diskHint": "Free space on the download drive (the ruler: 0.1 GB · 1 GB · 10 GB · 100 GB · 1 TB)",
       "out": "OUT",
       "outHint": "Open the download folder: {folder}",
-      "ffmpegPct": "FFMPEG {pct}%"
+      "ffmpegPct": "FFMPEG {pct}%",
+      "ffmpegWaiting": "FFMPEG {pct}% · NO CONNECTION"
     }
   },
   "app": {
@@ -1445,6 +1476,7 @@
     "update": {
       "title": "UPDATING TO v{version}",
       "downloading": "DOWNLOADING",
+      "waiting": "NO CONNECTION — TRYING AGAIN…",
       "installing": "INSTALLING",
       "restarting": "RESTARTING",
       "closes": "MellowDLP closes now and opens again on the new version. Unfinished downloads are offered again.",
@@ -1948,6 +1980,12 @@
             ]
           ]
         },
+        "vault-lengths": {
+          "title": "Find videos that were cut short",
+          "text": "⧗ CHECK LENGTHS compares each synced video with the length its site gave. A connection lost during a download could leave part of a video out, and the folder still counts it as done. FETCH AGAIN saves a whole copy next to the short one.",
+          "missing": "Shows up in a folder linked to a playlist.",
+          "tip": "It only reads: nothing is deleted or replaced. Once the whole copy is there, delete the short one yourself."
+        },
         "vault-lyrics": {
           "title": "Lyrics that follow the song",
           "text": "≡ LYRICS looks up synced lyrics for the songs here without any and saves each one next to its song as a .lrc file, which music players show line by line. A ≡ after a song's type or size means it has them.",
@@ -2402,6 +2440,8 @@
     "templatePath": "Use a path relative to the download folder.",
     "diskFree": "Only {size} GB free on the download drive.",
     "fetchShort": "The download stopped early ({done} of {size} bytes)",
+    "fetchDisk": "The download couldn't be saved: {reason}",
+    "fetchLost": "The connection was lost and didn't come back. Try again when you're online.",
     "ffmpegPackage": "No ready-made ffmpeg for this system: install it with your package manager.",
     "ffmpegBrew": "Install it with Homebrew: brew install ffmpeg",
     "ffmpegMove": "Windows wouldn't let MellowDLP move ffmpeg into place (an antivirus scan?). Try GET FFMPEG again in a minute.",
@@ -2422,6 +2462,7 @@
     "retagBusy": "A download into this folder is queued or running. Re-tag it once that is done.",
     "lyricsQuiet": "LRCLIB didn't answer; it is asked again later",
     "lyricsHttp": "LRCLIB answered {code}",
+    "noFfprobe": "MellowDLP reads how long a file is with ffprobe, which comes with FFmpeg: it wasn't found.",
     "lyricsUnsaved": "The lyrics couldn't be saved: {reason}",
     "playlistEmpty": "There is nothing to play in this folder yet",
     "playlistUnwritten": "The playlist couldn't be written: {reason}",
@@ -2934,7 +2975,8 @@
       "standby": "STANDBY",
       "health": "yt-dlp {ytdlp} · FFmpeg {ffmpeg}",
       "healthMissing": "missing",
-      "ffmpegGetting": "Downloading and checking FFmpeg",
+      "ffmpegGetting": "Downloading and checking FFmpeg. Click for Config, where it can be cancelled",
+      "noConnection": "NO CONNECTION",
       "installing": "INSTALLING…",
       "ffmpegGetHint": "FFmpeg merges, converts and trims. Click to download it into MellowDLP (checked against its published checksum)",
       "ffmpegGet": "⚠ FFMPEG MISSING — GET IT",

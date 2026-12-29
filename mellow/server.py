@@ -40,6 +40,7 @@ from . import (
 )
 from . import backup as _backup
 from . import library as _library
+from . import short_files as _short_files
 from . import thumbs as _thumbs
 from . import vault as _vault
 from .config import (
@@ -60,6 +61,7 @@ from .constants import (
     HISTORY_DEFAULT_LIMIT,
     HISTORY_MAX_AGE_DAYS,
     HISTORY_MAX_LIMIT,
+    LENGTH_CHECK_BUDGET_SECS,
     LOW_DISK_WARN_BYTES,
     LYRICS_FOLDER_BUDGET_SECS,
     MEDIA_EXTS,
@@ -788,6 +790,12 @@ def api_ffmpeg_install() -> Response:
         return jsonify({"error": reason}), 400
     threading.Thread(target=ffmpeg_install.install, args=(_push_progress,), daemon=True).start()
     return jsonify({"status": "installing"})
+
+
+@app.route("/api/ffmpeg/install/cancel", methods=["POST"])
+def api_ffmpeg_install_cancel() -> Response:
+    """CANCEL while GET FFMPEG downloads (its last event is stage `cancelled`)."""
+    return jsonify({"cancelled": ffmpeg_install.cancel()})
 
 
 @app.route("/api/open-log", methods=["POST"])
@@ -1709,6 +1717,20 @@ def api_vault_lyrics() -> Response:
     return jsonify(result), 502 if result.get("error") else 200
 
 
+@app.route("/api/vault/short-files", methods=["POST"])
+def api_vault_short_files() -> Response:
+    """The folder's files that are shorter than their site said, a few seconds' worth
+    a call like the lyrics above. Reads only."""
+    data = request.get_json(force=True) or {}
+    path = _text(data, "path").strip()
+    if not path or not os.path.isabs(path) or not os.path.isdir(path):
+        return jsonify({"error": "Invalid path"}), 400
+    try:
+        return jsonify(_short_files.check_folder(Path(path), _text(data, "after"), LENGTH_CHECK_BUDGET_SECS))
+    except _short_files.CheckError as exc:
+        return jsonify({"error": str(exc)}), 409
+
+
 @app.route("/api/vault/mirror-confirm", methods=["POST"])
 def api_vault_mirror_confirm() -> Response:
     data = request.get_json(force=True) or {}
@@ -1794,7 +1816,9 @@ def api_vault_file_thumbs() -> Response:
 
 @app.route("/api/vault/retry-item", methods=["POST"])
 def api_vault_retry_item() -> Response:
-    """Download one item into a vault folder, in the format the folder syncs with."""
+    """Download one item into a vault folder, in the format the folder syncs with.
+
+    `again`: although the folder has it (a file short_files names), next to that file."""
     data = request.get_json(force=True) or {}
     path = _text(data, "path").strip()
     url = _text(data, "url").strip()
@@ -1802,7 +1826,13 @@ def api_vault_retry_item() -> Response:
         return jsonify({"error": "path and url required"}), 400
     cfg = load_config()
     lib = _library_entry_for(path, cfg)
-    job = _enqueue_job(url, path, _vault.build_sync_opts({}, lib, cfg, path), lib["id"] if lib else None,
+    opts = _vault.build_sync_opts({}, lib, cfg, path)
+    if data.get("again") is True:
+        waiting = jobs.manager.fetching_again(url, path)    # a second click: one copy is enough
+        if waiting:
+            return jsonify({"ok": True, "job_id": waiting["id"]})
+        opts.update(fetch_again=True, is_playlist=False)
+    job = _enqueue_job(url, path, opts, lib["id"] if lib else None,
                        job_type="feed", label=f"Retry — {url}")
     return jsonify({"ok": True, "job_id": job["id"]})
 

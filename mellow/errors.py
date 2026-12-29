@@ -151,7 +151,7 @@ _RULES: list[tuple[str, str, str, str, str | None]] = [
      "The clip came out short",
      "The connection dropped while it was being cut and didn't come back. RETRY downloads it again.",
      None),
-    (r"timed? ?out|getaddrinfo failed|name or service not known|temporary failure in name resolution"
+    (r"^the connection was lost|timed? ?out|getaddrinfo failed|name or service not known|temporary failure in name resolution"
      r"|network is unreachable|connection (reset|refused|aborted)|urlopen error|remote end closed"
      r"|bytes read, \d+ more expected|incompleteread|content too short",
      "network",

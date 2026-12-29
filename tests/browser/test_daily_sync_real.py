@@ -143,6 +143,7 @@ def test_a_full_drive_stops_the_sync_at_once_and_the_next_one_finishes(media_sit
     assert len(_media(folder)) == 9 and len(_saved_rows(folder)) == 9
 
 
+@pytest.mark.usefixtures("short_waits")
 def test_the_network_dropping_mid_sync_fails_those_items_and_the_next_sync_gets_them(downloads, mirror):
     base, down = mirror
     folder = downloads / "Mirror"
@@ -159,6 +160,7 @@ def test_the_network_dropping_mid_sync_fails_those_items_and_the_next_sync_gets_
     assert len(_media(folder)) == 4 and len(_saved_rows(folder)) == 4
 
 
+@pytest.mark.usefixtures("short_waits")
 def test_no_network_at_all_is_one_error_and_no_file(downloads, mirror):
     from mellow import analytics
     base, down = mirror

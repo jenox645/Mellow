@@ -171,6 +171,10 @@ FFMPEG_WATCH_POLL_SECS: float = 0.25
 # its length if more) didn't come out whole (downloader._ClipLengthPP)
 CLIP_SHORT_TOLERANCE_SECS: float = 2.0
 CLIP_SHORT_TOLERANCE_FRAC: float = 0.05
+# Before a download asks again for what it didn't get, it waits this long, twice as long each
+# time up to the most: Config's 3 retries outlast a connection gone for about 14 seconds
+RETRY_WAIT_SECS: float = 2.0
+RETRY_WAIT_MAX_SECS: float = 30.0
 # Rate Limit is the whole app's: all downloads together may run this far
 # ahead of it (in seconds of the limit) before their threads wait
 RATE_LIMIT_BURST_SECS: float = 0.5
@@ -207,6 +211,10 @@ LYRICS_GAP_SECS: float = 4.0                # singing stops this long: an empty 
 # would wait for the timeout at every song)
 LYRICS_PAUSE_AFTER_FAILURES: int = 3
 LYRICS_PAUSE_SECS: int = 600
+LENGTH_CHECK_BUDGET_SECS: float = 3.0       # one /api/vault/short-files call; the page asks again until done
+LENGTH_CHECK_WORKERS: int = 4               # ffprobes at once
+LENGTH_SCAN_TIMEOUT_SECS: int = 120         # reading one file's sound through for holes
+SOUND_HOLE_SECS: float = 1.0                # no sound packet for longer than this: a part is missing
 LYRICS_FOLDER_BUDGET_SECS: float = 4.0      # one /api/vault/lyrics call; the page asks again until done
 # "Normalize volume" (audio): EBU R128 to -14 LUFS, the level streaming services play at
 LOUDNORM_FILTER: str = "loudnorm=I=-14:TP=-1.5:LRA=11"
@@ -221,7 +229,6 @@ CLIP_X264_CRF: int = 21
 WEBHOOK_TIMEOUT_SECS: int = 5
 SOCKET_TIMEOUT_SECS: int = 20        # yt-dlp per-connection timeout
 PYPI_CHECK_TIMEOUT_SECS: int = 30
-YTDLP_DOWNLOAD_TIMEOUT_SECS: int = 120   # the yt-dlp zipapp is ~3 MB
 UPDATE_CHECK_TIMEOUT_SECS: int = 15  # GitHub releases lookup for a newer MellowDLP
 APP_REPO: str = "jenox645/Mellow"
 APP_RELEASES_API: str = f"https://api.github.com/repos/{APP_REPO}/releases/latest"
@@ -255,7 +262,9 @@ TAURI_UPDATE_BUNDLES: dict = {"windows-x86_64": "windows-app-setup", "linux-x86_
 # The updater's manifest (scripts/updater_manifest.py writes it; src-tauri's tauri.bundle.conf.json
 # points the shell at the latest release's copy)
 TAURI_UPDATE_MANIFEST: str = "latest.json"
-DOWNLOAD_READ_TIMEOUT_SECS: int = 60    # per read while downloading an update or ffmpeg
+DOWNLOAD_READ_TIMEOUT_SECS: int = 20    # per read while downloading an update or ffmpeg
+FETCH_RETRIES: int = 3                  # after a lost connection (RETRY_WAIT_SECS: about 14 s in all)
+FETCH_CANCEL_POLL_SECS: float = 0.2
 DOWNLOAD_CHUNK_BYTES: int = 256 * 1024
 APP_UPDATE_EXIT_DELAY_SECS: float = 1.0  # lets the "restarting" event reach the page
 DIALOG_TIMEOUT_SECS: int = 120       # how long a native file/folder dialog may stay open
