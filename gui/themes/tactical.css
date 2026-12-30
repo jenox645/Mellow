@@ -818,7 +818,7 @@
 
 /* ── STORAGE INDEX (the Vault) ── */
 :root[data-theme="tactical"] .tv{display:grid;grid-template-columns:372px minmax(0,1fr);gap:16px;align-items:start;min-height:100%}
-:root[data-theme="tactical"] .tv-index{position:sticky;top:0;display:flex;flex-direction:column;max-height:calc(100vh - 160px)}
+:root[data-theme="tactical"] .tv-index{position:sticky;top:0;display:flex;flex-direction:column;max-height:calc(100vh - var(--titlebar-h) - 160px)}
 :root[data-theme="tactical"] .tv-index-head{padding:11px 14px 10px;display:flex;flex-direction:column;gap:9px;border-bottom:1px solid var(--border)}
 :root[data-theme="tactical"] .tv-index-head .tx-menu{margin-left:-11px}
 :root[data-theme="tactical"] .tv-total{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}

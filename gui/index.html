@@ -132,8 +132,10 @@
     html,body{height:100%;background:var(--bg);color:var(--t1);font-family:var(--font-body);font-size:13px;overflow:hidden}
     body::before{content:'';position:fixed;inset:0;background:var(--canvas-scanlines);pointer-events:none;z-index:9999}
     body::after{content:'';position:fixed;inset:0;background-image:var(--canvas-grid);background-size:var(--canvas-grid-size);pointer-events:none;z-index:0}
-    #root{height:100%;position:relative;z-index:1}
-    .app{display:flex;height:calc(100vh - var(--titlebar-h));margin-top:var(--titlebar-h)}
+    /* The title bar's room is inside the page's height. As a margin on .app it came on top of it, and
+       a jump to a section slid the whole app up under the title bar (tests/browser/test_title_bar.py) */
+    #root{height:100%;padding-top:var(--titlebar-h);position:relative;z-index:1}
+    .app{display:flex;height:100%}
     /* The desktop app's title bar (frameless window, gui/components/titlebar.jsx) */
     html.has-titlebar{--titlebar-h:32px}
     .titlebar{position:fixed;top:0;left:0;right:0;height:var(--titlebar-h);z-index:10002;display:flex;align-items:stretch;background:var(--titlebar-bg);color:var(--titlebar-fg);font-family:var(--font-mono);font-size:10px;letter-spacing:var(--label-tracking);user-select:none;-webkit-app-region:drag;app-region:drag}
@@ -461,7 +463,7 @@
     .lib-menu{position:absolute;bottom:6px;right:6px;width:22px;height:22px;background:var(--scrim-menu);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity var(--dur-fast);color:var(--t2)}
     .lib-card:hover .lib-menu{opacity:1}
     /* The open folder's files: cards or a list, selected by dragging a rectangle (components/marquee.jsx) */
-    .vault-files-area{position:relative;user-select:none;min-height:calc(100vh - 260px)}
+    .vault-files-area{position:relative;user-select:none;min-height:calc(100vh - var(--titlebar-h) - 260px)}
     .vault-files{padding-bottom:24px}
     .marquee{position:absolute;border:1px solid var(--accent);background:var(--surface-selected-strong);pointer-events:none;z-index:5}
     .lib-thumb{position:relative;width:100%;height:var(--lib-thumb-h,100px);overflow:hidden;background:var(--surface-placeholder);display:flex;align-items:center;justify-content:center;color:var(--t4)}

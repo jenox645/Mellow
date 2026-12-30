@@ -420,7 +420,7 @@
 :root[data-theme="archive"] .ar-report{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;padding:8px 12px;border:1px dashed var(--border2);background:var(--bg1)}
 :root[data-theme="archive"] .ar-report>div{flex-basis:100%;padding:6px 0 0 !important;border-top:0 !important}
 :root[data-theme="archive"] .ar-report-tag{padding:4px 7px;background:var(--t1);color:var(--bg1);font:500 9.5px/1 var(--font-mono);letter-spacing:.14em}
-:root[data-theme="archive"] .ar-files-area{min-height:calc(100vh - 360px)}
+:root[data-theme="archive"] .ar-files-area{min-height:calc(100vh - var(--titlebar-h) - 360px)}
 :root[data-theme="archive"] .ar-files-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
 :root[data-theme="archive"] .ar-files-gap{flex:1}
 :root[data-theme="archive"] .ar-files-count{margin-left:auto}
