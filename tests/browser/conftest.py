@@ -211,8 +211,10 @@ def media_site(tmp_path_factory):
     @site.route("/sets/<name>")
     def a_set(name):
         """A list whose link doesn't say so (a SoundCloud set, a channel): the second item is gone,
-        or ("slow") the first comes slowly."""
-        items = ("/slow/long.mp4", "/second.mp4", "/third.mp4") if name == "slow" else ("/clip.mp4", "/gone.mp4", "/third.mp4")
+        ("slow") the first comes slowly, or ("middle") the third crawls in after a quick one and a dead one."""
+        items = {"slow": ("/slow/long.mp4", "/second.mp4", "/third.mp4"),
+                 "middle": ("/clip.mp4", "/gone.mp4", "/crawl/long.mp4", "/second.mp4", "/third.mp4"),
+                 }.get(name, ("/clip.mp4", "/gone.mp4", "/third.mp4"))
         return (f"<html><head><title>Set {name}</title></head><body>"
                 + "".join(f'<video src="{src}"></video>' for src in items) + "</body></html>")
 

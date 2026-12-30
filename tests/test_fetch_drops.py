@@ -216,6 +216,26 @@ def test_cancel_ends_it_at_once(site, monkeypatch, client, at, hang):
     assert _install(s)[-1]["stage"] == "done"       # an old CANCEL doesn't stop the next one
 
 
+@pytest.mark.parametrize("ends", ["cancelled", "error", "done"])
+def test_its_last_event_comes_when_it_is_really_over(site, ends):
+    """The page offers GET FFMPEG again with that event: a click right then was told
+    "already being installed" while the cancelled one still cleared up."""
+    s = site(BUILD if ends != "error" else ffmpeg_build(size=1), down=3600 if ends == "cancelled" else 0)
+    if ends == "error":
+        s.sums = s.sums.replace(s.sums[:8], b"00000000")
+    s.on_drop = ffmpeg_install.cancel
+    seen = []
+
+    def push(event):
+        seen.append((event["stage"], ffmpeg_install.installing(), _on_disk()))
+    with patch("mellow.ffmpeg_install.build_platform", return_value="linux64"), \
+            patch("mellow.ffmpeg_install._probe", return_value="ffmpeg version 9.0-test"), \
+            patch("mellow.ffmpeg_install._EXE", ""), \
+            patch("mellow.ffmpeg_install.FFMPEG_BUILDS_URL", s.url):
+        ffmpeg_install.install(push)
+    assert seen[-1] == (ends, False, ["ffmpeg"] if ends == "done" else [])
+
+
 def test_what_a_killed_install_left_is_tidied_at_the_next_start():
     managed = ffmpeg_locate.MANAGED_DIR
     old, new, part = (managed.with_name(managed.name + s) for s in (".old", ".new", ".download"))

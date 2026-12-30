@@ -29,6 +29,7 @@ from .constants import (
     DEFAULT_SCHEDULE_START,
     JOB_HISTORY_KEEP,
     MAX_DOWNLOAD_WORKERS,
+    PLAYLIST_ITEMS_KEEP,
     STALE_PART_DAYS,
     SYNC_REPORT_ITEMS_KEEP,
     WORKER_POLL_SECS,
@@ -44,9 +45,10 @@ log = logging.getLogger(__name__)
 QUEUE_STATE_PATH = Path.home() / ".mellow_dlp_queue.json"
 
 _PERSIST_KEYS = ("id", "type", "label", "url", "multi_urls",
-                 "output_dir", "opts", "library_id", "sync_path", "not_before", "folder_there")
+                 "output_dir", "opts", "library_id", "sync_path", "not_before", "folder_there",
+                 "playlist")
 # Internal fields stripped from /api/queue/status responses
-PUBLIC_SKIP_KEYS = ("opts", "multi_urls", "cancel_event", "_t0", "stopped", "folder_there")
+PUBLIC_SKIP_KEYS = ("opts", "multi_urls", "cancel_event", "_t0", "stopped", "folder_there", "playlist")
 
 TERMINAL_STATUSES = ("complete", "failed", "cancelled")
 # SSE events that end a job; the UI expects exactly one per job
@@ -88,6 +90,16 @@ def _sync_plan(job: dict) -> dict | None:
     except Exception as exc:
         log.warning(f"sync plan for {job['output_dir']} failed: {exc}")
         return None
+
+
+def _is_item(listed: dict, item: dict) -> bool:
+    """Whether an item of a job's list is the one yt-dlp is at, both as the playlist gave them. By its
+    link: the list may have changed since, and two items may share an id (the end of their links). One
+    whose link has changed (a signed address) or that has none by its id."""
+    if item.get("url") and listed["url"] == item["url"]:
+        return True
+    return bool(item.get("id")) and listed["id"] == item["id"] and (
+        not item.get("url") or listed["idx"] == item.get("idx"))
 
 
 class FolderBusyError(Exception):
@@ -151,9 +163,15 @@ class JobManager:
                 multi_urls: list | None = None,
                 sync_path: str | None = None,
                 not_before: float | None = None,
-                folder_there: bool = False) -> dict:
+                folder_there: bool = False,
+                items: list[dict] | None = None,
+                playlist: dict | None = None) -> dict:
         """Queue a job. not_before (epoch seconds) holds it until that time.
-        folder_there: a resumed sync's folder was there before."""
+        folder_there: a resumed sync's folder was there before.
+        items: what a Feed playlist will download, for a window opened later (playlists());
+        playlist: what a resumed job had left of it."""
+        if items:
+            playlist = {"items": items[:PLAYLIST_ITEMS_KEEP], "total": len(items), "done": 0}
         job: dict = {
             "id": str(uuid.uuid4()),
             "type": job_type,
@@ -168,6 +186,9 @@ class JobManager:
             # A sync's folder that goes away while it waits isn't made again (run_job); one
             # that isn't there when somebody asks for the sync is
             "folder_there": job_type == "sync" and (folder_there or os.path.isdir(output_dir)),
+            # {items: still to come, total, done}, never changed in place (_persist writes it
+            # outside the lock); None once the job ends
+            "playlist": playlist,
             "status": "queued",
             "cancel_event": threading.Event(),
             "counts": {"new": 0, "errors": 0},
@@ -227,8 +248,32 @@ class JobManager:
                 return None
             removed = job["opts"].setdefault("skip_items", [])
             removed.extend(i for i in items if i not in removed)
+            self._not_waiting(job, lambda i: i["id"] in items or i["url"] in items)
         self._persist()
         return job
+
+    # ── What a Feed playlist still has to download ─────────────────────────────
+
+    def _not_waiting(self, job: dict, over: Callable[[dict], bool], done: bool = False) -> bool:
+        """Take the items `over` names out of the job's list. Whether anything changed. done: one is
+        downloaded; a resumed run says so again of those it finds there, which aren't in it any more."""
+        with self._cv:
+            playlist = job.get("playlist")
+            if not playlist:
+                return False
+            items = [i for i in playlist["items"] if not over(i)]
+            past_the_end = done and not items and playlist["total"] > PLAYLIST_ITEMS_KEEP
+            if len(items) == len(playlist["items"]) and not past_the_end:
+                return False
+            job["playlist"] = {**playlist, "items": items, "done": playlist["done"] + done}
+            return True
+
+    def playlists(self) -> list[dict]:
+        """The `playlist_plan` of each running Feed playlist as it is now, for a page that opens."""
+        with self._cv:
+            return [{"status": "playlist_plan", **j["playlist"], "job_id": j["id"], "job_type": j["type"],
+                     "job_label": j["label"], "at": time.time()}
+                    for j in self._jobs if j["status"] == "active" and j.get("playlist")]
 
     def retry(self, job_id: str, url: str | None = None) -> dict | None:
         """Run job `job_id` again, or just `url` from it, with its options and folder.
@@ -450,7 +495,8 @@ class JobManager:
                 multi_urls=j.get("multi_urls"), sync_path=j.get("sync_path"),
                 not_before=j.get("not_before"),  # a scheduled job keeps its time
                 # Once started, it made its folder
-                folder_there=bool(j.get("folder_there") or (j.get("opts") or {}).get("started_at")))
+                folder_there=bool(j.get("folder_there") or (j.get("opts") or {}).get("started_at")),
+                playlist=j.get("playlist"))
             restored.append(job["id"])
         self.restorable = []
         self._persist()   # they are in the queue's own list now, once
@@ -569,6 +615,9 @@ class JobManager:
             plan = _sync_plan(job)
             if plan:
                 push({"status": "sync_plan", **plan})
+        if job.get("playlist"):
+            # For a page that doesn't have the list: opened since, or the job is resumed
+            push({"status": "playlist_plan", **job["playlist"]})
         opts = job["opts"]
         if opts.get("picked"):
             try:
@@ -576,6 +625,7 @@ class JobManager:
             except downloader.AnalysisStoppedError:
                 return self._emit_terminal(job, [], push)
             for item in gone:
+                self._not_waiting(job, lambda i, item=item: _is_item(i, item))
                 push({"status": "item_failed", "reason": "error", "url": item["url"] or None,
                       "message": f"{item['title'] or item['url'] or item['id']}: no longer in the list"})
             if not positions:
@@ -594,12 +644,14 @@ class JobManager:
             terminal: dict = {}
             reported: list[bool] = []
 
-            def _cb(event: dict, terminal: dict = terminal, reported: list = reported) -> None:
+            def _cb(event: dict, terminal: dict = terminal, reported: list = reported, url: str = url) -> None:
                 if event.get("status") in TERMINAL_EVENTS:
                     terminal.update(event)
                     return
                 if event.get("status") == "item_failed":
                     reported.append(True)
+                if event.get("status") == "item_done" and len(urls) > 1 and event.get("playlist_index") is None:
+                    self._not_waiting(job, lambda i: i["url"] == url, done=True)   # the link itself, one of several
                 push(event)
 
             result = downloader.download_video(
@@ -607,6 +659,8 @@ class JobManager:
                 job.get("library_id"), cancel_event=cancel_event,
                 pause_event=downloader._pause_event)
             outcomes.append((url, result, terminal, bool(reported)))
+            if len(urls) > 1 and result != "cancelled" and self._not_waiting(job, lambda i, url=url: i["url"] == url):
+                self._persist()
             if result == "error" and downloader.stops_the_run(terminal.get("message"), job["output_dir"]):
                 # The drive is full or gone: every link after this one would fail the same way
                 job["stopped"] = terminal
@@ -660,6 +714,13 @@ class JobManager:
 
         def _cb(event: dict) -> None:
             status = event.get("status")
+            if status == "item_over":
+                if self._not_waiting(job, lambda i: _is_item(i, event["item"]), event["done"]):
+                    self._persist()     # not waiting after a restart either
+                return
+            if status in TERMINAL_EVENTS:
+                with self._cv:
+                    job["playlist"] = None
             if status == "item_skipped":
                 # For the sync report only; one per archived item is no UI news
                 if event.get("reason") == "filtered":

@@ -140,6 +140,11 @@ class _GeoBlockLogger:
             event["url"] = url  # lets the Queue retry just this item
         self._cb(event)
 
+    def item_over(self, item: dict, done: bool = False) -> None:
+        """A playlist's item is finished (`done`), failed or passed over (_note_entries): it isn't waiting
+        any more. For the job's own list (jobs.JobManager._not_waiting), no news for the page."""
+        self._cb({"status": "item_over", "item": item, "done": done, "library_id": self._lid})
+
     def debug(self, msg: str) -> None:
         # yt-dlp's screen output: the items it skipped (for the sync report)
         text = _ANSI_RE.sub("", msg)
@@ -341,6 +346,8 @@ def _make_progress_hook(progress_cb: Callable, library_id: str | None, speed_tra
             speed_tracker["item_t0"] = now
             speed_tracker["item_sample_start"] = len(samples)
             if first_stream:
+                if over := speed_tracker.get("over"):
+                    over(done=True)     # before the event: a page that reads the list next doesn't find it there
                 progress_cb({
                     "status": "item_done",
                     "title": info_dict.get("title") or Path(filename).stem,
@@ -1650,11 +1657,28 @@ def _own_link(entry: dict, list_url: str | None) -> str | None:
     return link if link.startswith(("http://", "https://")) else None
 
 
-def _note_entries(ydl: yt_dlp.YoutubeDL, tracker: dict) -> None:
+def _note_entries(ydl: yt_dlp.YoutubeDL, tracker: dict, item_over: Callable[..., None]) -> None:
     """Keep the playlist entry `ydl` is at in tracker["entry"] (its title and link), for the logger:
-    a refused or dropped download's error names no item, on any site."""
-    process = ydl.process_ie_result
+    a refused or dropped download's error names no item, on any site. And tell `item_over` of each
+    item ({idx, id, url}, as _flat_items gave them to the Feed) once the run is through with it: saved,
+    failed, there already, or passed over by the archive or a filter, which no other event names."""
+    process, match = ydl.process_ie_result, ydl._match_entry
     inside: list[dict] = []     # the entries being processed, a list's in a list's
+
+    def listed(entry: Any, index: int) -> dict:
+        return {"idx": index, **{k: _flat_items([entry])[0][k] for k in ("id", "url")}}
+
+    def matching(info: Any, incomplete: bool = False, silent: bool = False) -> str | None:
+        reason = match(info, incomplete=incomplete, silent=silent)
+        if reason is not None and incomplete and not inside and info.get("playlist_index"):
+            item_over(listed(info, info["playlist_index"]))     # yt-dlp doesn't process it at all
+        return reason
+
+    def over(done: bool = False) -> None:
+        # Not one in a list of the list: the rest of that is still to come. (An entry that is only a
+        # link is inside twice: itself, then what the link gave)
+        if inside and all(e is inside[0] for e in inside):
+            item_over(inside[0]["item"], done)
 
     def noting(ie_result: dict, *args: Any, **kwargs: Any) -> dict:
         about = kwargs.get("extra_info") or (args[1] if len(args) > 1 else None) or {}
@@ -1664,15 +1688,27 @@ def _note_entries(ydl: yt_dlp.YoutubeDL, tracker: dict) -> None:
         outer = inside[-1] if inside else {}
         # The same entry comes again once its page is read: with its title, if the list had none
         entry = outer if outer.get("key") == key else {
-            "key": key, "title": None, "url": _own_link(ie_result, key[0]) or outer.get("url")}
+            "key": key, "title": None, "url": _own_link(ie_result, key[0]) or outer.get("url"),
+            "item": listed(ie_result, key[2])}
         entry["title"] = entry["title"] or ie_result.get("title")
         tracker["entry"] = entry    # stays after an exception: yt-dlp reports it further up
         inside.append(entry)
         try:
-            return process(ie_result, *args, **kwargs)
+            result = process(ie_result, *args, **kwargs)
+        except (yt_dlp.utils.DownloadCancelled, yt_dlp.utils.ReExtractInfo):
+            raise                   # stopped in the middle of it, or about to read it again
+        except Exception:
+            if len(inside) == 1:
+                over()
+            raise
+        else:
+            if len(inside) == 1:
+                over()
+            return result
         finally:
             inside.pop()
-    ydl.process_ie_result = noting
+    ydl.process_ie_result, ydl._match_entry = noting, matching
+    tracker["over"] = over
 
 
 def default_file_name(ydl: yt_dlp.YoutubeDL, info: dict, template: str = "") -> str | None:
@@ -2214,7 +2250,7 @@ def _run_ydl(url: str, ydl_opts: dict, *, out_dir: Path, normalize_audio: bool, 
         if current_item is not None:
             ydl.add_post_processor(_CurrentItemPP(ydl, current_item), when="before_dl")
         if logger is not None:
-            _note_entries(ydl, speed_tracker)
+            _note_entries(ydl, speed_tracker, logger.item_over)
             ydl.add_post_processor(_StopBeforeNextPP(ydl, speed_tracker), when="before_dl")
         if record_item:
             ydl.add_post_processor(_ItemHistoryPP(ydl, record_item), when="after_video")

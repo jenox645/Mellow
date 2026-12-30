@@ -21,7 +21,7 @@ export function StudioFeedView({
   savingPreset, setSavingPreset, presetName, setPresetName, savePreset, cancelPreset, applyPreset, deletePreset,
   currentOpts, videoChapters, chaptersOpen, setChaptersOpen, chapterSel, chosenChapters, toggleChapter,
   chooseAllChapters, chooseNoChapters, info, fetchingItems, fileName, setFileName, fileExt, estimatedBytes, wontFit,
-  diskFree, playlistTotalSecs, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
+  diskFree, playlistTotalSecs, itemCount, openPreviousDownload, showPreviousDownload, analyzeWholeList, refreshPlaylistItems,
   handleDownload, submitting, isDownloading, scheduleLater, setScheduleLater, scheduleStart, handleCancel,
   pipelineStage, searchResults, pickSearchResult, pickMany, clearSearch, feedQTab, setFeedQTab, vaultLinkPrompt,
   closeVaultLinkPrompt, promptJustDownload, promptLinkAndDownload, dlState, stats, switchPage, showNotif,
@@ -128,7 +128,7 @@ export function StudioFeedView({
             )}
             <dl className="st-spec">
               <dt>Format</dt><dd>{mode === 'video' ? container.toUpperCase() + ' · ' + (QLABEL[quality] || quality) : audioFmt.toUpperCase() + ' · ' + bitrate}</dd>
-              {info.is_playlist && <><dt>Items</dt><dd title="Items left to download, and their total length (where the site says)">{pending || info.playlist_count}{playlistTotalSecs > 0 ? ' · ' + fmtDuration(playlistTotalSecs) : ''}</dd></>}
+              {info.is_playlist && <><dt>Items</dt><dd title="Items left to download, and their total length (where the site says)">{itemCount || info.playlist_count}{playlistTotalSecs > 0 ? ' · ' + fmtDuration(playlistTotalSecs) : ''}</dd></>}
               {estimatedBytes ? <><dt>Size</dt><dd className={'big' + (wontFit ? ' bad' : '')} title={wontFit ? 'Only ' + fmtBytes(diskFree) + ' free on the download drive' : 'Estimated from the formats the site offers'}>≈ {fmtBytes(estimatedBytes)}{wontFit ? ' — won\'t fit' : ''}</dd></> : null}
               {diskFree ? <><dt>Free disk</dt><dd>{fmtBytes(diskFree)}{estimatedBytes ? ' · this takes ' + Math.max(0.1, Math.round((estimatedBytes / diskFree) * 1000) / 10) + ' %' : ''}</dd></> : null}
               {videoChapters.length > 0 && <><dt>Chapters</dt><dd>{videoChapters.length}{chosenChapters.length ? ' · ' + chosenChapters.length + ' chosen' : ''}</dd></>}

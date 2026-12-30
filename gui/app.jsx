@@ -32,7 +32,7 @@ import {
 } from './lib/constants.js';
 import { playCompletionChime } from './lib/sound.js';
 import { inOurWords } from './lib/server-text.js';
-import { downloadsReducer, initialDownloads } from './lib/downloads.js';
+import { downloadsReducer, initialDownloads, isTold } from './lib/downloads.js';
 import { MASCOT_VICTORY_SAFE } from './lib/mascots.js';
 import { Modal, Notif, AppUpdateOverlay, WhatsNewModal } from './components/common.jsx';
 import { themeSlots } from './themes/slots.jsx';
@@ -586,6 +586,7 @@ function App() {
             syncPlan={syncPlan}
             playlistJobId={playlistJobId}
             setPlaylistJobId={setPlaylistJobId}
+            listIsTold={isTold(dl)}
             onPause={() => API.post('/api/download/pause', {}).catch(() => {})}
             onResume={() => API.post('/api/download/resume', {}).catch(() => {})}
             onClearCompleted={() => clearOutcomes('completed')}
