@@ -200,7 +200,8 @@ def tidy() -> None:
 def install(push: Callable[[dict], None]) -> None:
     """Download, verify and install ffmpeg; reports `ffmpeg_install` events:
     downloading (pct; `waiting` while the connection is away) → installing → done (path,
-    version), or error, or cancelled."""
+    version), or error, or cancelled. That last one is sent when the install is really over:
+    the page offers GET FFMPEG again with it, and a click must not find this one still running."""
     if not _installing.acquire(blocking=False):
         push({"status": "ffmpeg_install", "stage": "error", "message": "ffmpeg is already being installed."})
         return
@@ -239,17 +240,20 @@ def install(push: Callable[[dict], None]) -> None:
         _swap_in(staging, ffmpeg_locate.MANAGED_DIR)
         found = ffmpeg_locate.find_ffmpeg(refresh=True)
         log.info(f"ffmpeg install: {first_line} → {found}")
-        push({"status": "ffmpeg_install", "stage": "done", "version": version,
-              "path": found, "detail": first_line})
+        last = {"stage": "done", "version": version, "path": found, "detail": first_line}
     except fetch.CancelledError:
         log.info("ffmpeg install: cancelled")
-        push({"status": "ffmpeg_install", "stage": "cancelled"})
+        last = {"stage": "cancelled"}
     except Exception as exc:
         known = (InstallError, fetch.DownloadError)
         message = str(exc) if isinstance(exc, known) else f"ffmpeg install failed: {exc}"
         log.warning(f"ffmpeg install failed: {exc}")
-        push({"status": "ffmpeg_install", "stage": "error", "message": message})
+        last = {"stage": "error", "message": message}
     finally:
-        download.unlink(missing_ok=True)
+        try:
+            download.unlink(missing_ok=True)
+        except OSError as exc:      # Windows: a scan still holds it; tidy() gets it at the next start
+            log.warning(f"ffmpeg install: couldn't remove the download: {exc}")
         shutil.rmtree(staging, ignore_errors=True)
         _installing.release()
+    push({"status": "ffmpeg_install", **last})
